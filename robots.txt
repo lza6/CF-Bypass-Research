@@ -1,0 +1,6 @@
+User-Agent: *
+Allow: /
+Disallow: /styleguide/
+Disallow: /en/styleguide/
+
+Sitemap: https://lza6.github.io/CF-Bypass-Research/sitemap.xml
