@@ -111,7 +111,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-11-30",
+  updatedAt: "2026-12-12",
 } as const;
 
 export const PAGES: Record<

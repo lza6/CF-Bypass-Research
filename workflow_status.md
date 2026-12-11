@@ -81,6 +81,10 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
   - 回滚：`git -C <gh-pages worktree> revert <deploy sha>` 推送后 Pages 自动重建；或对旧 SHA 重跑 scripts/deploy-gh-pages.ps1。
   - 后续：CF Pages 正式域待 D-1 凭证；线上逐路由深度 E2E 以本地 site-ci 为口径（子路径 baseURL 与现有 spec 的 goto 假设不兼容，未在线上重复跑全量）。
 
+- 2026-12-12 Vibe-Coding 批次部署（main `be089c3`）：`scripts/deploy-gh-pages.ps1` → gh-pages `315dfce`。线上冒烟（实测）：9 路由（首页/en/benchmarks/how-it-works/docs/security/changelog/sitemap.xml/robots.txt）全 200；新 FAQ「cf_clearance 能复用多久」上线可见 = 版本标记确认；CSS 产物含 `details-content` 过渡与 `color-mix(in oklch)`（Tailwind/Lightning CSS 生成 hex + `lab()` 双档，旧浏览器降级 hex）；canonical/hreflang（zh-CN/en）为真实 origin；sitemap 绝对 URL；320px 英文页零横向溢出（线上截图 `live-1024-dark-home.jpg`/`live-320-light-en.jpg` 已更新）。
+- 2026-12-12 sitemap lastmod 修复：`SITE.updatedAt` 2026-11-30 → 2026-12-12（footer「最后更新」与 sitemap lastmod 同步）；二次部署 → gh-pages `eb2affa`，线上 `<lastmod>2026-12-12` 实测生效；不存在的路径返回 404。
+- 已知（并行批次）：工作树 `docs/facts.json` 的 `python_tests` 1313→1331（后端在途批次），站点 `site/data/benchmarks.ts` 仍 1313；HEAD 两者一致（CI 绿）。该后端批次提交时须同步 `tests.python` 基准值与 `docs/facts.json`，否则 `test:content` 红。
+
 ## 下一步
 
 - 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。
