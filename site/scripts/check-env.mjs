@@ -33,8 +33,20 @@ export function resolveSiteUrl(env = process.env) {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(`NEXT_PUBLIC_SITE_URL must use http or https: ${raw}`);
   }
-  if (parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) {
-    throw new Error(`NEXT_PUBLIC_SITE_URL must be an origin without a path, query or credentials: ${raw}`);
+  if (parsed.search || parsed.hash || parsed.username || parsed.password) {
+    throw new Error(`NEXT_PUBLIC_SITE_URL must not carry a query, hash or credentials: ${raw}`);
+  }
+  // A path prefix is allowed for project-scoped hosting (e.g. GitHub Pages
+  // serves this repo under /CF-Bypass-Research). Canonical/hreflang/sitemap
+  // strings are all built from the same env value, so they stay consistent.
+  const pathPrefix = parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, '');
+  // next.config.ts uses SITE_BASE_PATH for asset prefixes while SEO strings use
+  // this URL; both must describe the same deployment or canonical links break.
+  const envBase = (env.SITE_BASE_PATH || '').replace(/\/+$/, '');
+  if (envBase && envBase !== pathPrefix) {
+    throw new Error(
+      `SITE_BASE_PATH (${envBase}) disagrees with the path in NEXT_PUBLIC_SITE_URL (${pathPrefix || '/'})`
+    );
   }
 
   const host = parsed.hostname;
@@ -49,7 +61,7 @@ export function resolveSiteUrl(env = process.env) {
     );
   }
 
-  return { url: parsed.origin, placeholder: isPlaceholder, reason: isPlaceholder ? host : '' };
+  return { url: parsed.origin + pathPrefix, placeholder: isPlaceholder, reason: isPlaceholder ? host : '' };
 }
 
 function main() {

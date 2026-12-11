@@ -1,6 +1,6 @@
 """R-1 stealth 真机 A/B 批次（2026-11-19，用户已批准，台账重置后首批之一）。
 
-设计：计划书/R-1-自建stealth引擎方案.md §5B
+设计：计划书/CF-Bypass-Research-项目总状态与待办清单.md §2.3（原 R-1 方案 §5B，原件已归档）
   - 目标：https://www.scrapingcourse.com/cloudflare-challenge（公开 CF 练习页，managed 挑战）
   - 臂A 基线：camoufox headed，无 stealth 注入，2 次
   - 臂B 注入：camoufox headed + stealth 注入，3 次

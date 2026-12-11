@@ -5,6 +5,25 @@ import { join, resolve, dirname } from 'node:path';
 
 const OUT = resolve('out');
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+// Project-scoped hosting (GitHub Pages) prefixes every URL; file lookups strip
+// it. The prefix is derived from NEXT_PUBLIC_SITE_URL itself — the same value
+// sitemap/canonical are built from — so the two cannot disagree.
+const BASE_PATH = (() => {
+  try {
+    const p = new URL(SITE_URL).pathname;
+    return p === '/' ? '' : p.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+})();
+const stripBase = (pathname) =>
+  BASE_PATH
+    ? pathname === BASE_PATH
+      ? '/'
+      : pathname.startsWith(`${BASE_PATH}/`)
+        ? pathname.slice(BASE_PATH.length)
+        : pathname
+    : pathname;
 const ALLOW_PLACEHOLDER = process.env.SITE_ALLOW_PLACEHOLDER === '1';
 // Only the build-time placeholder origin is leakage; docs legitimately reference
 // 127.0.0.1:8878 for local runs and redacted example domains for test targets.
@@ -61,8 +80,9 @@ if (!existsSync(sitemapPath)) {
   for (const loc of locs) {
     if (!loc.startsWith(`${SITE_URL}/`)) fail(`sitemap URL does not use the configured origin: ${loc}`);
     const pathname = new URL(loc).pathname;
-    indexable.push(pathname);
-    const page = readHtml(pathname.slice(0, -1));
+    const filePath = stripBase(pathname);
+    indexable.push(filePath);
+    const page = readHtml(filePath.slice(0, -1));
     if (!page) {
       fail(`sitemap URL has no exported page: ${pathname}`);
       continue;
@@ -79,7 +99,7 @@ if (!existsSync(sitemapPath)) {
     if (ogUrl !== loc) fail(`${pathname}: og:url ${ogUrl || '(missing)'} does not match ${loc}`);
     const ogImage = meta(page.html, 'property', 'og:image');
     if (!ogImage) fail(`${pathname}: missing og:image`);
-    else if (!/^\/og\/(zh|en)\.png$/.test(new URL(ogImage).pathname)) fail(`${pathname}: og:image is not a stable /og/*.png path (${ogImage})`);
+    else if (!/^\/og\/(zh|en)\.png$/.test(stripBase(new URL(ogImage).pathname))) fail(`${pathname}: og:image is not a stable /og/*.png path (${ogImage})`);
     if (!meta(page.html, 'property', 'og:title')) fail(`${pathname}: missing og:title`);
     if (!meta(page.html, 'property', 'og:description')) fail(`${pathname}: missing og:description`);
     if (meta(page.html, 'name', 'twitter:card') !== 'summary_large_image') fail(`${pathname}: twitter:card is not summary_large_image`);

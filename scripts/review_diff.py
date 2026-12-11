@@ -58,18 +58,33 @@ End with exactly one line:
 """
 
 
+def _truncate_bytes(body: str, max_bytes: int) -> str:
+    enc = body.encode("utf-8")
+    if len(enc) <= max_bytes:
+        return body
+    return enc[:max_bytes].decode("utf-8", "ignore") + f"\n\n[TRUNCATED: diff exceeded {max_bytes} bytes]\n"
+
+
 def _git(*args: str) -> bytes:
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def build_diff(paths: list[str] | None = None, args_max=None) -> tuple[str, list[str]]:
+def build_diff(paths: list[str] | None = None, args_max=None,
+               base: str | None = None) -> tuple[str, list[str]]:
     paths = [p for p in (paths or []) if p]
     excludes = [f":(exclude){p}" for p in EXCLUDE_DIRS]
     git_paths = paths if paths else ["."]
-    tracked = _git("diff", "HEAD", "--no-ext-diff", "--", *git_paths, *excludes,
+    rev = f"{base}..HEAD" if base else "HEAD"
+    tracked = _git("diff", rev, "--no-ext-diff", "--", *git_paths, *excludes,
                    *[f":(exclude){p}" for p in EXCLUDE_FILES]).decode("utf-8", "replace")
     parts = [tracked]
     included: list[str] = []
+    if base:
+        # Committed review (base..HEAD): the working tree is expected to be clean
+        # for these paths, so untracked collection would only add noise.
+        body = "\n".join(p for p in parts if p)
+        max_bytes = args_max if args_max else MAX_DIFF_BYTES
+        return _truncate_bytes(body, max_bytes), included
     for raw in _git("ls-files", "--others", "--exclude-standard", "-z").decode(
             "utf-8", "replace").split("\0"):
         rel = raw.strip()
@@ -92,9 +107,7 @@ def build_diff(paths: list[str] | None = None, args_max=None) -> tuple[str, list
                      f"--- /dev/null\n+++ b/{rel}\n" + "\n".join(diff))
     body = "\n".join(p for p in parts if p)
     max_bytes = args_max if args_max else MAX_DIFF_BYTES
-    if len(body.encode("utf-8")) > max_bytes:
-        body = body[:max_bytes] + f"\n\n[TRUNCATED: diff exceeded {max_bytes} bytes]\n"
-    return body, included
+    return _truncate_bytes(body, max_bytes), included
 
 
 def main() -> int:
@@ -105,10 +118,12 @@ def main() -> int:
                     help="diff 超过该字节数时截断（防单次复审超时）")
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high"])
     ap.add_argument("--paths", nargs="*", default=[], help="只审这些路径（默认全部）")
+    ap.add_argument("--base", default="",
+                    help="复审 base..HEAD 的已提交 diff（默认审工作树；发版复审用）")
     ap.add_argument("--context", default="", help="补充调用点/约束（纯文本，附在 diff 前）")
     args = ap.parse_args()
 
-    diff, included = build_diff(args.paths, args.max_bytes)
+    diff, included = build_diff(args.paths, args.max_bytes, args.base or None)
     print(f"diff bytes={len(diff.encode('utf-8'))} untracked_included={len(included)}")
     context = f"\n=== CALL-SITE CONTEXT ===\n{args.context}\n" if args.context else ""
     out = Path(args.out)

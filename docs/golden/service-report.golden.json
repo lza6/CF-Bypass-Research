@@ -74,6 +74,7 @@
           },
           "browser": "string",
           "browser_alive": "bool",
+          "browser_disabled": "bool",
           "browser_os": "string",
           "browser_restarts": "number",
           "cache_backend": "<volatile>",
@@ -126,6 +127,7 @@
       "body": {
         "fields": {
           "browser_alive": "bool",
+          "browser_disabled": "bool",
           "ok": "bool",
           "request_id": "<volatile>",
           "state": "string",
@@ -219,6 +221,7 @@
           },
           "browser": "string",
           "browser_alive": "bool",
+          "browser_disabled": "bool",
           "browser_os": "string",
           "browser_restarts": "number",
           "cache_backend": "<volatile>",

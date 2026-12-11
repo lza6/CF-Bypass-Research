@@ -422,7 +422,7 @@ def handle_compat_bypass(
         if entry is not None:
             mc_body["proxy"] = entry.raw_url      # 含凭据，仅内存传递，不进日志
 
-    # 超时：主链路的 `timeout`（[5,120]）与扩展层的 `timeout_s` 都认，
+    # 超时：主链路的 `timeout`（[5,300]）与扩展层的 `timeout_s` 都认，
     # 两者都必须夹取 —— 否则已鉴权调用方可用 timeout_s=1e9 把该类求解与其锁占住近乎永久。
     clamp = clamp_timeout or _clamp_timeout
     timeout_s = 0.0

@@ -156,6 +156,24 @@ def test_stats_are_json_friendly():
     assert '"enabled": true' in blob and "renewed" in blob
 
 
+def test_injected_solve_fn_is_used_instead_of_solver_solve():
+    """纯协议部署：装配层注入 router.solve，保活不再直连 Solver.solve（会空等超时）。"""
+    class Router:
+        def __init__(self):
+            self.calls = []
+
+        def solve(self, url, timeout=60.0, force=False):
+            self.calls.append((url, force))
+            return {"ok": True}
+
+    s = FakeSolver({"https://routed.example/": 10.0})
+    r = Router()
+    p = _prewarmer(s, ["https://routed.example/"], solve_fn=r.solve)
+    p.run_once()
+    assert r.calls == [("https://routed.example/", True)]
+    assert s.solved == []
+
+
 def test_ttl_shorter_than_renew_window_does_not_renew_every_scan():
     """回归：--ttl <= renew_before 时，remaining 永远不大于阈值 → 每轮都冷解。"""
     s = FakeSolver({"https://short.example/": 40.0})

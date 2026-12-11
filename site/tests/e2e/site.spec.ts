@@ -220,12 +220,15 @@ test('copy button writes the snippet and announces it', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/docs/', { waitUntil: 'networkidle' });
   const button = page.locator('.code__bar button').first();
-  await expect(button).toHaveText(/复制/);
+  // The button is the live region itself (aria-live=polite); exact text matches
+  // are required because "已复制" contains "复制".
+  await expect(button).toHaveAttribute('aria-live', 'polite');
+  await expect(button).toHaveText('复制');
   await button.click();
-  await expect(button).toHaveText(/已复制/);
+  await expect(button).toHaveText('已复制');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toContain('run.ps1 start');
-  await expect(button).toHaveText(/复制/, { timeout: 4000 });
+  await expect(button).toHaveText('复制', { timeout: 4000 });
 });
 
 test('FAQ items expand and collapse', async ({ page }) => {

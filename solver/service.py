@@ -109,7 +109,12 @@ try:  # 作为包导入（tests / 未来 solver 包）
         parse_json_body,
         parse_solve_request,
     )
-    from .engines import Engine, build_factory as build_engine_factory, preflight as engine_preflight
+    from .engines import (
+        Engine,
+        build_factory as build_engine_factory,
+        geoip_enabled,
+        preflight as engine_preflight,
+    )
     from .stealth import stealth_init_script  # R-1 应用层注入
     from .cfsolve_backend import CfsolveBackend
     from .pydoll_backend import PydollBackend, find_chrome
@@ -193,7 +198,12 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         parse_json_body,
         parse_solve_request,
     )
-    from engines import Engine, build_factory as build_engine_factory, preflight as engine_preflight  # type: ignore[no-redef]
+    from engines import (  # type: ignore[no-redef]
+        Engine,
+        build_factory as build_engine_factory,
+        geoip_enabled,
+        preflight as engine_preflight,
+    )
     from stealth import stealth_init_script  # R-1 应用层注入
     from cfsolve_backend import CfsolveBackend  # type: ignore[no-redef]
     from pydoll_backend import PydollBackend, find_chrome  # type: ignore[no-redef]
@@ -427,8 +437,9 @@ def _default_browser_factory(*, headless: bool, os_persona: str = ""):
             hint="pip install camoufox && python -m camoufox fetch",
         ) from e
     # 2026-11-13 万号实证：指纹与出口 IP 地理脱钩是 CF 提分输入之一。
-    # geoip=True 让时区/经纬度/locale 自动跟随出口 IP；humanize 拟人鼠标轨迹。
-    kwargs = {"headless": headless, "geoip": True, "humanize": True}
+    # geoip 让时区/经纬度/locale 自动跟随出口 IP；humanize 拟人鼠标轨迹。
+    # 默认开；CF_GEOIP=0 显式关闭（离线环境可避免首启 ~116MB MMDB 下载）。
+    kwargs = {"headless": headless, "geoip": geoip_enabled(), "humanize": True}
     if os_persona:
         kwargs["os"] = [os_persona]
     if not headless:
@@ -498,12 +509,14 @@ class Solver:
         wedge_grace: float = WEDGE_GRACE,
         rate_per_host: float = 0.0,
         rate_burst: int = 2,
-        stealth: bool = True,
+        stealth: bool = False,
     ) -> None:
         self.ttl = max(MIN_TTL, int(ttl))
         self.egress_id = egress_id or "default"
         self._headless = headless
-        self.stealth = bool(stealth)  # R-1：应用层注入开关（--no-stealth 关）
+        # R-1：应用层注入开关。真机 A/B 未通过（0/2 vs 2/2），默认关闭；
+        # 需要时用 --stealth 显式开启（重启前先修 stealth 传参/WebRTC 缺陷）。
+        self.stealth = bool(stealth)
         if browser_factory is None:
             persona = browser_os
             browser_factory = lambda *, headless: _default_browser_factory(  # noqa: E731
@@ -597,10 +610,17 @@ class Solver:
         self.started_at = self._started_at
 
         # 看门狗放在最后 start：此时 events / 计数 / 队列都已就绪（见上面 _launch_started_at 处的说明）
-        self._watchdog = threading.Thread(target=self._watch_worker, name="cfsolve-watchdog", daemon=True)
-        self._watchdog.start()
+        # 纯协议部署（CF_BROWSER_DISABLED=1）连看门狗一起停：没有 worker 就没有
+        # "任务卡死"可言，留着它只会在假 wedged 上重启出不存在的浏览器（复审 P1）。
+        self._browser_disabled = os.environ.get("CF_BROWSER_DISABLED") == "1"
+        if not self._browser_disabled:
+            self._watchdog = threading.Thread(target=self._watch_worker, name="cfsolve-watchdog", daemon=True)
+            self._watchdog.start()
+        else:
+            self._watchdog = None
         self._thread = threading.Thread(target=self._worker, name="cfsolve-worker", daemon=True)
-        self._thread.start()
+        if not self._browser_disabled:
+            self._thread.start()
         if not headless and os.name == "nt":
             # 窗口守门是 Windows 专属（user32 EnumWindows/SetWindowPos）；
             # 非 NT 平台无桌面窗口可言，不启动。
@@ -659,11 +679,19 @@ class Solver:
         """本 solver 浏览器进程族（camoufox 主进程 + 子进程）的 pid 集合。"""
         try:
             import subprocess
-            out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq camoufox.exe",
-                                  "/FO", "CSV"], capture_output=True, text=True,
-                                 timeout=10).stdout
-            return {int(m.group(1)) for m in
-                    re.finditer(r'"camoufox\.exe","(\d+)"', out)}
+            pids: set = set()
+            # 只认 camoufox.exe。chrome.exe 是全局映像名匹配，会命中用户自己日常打开的
+            # Chrome 与 Electron 应用（Orca 类名 Chrome_WidgetWin_1）——2026-11-26 实测
+            # 曾把用户浏览器钉到屏外。cloakbrowser/patchright（Chromium 系）若将来以
+            # headed 运行，需按进程树锚定本实例再追加，不能回退到全局匹配。
+            for img in ("camoufox.exe",):
+                out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {img}",
+                                      "/FO", "CSV"], capture_output=True, text=True,
+                                     timeout=10,
+                                     creationflags=0x08000000 if sys.platform == "win32" else 0).stdout
+                pids |= {int(m.group(1)) for m in
+                         re.finditer(rf'"{re.escape(img)}","(\d+)"', out)}
+            return pids
         except Exception:
             return set()
 
@@ -675,7 +703,7 @@ class Solver:
             try:
                 cm = self._browser_factory(headless=self._headless)
                 browser = cm.__enter__()
-            except Exception as e:  # noqa: BLE001 —— 启动失败不能让线程静默退出
+            except Exception as e:  # noqa: BLE001
                 self._mark_browser_dead("launch_failed", e)
                 self._fail_all_queued(
                     SolveError(
@@ -725,7 +753,12 @@ class Solver:
                     self._browser_ua = ""
 
     def _apply_stealth(self, ctx) -> None:
-        """把 R-1 应用层 stealth 脚本注入 context（关闭时不注入）。"""
+        """把 R-1 应用层 stealth 脚本注入 context（关闭时不注入）。
+
+        R-1 现状：真机 A/B 未通过（stealth 0/2 vs 基线 2/2），默认关闭。
+        重启前必须先修 stealth_init_script 的传参（WebGL vendor/renderer 现为空串）
+        与 WebRTC 过滤缺陷，并重新走 A/B。
+        """
         if not getattr(self, "stealth", False):
             return
         try:
@@ -926,7 +959,7 @@ class Solver:
                 ErrorCode.TIMEOUT,
                 f"{wait_for:.0f}s 内未得到求解结果",
                 stage="wait",
-                hint="目标站可能更慢：提高 --max-queue 并降低并发，或调大请求里的 timeout（上限 120s）",
+                hint="目标站可能更慢：提高 --max-queue 并降低并发，或调大请求里的 timeout（上限 300s）",
             )
         if box["error"] is not None:
             raise box["error"]
@@ -1656,6 +1689,15 @@ class Solver:
         except ValueError as e:
             raise SolveError(ErrorCode.INVALID_REQUEST, str(e), stage="validate") from e
         want_value = _norm_want(want_enum.value)
+        if self._browser_disabled:
+            # 纯协议部署：本 solve 是浏览器 worker 路径，worker 没启动 → 立刻失败，
+            # 不许入队空等一个永远不会来的消费者（复审 P1：库路径直调也会踩）。
+            raise SolveError(
+                ErrorCode.BROWSER_UNAVAILABLE,
+                "浏览器 worker 已禁用（CF_BROWSER_DISABLED=1），camoufox 路径不可用",
+                stage="admit",
+                hint="配置 --cfsolve-bin/--cfsolve-profile 走纯协议后端，或去掉该环境变量",
+            )
         if self._stopping.is_set():
             raise SolveError(
                 ErrorCode.BROWSER_UNAVAILABLE, "服务正在关闭，不再受理新请求", stage="admit",
@@ -1994,7 +2036,11 @@ class Solver:
         代理地址、缓存域数、UA 指纹），只给带 token 的调用方。
         """
         with self._lock:
-            alive = self._browser_alive and self._thread.is_alive()
+            if self._browser_disabled:
+                # 纯协议部署：没有浏览器 worker 是部署形态，不是故障（求解由 router 后端承载）。
+                alive = True
+            else:
+                alive = self._browser_alive and self._thread.is_alive()
             wedged = self._wedged
             if alive:
                 state = "ready"
@@ -2011,6 +2057,9 @@ class Solver:
                 "state": state,
                 "browser_alive": self._browser_alive,
                 "worker_alive": self._thread.is_alive(),
+                # 部署形态显式暴露（复审 P1）：browser_alive=False 只在
+                # browser_disabled=False 时才是故障，否则是"纯协议部署"的正常态。
+                "browser_disabled": self._browser_disabled,
             }
             if wedged:
                 minimal["wedged_reason"] = self._wedged_reason
@@ -2219,7 +2268,8 @@ class Solver:
         except queue.Full:
             pass
         self._fail_all_queued(SolveError(ErrorCode.BROWSER_UNAVAILABLE, "服务正在关闭", stage="admit"))
-        self._thread.join(timeout=SHUTDOWN_GRACE)
+        if self._thread.ident is not None:
+            self._thread.join(timeout=SHUTDOWN_GRACE)
 
 
 # ── HTTP 服务 ──────────────────────────────────────
@@ -2759,10 +2809,21 @@ class Handler(BaseHTTPRequestHandler):
                 result = self.router.solve(
                     url, timeout=_clamp_timeout(timeout), force=bool(force_raw),
                     want=want_enum.value, sitekey=sitekey, action=action, cdata=cdata,
+                    proxy=req_obj.proxy,
                     # route=auto 的 prefer 现在**真的**影响选路（此前只是提示字段）
                     skip=route_skip_backends((routed_by or {}).get("prefer", "")) if routed_by else None,
                 )
             else:
+                if req_obj.proxy:
+                    # 生产装配下 router 恒非空（bootstrap 零后端拒绝启动），本分支
+                    # 主要被测试与库用法触达；契约必须与 router 路径一致：显式拒绝，
+                    # 不静默丢弃（静默 = 调用方以为换了出口）。
+                    raise SolveError(
+                        ErrorCode.INVALID_REQUEST,
+                        "没有支持请求级 proxy 的后端",
+                        stage="validate",
+                        hint="请求级 proxy 仅 cfsolve 纯协议后端支持；浏览器部署请用 --proxy 进程级出口池",
+                    )
                 result = self.solver.solve(
                     url, timeout=timeout, force=bool(force_raw),
                     want=want_enum.value, sitekey=sitekey, action=action, cdata=cdata,

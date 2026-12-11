@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-18T20:23:03",
-  "git_sha": "1edcab9",
+  "generated_at": "2026-12-11T18:30:46",
+  "git_sha": "9e54ec6",
   "total": 46,
   "passed": 46,
   "failed": 0,
@@ -27,9 +27,9 @@
       "detail": "status=200"
     },
     {
-      "name": "05 最小集 = 4 个状态字段 + request_id",
+      "name": "05 最小集 = 5 个状态字段 + request_id",
       "ok": true,
-      "detail": "['browser_alive', 'ok', 'request_id', 'state', 'worker_alive']"
+      "detail": "['browser_alive', 'browser_disabled', 'ok', 'request_id', 'state', 'worker_alive']"
     },
     {
       "name": "06 最小集不含内部字段",
@@ -214,7 +214,7 @@
     {
       "name": "35 keep-alive HEAD→GET 同连接可用",
       "ok": true,
-      "detail": "200/200 bytes=105"
+      "detail": "200/200 bytes=132"
     },
     {
       "name": "36 chunked 请求体 → 400 invalid-request",

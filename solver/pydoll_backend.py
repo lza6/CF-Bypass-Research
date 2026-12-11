@@ -88,6 +88,8 @@ class PydollBackend:
         self.egress_id = egress_id or "pydoll"
         self.default_ttl = max(1, int(default_ttl))
 
+    supports_request_proxy = False
+
     def name(self) -> str:
         return BackendId.PYDOLL.value
 
@@ -101,6 +103,14 @@ class PydollBackend:
         return True
 
     def solve(self, url: str, timeout: float, force: bool = False, **kwargs) -> dict:
+        proxy = str(kwargs.pop("proxy", "") or "").strip()
+        if proxy:
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST,
+                "pydoll 后端不支持请求级 proxy",
+                stage="validate",
+                hint="请求级 proxy 仅 cfsolve 纯协议后端支持；浏览器部署请用 --proxy 池",
+            )
         want = str(kwargs.get("want") or "clearance").lower()
         if want not in ("clearance", "awswaf"):
             raise SolveError(

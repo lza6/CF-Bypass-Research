@@ -868,10 +868,10 @@ def test_bypass_no_entry_configured(bypass):
 
 
 def test_bypass_clamps_main_timeout_field(bypass):
-    """主链路的 `timeout` 优先，并夹取到 [5,120]。"""
+    """主链路的 `timeout` 优先，并夹取到 [5,300]。"""
     call, rec, _, _, _ = bypass
     call({"url": "https://a.test/", "want": "datadome", "timeout": 1000})
-    assert rec["timeout_s"] == 120.0
+    assert rec["timeout_s"] == 300.0
 
 
 def test_bypass_rejects_non_numeric_timeout(bypass):
@@ -919,7 +919,7 @@ def test_bypass_clamps_timeout_s_field(bypass):
     """扩展层的 timeout_s 也必须夹取：否则 1e9 会把该类求解与其锁占住近乎永久。"""
     call, rec, _, _, _ = bypass
     call({"url": "https://a.test/", "want": "datadome", "timeout_s": 1e9})
-    assert rec["timeout_s"] == 120.0
+    assert rec["timeout_s"] == 300.0
 
 
 def test_bypass_rejects_non_numeric_timeout_s(bypass):

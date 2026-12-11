@@ -43,6 +43,10 @@
     "review_tooling": "scripts/review_diff.py 对全空 diff 短路 EMPTY-DIFF；本次为发布 diff（v6.5.1..HEAD）按域拆分复审",
     "d1_deploy": "公开站仍未部署（D-1 用户决策），site 门禁以 SITE_ALLOW_PLACEHOLDER + 假 origin 验证，证据如实记录"
   },
+  "erratum": {
+    "date": "2026-11-30",
+    "verify_pipeline": "原文“全 15 步通过”失实：当时 run.py verify 为 14 步且不含 ruff（T09 未落地）。15 步自 v6.7.0（G-08 接入 ruff）起成立；其余验证数据不变。"
+  },
   "ledger": {
     "real_machine": "64/80 used, failures 5/5 -> hard stop per policy.md §2；本轮全程零真机请求"
   }

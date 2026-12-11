@@ -287,7 +287,7 @@ scripts/
   probe_camoufox.py     # Camoufox 过盾实验
   diag_challenge.py     # 挑战页 DOM 诊断：iframe / checkbox / 按钮 / 截图
 captchas/               # 万盾求解器副本（11 厂商；自包含，不追上游，见 captchas/README.md）
-tests/                  # 1279 项 Python 测试（注入假浏览器/假后端，离线）
+tests/                  # 1312 项 Python 测试（注入假浏览器/假后端，离线）
 docs/
   项目规格.md            # ★ 单一事实源：是什么/边界/承诺什么/不承诺什么
   API.md                # ★ 接口契约（参数/响应/错误码表）
@@ -306,6 +306,8 @@ policy.md               # 质量门禁（覆盖率 80%、证据门禁、提交�
 test_ledger.md          # 测试台账：每个验收项对应哪些用例
 evidence/               # 验收证据（真实命令 + 真实输出），一个任务卡一个 json
 .github/workflows/ci.yml# CI：python(覆盖率门槛) + go(vet/test -race) + findings 三 job，全程离线
+site/                   # 公开站：Next.js 16 静态导出双语站（14 路由，独立于 Python 服务，不调用任何后端）
+                        #   构建/门禁/验收命令与证据见 site/README.md（38 个 Playwright 用例 + LHCI 双档 + axe）
 Dockerfile              # 容器镜像（camoufox 二进制在 build 阶段 fetch；3.54GB 含插件预热）
 docker-compose.yml      # 多 worker + 共享缓存卷
 plans/
@@ -344,6 +346,7 @@ pwsh scripts/run-pool.ps1 -Count 4 -Prewarm "steamdb.info,glassdoor.com" -RenewB
 
 # managed 挑战批量场景（Clerk 等）：--headed 必开 + 每实例独占一个出口
 # （-Proxy 按 worker 序号轮转分配，worker↔solver 1:1 票绑出口，见 API.md --headed）
+# run-pool 会为子进程代传 CF_SOLVER_ALLOW_HEADED=1（--headed 的显式门槛）。
 pwsh scripts/run-pool.ps1 -Count 4 -Headed -Proxy socks5://127.0.0.1:10808
 ```
 
@@ -371,14 +374,14 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 .\run.ps1 e2e        # 真进程 E2E：鉴权/metrics/route=auto/审计/优雅退出（离线，约 17s）
 .\run.ps1 bench      # 离线压测三模式（hot 回放吞吐 / cold 准入 / share 多进程缓存）
 .\run.ps1 cfsolve-setup  # cfsolve 装配向导：查工具链/仓库/补丁/产物/配置，只诊断不代劳（docs/纯协议-cfsolve.md）
-.\run.ps1 verify     # 提交前必跑：pytest + 覆盖率 + compileall + Go + findings + e2e + smoke + 卫生 + 研究台 + 服务报告（不含 doctor/bench）
+.\run.ps1 verify     # 提交前必跑：pytest + 覆盖率 + compileall + ruff + Go + findings + e2e + smoke + 卫生 + 研究台 + 服务报告（不含 doctor/bench）
 .\run.ps1 stop       # 停掉占着端口的进程
 
 #### 四类验收（发版/大改后必跑，2026-11-12 定稿）
 
 | 轨道 | 命令 | 证据 |
 |---|---|---|
-| verify（14 步门禁，含 doctor 环境快照） | `run.ps1 verify` | coverage.json、e2e-local.json |
+| verify（15 步门禁，含 doctor 环境快照） | `run.ps1 verify` | coverage.json、e2e-local.json |
 | UI 截图验收 | `run.ps1 ui` | `evidence/ui-acceptance.json` + `plans/证据/ui-*.png`（70 断言：9 状态、每按钮、键盘、axe 深浅主题、320/360） |
 | 真实调用验收 | `run.ps1 realcalls` | `evidence/realcalls.json`（46 项：全端点 × 鉴权两态、HEAD/OPTIONS/405/keep-alive/chunked） |
 | 真实 E2E 验收 | `run.ps1 e2e` | `evidence/e2e-local.json`（40 项：真进程 + 真浏览器业务链路） |

@@ -39,6 +39,7 @@ try:  # 作为包导入
         build_engine_factory,
         engine_preflight,
         find_chrome,
+        geoip_enabled,
         load_or_create_token,
         parse_targets,
         token_fingerprint,
@@ -69,6 +70,7 @@ except ImportError:  # 直接以脚本运行
         build_engine_factory,
         engine_preflight,
         find_chrome,
+        geoip_enabled,
         load_or_create_token,
         parse_targets,
         token_fingerprint,
@@ -82,8 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--ttl", type=int, default=DEFAULT_TTL,
                     help="缓存有效期**上限**（秒）。真实值取 cf_clearance 自带的 expires，且不超过本值")
+    ap.add_argument("--stealth", action="store_true",
+                    help="开启 R-1 应用层 stealth 注入（默认关闭：真机 A/B 0/2 vs 2/2，收益未证实）")
     ap.add_argument("--no-stealth", action="store_true",
-                    help="关闭 R-1 应用层 stealth 注入（A/B 对照用；默认开启）")
+                    help="兼容保留：显式关闭 R-1 注入（默认即关闭；与 --stealth 同给时以关闭为准）")
     ap.add_argument("--headed", action="store_true",
                     help="有头模式。Clerk/CF managed 挑战无头全部解不出（2026-11-13 实测），"
                          "生产批量必开；窗口由 win-janitor 钉在屏外")
@@ -159,6 +163,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--flaresolverr", default=os.environ.get("FLARESOLVERR_URL", ""),
                     help="可选兜底后端：自托管 FlareSolverr 兼容服务的地址（例如 http://127.0.0.1:8191）")
     args = ap.parse_args(argv)
+    if getattr(args, "headed", False) and os.environ.get("CF_SOLVER_ALLOW_HEADED") != "1":
+        # 用户硬性要求：自动化浏览器不得出现在屏幕上。headed 需显式 CF_SOLVER_ALLOW_HEADED=1
+        print("[solver] --headed 被拒绝：设置 CF_SOLVER_ALLOW_HEADED=1 才允许界面模式", flush=True)
+        return 2
 
     token = ""
     source = "disabled"
@@ -224,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         # 服务入口默认开自重启：worker 卡死时进程退出码 75，由 docker restart / run-pool 拉起。
         # 库/测试构造 Solver 时不传，保持默认 False —— 不能因为构造一个 Solver 就杀掉宿主。
         wedge_restart=bool(args.wedge_restart),
-        stealth=not bool(getattr(args, "no_stealth", False)),
+        stealth=bool(getattr(args, "stealth", False)) and not bool(getattr(args, "no_stealth", False)),
         wedge_grace=float(args.wedge_grace),
         rate_per_host=float(args.rate_per_host),
         rate_burst=int(args.rate_burst),
@@ -246,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             Handler.audit_path = ""
             print(f"[cfsolve] 警告：审计日志不可写（{e}），已关闭", flush=True)
     # 后端优先级：纯协议（若配置）→ 本地浏览器 → 自托管 FlareSolverr
+    browser_disabled = os.environ.get("CF_BROWSER_DISABLED") == "1"
     backends = []
     if args.cfsolve_bin and args.cfsolve_profile:
         backends.append(CfsolveBackend(
@@ -264,16 +273,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[cfsolve] 警告：--pydoll 已开启但不可用（chrome={find_chrome(args.chrome_path) or '未找到'}；"
                   f"或缺 pydoll-python）。它会在后端链里被 skip。", flush=True)
         backends.append(pyd)
-    backends.append(CamoufoxBackend(solver))
+    if not browser_disabled:
+        backends.append(CamoufoxBackend(solver))
     if args.flaresolverr:
         backends.append(FlareSolverrBackend(
             args.flaresolverr, session=(args.flaresolverr_session or "").strip(),
             default_ttl=args.ttl,
         ))
+    if browser_disabled and not backends:
+        print(
+            "[cfsolve] CF_BROWSER_DISABLED=1 但没有配置任何后端：纯协议部署至少需要 "
+            "--cfsolve-bin + --cfsolve-profile（或 --pydoll / --flaresolverr）之一；拒绝启动。",
+            flush=True,
+        )
+        solver.close()
+        return 2
     # 把 solver 作为治理对象交给 router：缓存/准入/计数/按域统计对**所有后端**生效，
     # 而不是只对"恰好走了 Solver.solve 的那一棒"生效。
-    Handler.router = BackendRouter(backends, governance=solver) if len(backends) > 1 else None
+    Handler.router = BackendRouter(backends, governance=solver) if backends else None
     solver.backend_chain = list(Handler.router.backends) if Handler.router else ["camoufox"]
+    solver.router = Handler.router
 
     try:
         srv = Server((args.host, args.port), Handler)
@@ -291,9 +310,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"[cfsolve] 浏览器引擎：{engine_enum.value}"
           + (f"（os={args.browser_os}）" if args.browser_os else ""), flush=True)
-    if engine_enum.value == "camoufox":
+    if engine_enum.value == "camoufox" and geoip_enabled():
         print("[cfsolve] geoip 已启用：首次启动将下载 ~116MB GeoIP 数据库"
-              "（缓存于 %LOCALAPPDATA%/camoufox/geoip/mmdb/，之后离线可用）", flush=True)
+              "（缓存于 %LOCALAPPDATA%/camoufox/geoip/mmdb/，之后离线可用；CF_GEOIP=0 可关闭）",
+              flush=True)
     if Handler.router is not None:
         print(f"[cfsolve] 后端优先级：{Handler.router.backends}（未配置的会被 skip）", flush=True)
     if token:
@@ -325,6 +345,8 @@ def main(argv: list[str] | None = None) -> int:
                 targets,
                 renew_before=args.renew_before,
                 interval=args.prewarm_interval,
+                # 纯协议部署没有浏览器 worker：必须走 router，否则会在空队列上等满超时。
+                solve_fn=(solver.router.solve if getattr(solver, "router", None) is not None else None),
             )
             solver.prewarmer = prewarmer
             prewarmer.start()

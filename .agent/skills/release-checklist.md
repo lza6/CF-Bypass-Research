@@ -1,0 +1,19 @@
+# release-checklist
+
+适用：任何版本发布（服务端或站点）。
+
+前置：`policy.md`、`test_ledger.md`、`计划书/CF-Bypass-Research-项目总状态与待办清单.md`。
+
+检查单（顺序固定）：
+1. 五处版本号同步：`docs/facts.json` / `docs/openapi.json` / `Dockerfile` / `docker-compose.yml` / `CHANGELOG.md`（+ 站点 `site/content/site.ts` 的 changelog/benchmarks）。
+2. `node scripts/validate-docs.mjs --coverage-json=coverage.json` exit 0（数字=实测；改 service.py 记得 `--write` + 规格 L7 行数）。
+3. `run.py verify`（15 步，含 ruff/go/e2e/卫生）全绿。
+4. `run.py accept --skip-research-doctor`（六轨；review 轨单跑见下）。
+5. 复审轨：`run.py review`（7 领域 claude -p）。大 diff 超时则按领域手工 `scripts/review_diff.py --paths ... --effort low` 产出 `evidence/code-review-<area>.md`，再手工/脚本聚合 `evidence/code-review.md`（域表 + 行首 `VERDICT: PASS|FAIL`）。
+6. `acceptance_report.py` → `evidence/acceptance.json` overall=passed（review SKIP 时只能是 partial）。
+7. 站点批次另跑 `site-ci` 全链（含 `check-acceptance.mjs`、bundle 预算、LHCI 双档）。
+8. commit（无 .claude 本地配置、无 *.log、无 cache/vendor）→ push master → CI 双绿。
+9. `git tag vX.Y.Z` → `gh release create`（附验证摘要与回滚说明）。
+10. 部署：站点= `scripts/deploy-gh-pages.ps1`（含 .nojekyll）；服务端无生产环境，按 total 状态清单既定边界不部署。
+
+退出条件：CI 双绿 + acceptance.json passed + tag 存在 + 部署冒烟通过（或明确标注阻塞）。

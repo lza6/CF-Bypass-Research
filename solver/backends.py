@@ -105,6 +105,9 @@ class SolverBackend(Protocol):
       · `is_configured()` 要在**发请求之前**判断（缺 key / 缺依赖 → 直接 skip）。
     """
 
+    #: 是否支持请求级 `proxy`（每请求指定出口）。默认 False；router 会据此过滤。
+    supports_request_proxy: bool
+
     def name(self) -> str: ...
     def is_configured(self) -> bool: ...
     def solve(self, url: str, timeout: float, force: bool = False, **kwargs) -> dict: ...
@@ -112,6 +115,8 @@ class SolverBackend(Protocol):
 
 class CamoufoxBackend:
     """把本地 `Solver` 适配成后端。solver 自己已经做了缓存/准入/健康。"""
+
+    supports_request_proxy = False
 
     def __init__(self, solver) -> None:
         self._solver = solver
@@ -123,6 +128,16 @@ class CamoufoxBackend:
         return True
 
     def solve(self, url: str, timeout: float, force: bool = False, **kwargs) -> dict:
+        # 请求级 proxy 只对自带出口的纯协议后端有意义；浏览器后端的出口由
+        # --proxy 池/进程环境决定。必须显式拒绝，不能静默忽略（否则调用方以为换了出口）。
+        proxy = str(kwargs.pop("proxy", "") or "").strip()
+        if proxy:
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST,
+                "camoufox 后端不支持请求级 proxy",
+                stage="validate",
+                hint="请求级 proxy 仅 cfsolve 纯协议后端支持；浏览器部署请用 --proxy 池",
+            )
         out = self._solver.solve(url, timeout=timeout, force=force, **kwargs)
         out.setdefault("backend", self.name())
         return out
@@ -139,6 +154,8 @@ class FlareSolverrBackend:
       · 上游项目已进入维护模式，不再跟新 CF 版本 → 兜底亦可能拿不到 clearance。
       · 本实现只做了契约级验证（用 httptest 打桩），**未对真实自托管实例做真机验证**。
     """
+
+    supports_request_proxy = False
 
     def __init__(
         self,
@@ -269,6 +286,14 @@ class FlareSolverrBackend:
             self._session_ready = False
 
     def solve(self, url: str, timeout: float, force: bool = False, **kwargs) -> dict:
+        proxy = str(kwargs.pop("proxy", "") or "").strip()
+        if proxy:
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST,
+                "FlareSolverr 后端不支持请求级 proxy",
+                stage="validate",
+                hint="请求级 proxy 仅 cfsolve 纯协议后端支持；FlareSolverr 请用其服务端 proxy 配置",
+            )
         # 这个后端只发 GET、只回收 cookie，不支持 want=token 之类的语义。
         # 必须**显式拒绝**，不能忽略：否则 turnstile 请求会拿到一个 cf_clearance 并回 solved:true，
         # 调用方按约定读 token 时得到空值（与缓存键缺 want 是同一类静默错值）。
@@ -451,7 +476,10 @@ class BackendRouter:
             want_enum = Want.parse(want)
         except ValueError as e:
             raise SolveError(ErrorCode.INVALID_REQUEST, str(e), stage="validate") from e
-        cacheable = want_enum in CACHEABLE_WANTS       # 一次性 token 绝不缓存（复用必失败）
+        # 请求级 proxy 的产物绑"该代理出口"，而缓存键=域+进程出口：混进共享缓存会让
+        # 下一个不带 proxy 的请求拿到别人出口的凭证（稳定静默 403）→ 一次性语义。
+        one_shot = bool(str(kwargs.get("proxy") or "").strip())
+        cacheable = want_enum in CACHEABLE_WANTS and not one_shot  # 一次性 token 绝不缓存（复用必失败）
 
         claimed = False
         if cacheable and not force:
@@ -566,6 +594,18 @@ class BackendRouter:
         skip_set = {str(x) for x in (skip or ())}
         if skip_set and all(b.name() in skip_set for b in self._backends if b.is_configured()):
             skip_set = set()          # 全被跳完 → 放弃跳过，正常尝试
+        # 请求级 proxy 是后端能力问题，不是"提示字段"：没有能力后端时立刻报参数错，
+        # 不能静默用进程出口（那会让凭证绑到错误 IP，表现为稳定静默 403）。
+        request_proxy = str(kwargs.get("proxy") or "").strip()
+        if request_proxy and not any(
+            b.is_configured() and getattr(b, "supports_request_proxy", False) for b in self._backends
+        ) and any(b.is_configured() for b in self._backends):
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST,
+                "没有支持请求级 proxy 的后端",
+                stage="validate",
+                hint="请求级 proxy 仅 cfsolve 纯协议后端支持；浏览器部署请用 --proxy 进程级出口池",
+            )
         # `timeout` 是整条链的总预算：按墙钟 deadline 切分给每个后端，而不是每个都给满。
         # 这样最坏耗时 ≈ timeout（+ 单后端的排队余量），不会把客户端的超时先撞穿。
         deadline = time.monotonic() + max(MIN_BACKEND_BUDGET, float(timeout or 0))
@@ -577,6 +617,9 @@ class BackendRouter:
                 continue
             if name in skip_set:
                 attempts.append({"backend": name, "skipped": True, "reason": "prefer-skip"})
+                continue
+            if request_proxy and not getattr(backend, "supports_request_proxy", False):
+                attempts.append({"backend": name, "skipped": True, "reason": "proxy-unsupported"})
                 continue
             remaining = deadline - time.monotonic()
             if remaining < MIN_BACKEND_BUDGET:
@@ -621,7 +664,7 @@ class BackendRouter:
                 ErrorCode.TIMEOUT,
                 f"{float(timeout or 0):.0f}s 预算内没能把后端链试完",
                 stage="wait",
-                hint="调大请求里的 timeout（上限 120s），或减少同时配置的后端数量",
+                hint="调大请求里的 timeout（上限 300s），或减少同时配置的后端数量",
                 extra={"attempts": attempts},
             )
         raise SolveError(

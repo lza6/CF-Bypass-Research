@@ -151,6 +151,7 @@ def test_patchright_stops_playwright_when_launch_fails(monkeypatch):
 
 def test_camoufox_factory_passes_persona(monkeypatch):
     """persona 必须进 kwargs —— 它是"固定 OS 指纹"的唯一入口。"""
+    monkeypatch.delenv("CF_GEOIP", raising=False)
     seen = {}
 
     class FakeCamoufox:
@@ -162,6 +163,20 @@ def test_camoufox_factory_passes_persona(monkeypatch):
     assert seen["os"] == ["windows"]
     assert seen["headless"] is True
     assert seen["geoip"] is True
+
+
+def test_camoufox_factory_geoip_can_be_disabled(monkeypatch):
+    """CF_GEOIP=0：离线环境显式关闭（避免首启 ~116MB MMDB 下载）。"""
+    monkeypatch.setenv("CF_GEOIP", "0")
+    seen = {}
+
+    class FakeCamoufox:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    _install(monkeypatch, "camoufox.sync_api", Camoufox=FakeCamoufox)
+    eng.build_factory(eng.Engine.CAMOUFOX)(headless=True)
+    assert seen["geoip"] is False
 
 
 def test_camoufox_factory_omits_persona_when_empty(monkeypatch):

@@ -347,6 +347,14 @@ def cmd_verify(a):
     def compileall():
         return run([sys.executable, "-m", "compileall", "-q", "solver", "scripts", "tests", "captchas"])
 
+    def ruff():
+        # 与 CI 同一条命令；用 python -m ruff 避免 PATH 差异（dev 依赖已锁 0.14.9）。
+        # captchas/ 有意不进本门禁：它是"万盾求解器自包含副本，不追上游"
+        # （captchas/README.md），现存量 111 条 E/F 属上游代码风格，整目录大改
+        # 违反"不碰上游副本"纪律；本仓库自有代码以 solver/scripts/tests 为准。
+        return run([sys.executable, "-m", "ruff", "check",
+                    "solver", "scripts", "tests", "--select", "E,F"])
+
     def coverage_gate():
         # --fast 模式没产出 coverage.json；拿旧文件判门禁是假信号。
         if getattr(a, "fast", False):
@@ -437,6 +445,7 @@ def cmd_verify(a):
         ("validate-openapi", validate_openapi),
         ("gates-selftest", gates_selftest),
         ("compileall", compileall),
+        ("ruff(E,F)", ruff),
         ("go vet/test", go),
         ("findings", findings),
         ("e2e", e2e),

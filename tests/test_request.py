@@ -260,3 +260,83 @@ def test_host_of_survives_non_string_input():
 
 def test_host_of_keeps_ipv6_literal_without_brackets():
     assert host_of("https://[::1]/") == "::1"
+
+
+# ── 请求级 proxy 的入口校验（复审 P1：形状 + 危险地址段）──────────
+
+HOST = "https://example.com/"
+
+
+def test_proxy_empty_is_allowed_and_normalized():
+    req = parse_solve_request(body(url=HOST))
+    assert req.proxy == ""
+    req = parse_solve_request(body(url=HOST, proxy="  "))
+    assert req.proxy == ""
+
+
+def test_proxy_valid_schemes_pass_through():
+    for raw in ("http://gw.example.net:8080", "socks5://127.0.0.1:10808",
+                "socks5h://u:p@10.0.0.1:1080", "https://proxy:3128"):
+        req = parse_solve_request(body(url=HOST, proxy=raw))
+        assert req.proxy == raw
+
+
+def test_proxy_requires_scheme():
+    e = err(body(url=HOST, proxy="gw.example.net:8080"))
+    assert e.code is ErrorCode.INVALID_REQUEST and e.stage == "validate"
+    assert "scheme" in str(e)
+
+
+def test_proxy_scheme_whitelist():
+    e = err(body(url=HOST, proxy="ftp://gw:21"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "scheme" in str(e)
+
+
+def test_proxy_requires_host_and_port():
+    e = err(body(url=HOST, proxy="http://"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "host" in str(e)
+    e = err(body(url=HOST, proxy="http://gw.example.net"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "host" in str(e)
+
+
+def test_proxy_over_length_is_rejected():
+    e = err(body(url=HOST, proxy="http://" + "a" * 300 + ":8080"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "256" in str(e)
+
+
+def test_proxy_blocks_link_local_metadata_endpoint():
+    """169.254.169.254 是云元数据端点：作为代理出口 = 让求解流量撞元数据服务。"""
+    e = err(body(url=HOST, proxy="http://169.254.169.254:80"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "受限地址段" in str(e)
+
+
+def test_proxy_blocks_multicast_and_reserved():
+    e = err(body(url=HOST, proxy="socks5://224.0.0.1:8080"))
+    assert e.code is ErrorCode.INVALID_REQUEST
+    e = err(body(url=HOST, proxy="socks5://240.0.0.1:8080"))
+    assert e.code is ErrorCode.INVALID_REQUEST
+
+
+def test_proxy_private_and_loopback_are_allowed():
+    """本机 socks5 桥是标准部署形态：私网/回环代理必须放行。"""
+    req = parse_solve_request(body(url=HOST, proxy="socks5://127.0.0.1:10808"))
+    assert req.proxy == "socks5://127.0.0.1:10808"
+    req = parse_solve_request(body(url=HOST, proxy="http://192.168.1.1:8080"))
+    assert req.proxy == "http://192.168.1.1:8080"
+
+
+def test_proxy_hostname_unresolved_passes_shape_check():
+    """域名字面量不在 IP 拦截面内（解析交给运行时）；形状合法即放行。"""
+    req = parse_solve_request(body(url=HOST, proxy="http://gw.example.net:8080"))
+    assert req.proxy == "http://gw.example.net:8080"
+
+
+def test_proxy_unparsable_port_is_rejected():
+    """urlsplit 对越界端口抛 ValueError（如 99999）：必须转成结构化 400，不许裸抛。"""
+    e = err(body(url=HOST, proxy="http://gw.example.net:99999"))
+    assert e.code is ErrorCode.INVALID_REQUEST and "无法解析" in str(e)
+
+
+def test_route_non_string_is_rejected():
+    e = err(body(url=HOST, route=["auto"]))
+    assert e.code is ErrorCode.INVALID_REQUEST and "route" in str(e)

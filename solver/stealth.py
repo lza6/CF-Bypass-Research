@@ -1,6 +1,6 @@
 """R-1 自建 stealth 注入（应用层，叠加在 camoufox 之上，不换底座）。
 
-设计稿：`计划书/R-1-自建stealth引擎方案.md`。注入通过 Playwright
+设计与真机 A/B 结论：`计划书/CF-Bypass-Research-项目总状态与待办清单.md` §2.3。注入通过 Playwright
 `context.add_init_script` 在每个求解 context 建立时执行（文档开始前），
 因此对 managed 挑战的入口脚本同样生效。
 

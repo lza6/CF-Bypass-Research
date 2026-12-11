@@ -86,7 +86,19 @@ site/tsconfig.tsbuildinfo
 # 本机调试残留（含 token 指纹/审计行，不入库）
 local_solver.log
 local_tok.txt
+local_solver*.log
+# 多实例运行产物（solver88xx*.log / 实例缓存目录 / 健康快照）——G-13
+solver*.log
+solver*.err.log
+solver*.out.log
+cache_*/
+cfhealth_now.json
 
 # 复审工具的中间产物（prompt/raw 是过程文件，报告本身才入库）
 evidence/*.prompt
 evidence/*.raw
+# 研究台上游源码与本机运行产物（2026-12 收口；vendor 1.2GB 不入库）
+vendor/
+cache/
+solver/logs/
+reports/

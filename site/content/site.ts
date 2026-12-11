@@ -108,7 +108,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-11-18",
+  updatedAt: "2026-11-30",
 } as const;
 
 export const PAGES: Record<
@@ -183,9 +183,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.6.0",
+      title: "版本记录 — CF Solver｜6.7.0",
       description:
-        "6.6.0 一致性与可复跑收口：geoip 决策反转收口（文档/依赖/启动提示对齐）、门禁外数字刷新、NOT-REVIEWED 与覆盖率豁免钉进门禁自测、ruff 全仓清零、run-pool -Headed/-Proxy、万号运维实证进主文档、MOSS 台账手机号脱敏。",
+        "6.7.0 工作树收口：请求级 proxy 能力矩阵（不再 500）、win-janitor 引号 PID 修复、geoip 单一开关、纯协议部署启动契约与 prewarm 走 router、stealth 默认关闭、ruff 进 verify/CI 第 15 步、Windows CI。",
     },
   },
   nav: {
@@ -204,7 +204,7 @@ const zh: Dict = {
     h1: "Cloudflare 过盾：把挑战变成可复放的凭证",
     lede: "一次求解，30 分钟内用同一对 cookie + UA 回放；缓存热路径 p99 2.93ms。纯协议 cfsolve 打头，pydoll / Camoufox / FlareSolverr 按序兜底。",
     ctaPrimary: "在本地跑起来",
-    ctaSecondary: "读 API",
+    ctaSecondary: "查看 API 文档",
     metricsTitle: "三个能复核的数字",
     metrics: [
       { benchmarkId: "solve.cfsolve.same-site", label: "同站 A/B 最快" },
@@ -418,6 +418,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.7.0",
+        date: "2026-11-30",
+        body: "工作树收口：请求级 proxy 改为后端能力矩阵（Camoufox/pydoll/FlareSolverr 显式 invalid-request，不再 500）；win-janitor 恢复引号 PID 解析；geoip 单一开关（默认开，CF_GEOIP=0 关闭）；纯协议部署零后端启动即拒绝、prewarm 走 router、compat 回归钉死；R-1 stealth 默认关闭（A/B 0/2 vs 2/2）；ruff 进 verify 第 15 步并新增 Windows CI；测试 1312 项。",
+      },
+      {
         version: "6.6.0",
         date: "2026-11-18",
         body: "一致性与可复跑收口：geoip 决策反转收口（SKILL.md/requirements/启动提示与代码对齐，camoufox[geoip] 显式声明）；test_ledger/README 旧数字刷新至 2026-11-18 实测；NOT-REVIEWED 链路与 coverage 豁免机制钉进门禁自测（26 样例）；ruff E/F 全仓清零并接 verify；run-pool.ps1 补 -Headed/-Proxy；万号运维实证（假活判定/窗口治理/票绑出口）进主文档；MOSS 台账手机号脱敏。",
@@ -521,9 +526,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.6.0",
+      title: "Changelog — CF Solver | 6.7.0",
       description:
-        "6.6.0: consistency closeout — geoip docs aligned, numbers refreshed, gate selftests extended, ruff zeroed, pool flags added, phone masking.",
+        "6.7.0 closeout: proxy capability matrix, janitor PID fix, geoip switch, pure-protocol startup contract, stealth off by default, ruff in verify, Windows CI.",
     },
   },
   nav: {
@@ -542,7 +547,7 @@ const en: Dict = {
     h1: "Cloudflare Bypass: turn challenges into replayable clearance",
     lede: "Solve once, replay for 30 minutes with the same cookie + UA pair; p99 2.93ms on the cached hot path. Pure-protocol cfsolve first, then pydoll / Camoufox / FlareSolverr.",
     ctaPrimary: "Run it locally",
-    ctaSecondary: "Read the API",
+    ctaSecondary: "API docs",
     metricsTitle: "Three numbers you can check",
     metrics: [
       {
@@ -770,6 +775,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.7.0",
+        date: "2026-11-30",
+        body: "Working-tree closeout: request-level proxy now a backend capability matrix (Camoufox/pydoll/FlareSolverr explicitly return invalid-request instead of 500); janitor quoted-PID parsing restored; single geoip switch (default on, CF_GEOIP=0 disables); pure-protocol deploy refuses zero backends at startup, prewarm routes through the router, compat path pinned; R-1 stealth off by default (A/B 0/2 vs 2/2); ruff wired into verify as step 15 plus a Windows CI job; 1312 tests.",
+      },
       {
         version: "6.6.0",
         date: "2026-11-18",

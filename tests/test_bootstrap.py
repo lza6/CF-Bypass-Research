@@ -247,10 +247,16 @@ def test_cache_dir_comes_from_env(wired, monkeypatch, tmp_path):
     assert FakeSolver.last_kwargs["cache_dir"] == str(tmp_path / "cachedir")
 
 
-def test_single_backend_has_no_router(wired):
+def test_single_backend_router_is_built(wired):
+    """v6.7：单后端也建 router —— 纯协议部署（单 cfsolve）与 compat 路由都依赖它。
+
+    G-01 的教训：这条语义一旦生效，`/solve` 就会把 `proxy` 透传给 CamoufoxBackend，
+    所以必须同时有"Camoufox 后端显式拒绝请求级 proxy"的用例兜底（见 test_backends）。
+    """
     code, _ = run(["--port", "18884", "--no-auth"], None)
     assert code == 0
-    assert svc.Handler.router is None
+    assert svc.Handler.router is not None
+    assert svc.Handler.router.backends == ["camoufox"]
     assert svc.Handler.solver.backend_chain == ["camoufox"]
 
 
@@ -275,13 +281,74 @@ def test_multi_backend_builds_router_in_priority_order(wired, tmp_path):
     assert svc.Handler.solver.backend_chain == ["cfsolve", "pydoll", "camoufox", "flaresolverr"]
 
 
-def test_cfsolve_bin_without_profile_is_ignored(wired, tmp_path):
+def test_cfsolve_bin_without_profile_is_ignored(wired, capsys, tmp_path):
     """半配置不能静默降级成"看起来配了"：只给 --cfsolve-bin 不装配该后端。"""
-    code, _ = run(
-        ["--port", "18886", "--no-auth", "--cfsolve-bin", str(tmp_path / "challenge.exe")], None
+    code, out = run(
+        ["--port", "18886", "--no-auth", "--cfsolve-bin", str(tmp_path / "challenge.exe")], capsys
     )
     assert code == 0
-    assert svc.Handler.router is None
+    assert svc.Handler.router is not None
+    assert svc.Handler.router.backends == ["camoufox"]
+    assert "必须同时给出" in out
+
+
+def test_headed_requires_explicit_env(wired, monkeypatch, capsys):
+    """--headed 是硬门槛：没有 CF_SOLVER_ALLOW_HEADED=1 时拒绝启动（exit 2）。"""
+    monkeypatch.delenv("CF_SOLVER_ALLOW_HEADED", raising=False)
+    code, out = run(["--port", "18892", "--no-auth", "--headed"], capsys)
+    assert code == 2
+    assert "CF_SOLVER_ALLOW_HEADED" in out
+    assert FakeServer.last is None
+
+
+def test_headed_allowed_with_env(wired, monkeypatch):
+    monkeypatch.setenv("CF_SOLVER_ALLOW_HEADED", "1")
+    code, _ = run(["--port", "18893", "--no-auth", "--headed"], None)
+    assert code == 0
+
+
+def test_browser_disabled_without_backends_refuses_to_start(wired, monkeypatch, capsys):
+    """纯协议部署必须至少配一个后端：零后端 = 能启动但永远解不出，必须启动即拒绝。"""
+    monkeypatch.setenv("CF_BROWSER_DISABLED", "1")
+    code, out = run(["--port", "18894", "--no-auth"], capsys)
+    assert code == 2
+    assert "CF_BROWSER_DISABLED=1" in out and "--cfsolve-bin" in out
+    assert FakeServer.last is None
+
+
+def test_browser_disabled_with_cfsolve_builds_router(wired, monkeypatch, tmp_path):
+    prof = tmp_path / "profile.json"
+    prof.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("CF_BROWSER_DISABLED", "1")
+    code, _ = run([
+        "--port", "18895", "--no-auth",
+        "--cfsolve-bin", str(tmp_path / "challenge.exe"),
+        "--cfsolve-profile", str(prof),
+    ], None)
+    assert code == 0
+    assert svc.Handler.router is not None
+    assert svc.Handler.router.backends == ["cfsolve"]
+
+
+def test_geoip_startup_hint_follows_env(wired, monkeypatch, capsys):
+    monkeypatch.delenv("CF_GEOIP", raising=False)
+    code, out = run(["--port", "18896", "--no-auth"], capsys)
+    assert code == 0 and "geoip 已启用" in out
+
+    monkeypatch.setenv("CF_GEOIP", "0")
+    code, out = run(["--port", "18897", "--no-auth"], capsys)
+    assert code == 0 and "geoip 已启用" not in out
+
+
+def test_stealth_defaults_off_and_flag_opts_in(wired):
+    code, _ = run(["--port", "18898", "--no-auth"], None)
+    assert code == 0 and FakeSolver.last_kwargs["stealth"] is False
+
+    code, _ = run(["--port", "18899", "--no-auth", "--stealth"], None)
+    assert code == 0 and FakeSolver.last_kwargs["stealth"] is True
+
+    code, _ = run(["--port", "18900", "--no-auth", "--stealth", "--no-stealth"], None)
+    assert code == 0 and FakeSolver.last_kwargs["stealth"] is False
 
 
 def test_audit_log_unwritable_is_disabled_with_warning(wired, capsys, tmp_path):

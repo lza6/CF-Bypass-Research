@@ -47,7 +47,7 @@ COMPAT_TASK_TTL = 600.0
 #: 待处理任务上限。满了立刻拒绝（对应 `ERROR_NO_SLOT_AVAILABLE`），不做无界排队。
 DEFAULT_MAX_PENDING = 64
 #: 单个兼容任务的求解预算（秒）。与 `/solve` 的默认值一致。
-COMPAT_SOLVE_TIMEOUT = 45.0
+COMPAT_SOLVE_TIMEOUT = 150.0
 
 #: `task.type` → 主链路 `want`。**只放主链路真解得了、且语义一对一的**。
 TASK_TYPE_MAP: dict[str, Want] = {
@@ -480,7 +480,10 @@ class TaskRegistry:
                 return
         else:
             try:
-                result = self._solver.solve(
+                # 纯协议部署：优先走后端 router（cfsolve 等），browser 路径只是回退
+                router = getattr(self._solver, "router", None)
+                solve_fn = router.solve if router is not None else self._solver.solve
+                result = solve_fn(
                     spec.url,
                     timeout=COMPAT_SOLVE_TIMEOUT,
                     force=False,

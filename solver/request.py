@@ -12,9 +12,9 @@
 
 行为承诺：错误码 / `stage` / `hint` 文案与拆分前**逐字一致**（拆分不改变对外契约）。
 """
-
 from __future__ import annotations
 
+import ipaddress
 import json
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -35,13 +35,68 @@ MAX_BODY_BYTES = 64 * 1024
 #: `timeout` 的默认值与允许区间
 DEFAULT_TIMEOUT = 45.0
 MIN_TIMEOUT = 5.0
-MAX_TIMEOUT = 120.0  # 上限：避免 timeout=1e9 把 worker 永久占住
+MAX_TIMEOUT = 300.0  # 上限：避免 timeout=1e9 把 worker 永久占住
 
 #: `_read_body_raw` 用这个哨兵把"超大 body"传给上层转 413（400 与 413 的重试语义不同）
 BODY_TOO_LARGE_MSG = "__payload_too_large__"
 
 #: sitekey / action / cdata 的长度上限（都是调用方可控字符串）
 MAX_TOKEN_FIELD_LEN = 256
+#: 请求级 proxy 的长度上限
+MAX_PROXY_LEN = 256
+#: 请求级 proxy 允许的 scheme（与 `--proxy` 同族；cfsolve 实际按 CLI 支持度再筛）
+PROXY_SCHEMES = ("http", "https", "socks5", "socks5h")
+
+
+def validate_request_proxy(raw) -> str:
+    """请求级 proxy 的形状校验：scheme 白名单 + host/port 存在 + 长度上限 + 危险地址段拦截。
+
+    私网/回环**放行**：本机 socks5 桥（127.0.0.1:10808 类）是标准部署形态，
+    拦私网等于废掉主用例；该字段本就要求 Bearer 鉴权后的可信调用方
+    （docs/API.md 的 proxy 边界一节）。但**链路本地/多播/保留地址必须拦**：
+    169.254.169.254（云元数据端点）是经典的 SSRF 目标——浏览器出口指向它
+    等于让求解流量去撞元数据服务。空值返回空串（= 未提供）。
+    """
+    value = str(raw or "").strip()
+    if not value:
+        return ""
+    if len(value) > MAX_PROXY_LEN:
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, f"proxy 超过 {MAX_PROXY_LEN} 字符", stage="validate",
+        )
+    if "://" not in value:
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "proxy 必须带 scheme", stage="validate",
+            hint="格式 scheme://user:pass@host:port；scheme 可选 " + "/".join(PROXY_SCHEMES),
+        )
+    scheme = value.split("://", 1)[0].lower()
+    if scheme not in PROXY_SCHEMES:
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, f"proxy scheme 不支持：{scheme}", stage="validate",
+            hint="可选 " + "/".join(PROXY_SCHEMES),
+        )
+    try:
+        u = urlsplit(value)
+        host, port = u.hostname, u.port
+    except ValueError as e:
+        raise SolveError(ErrorCode.INVALID_REQUEST, f"proxy 无法解析：{e}", stage="validate") from e
+    if not host or not port:
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "proxy 缺少 host 或 port", stage="validate",
+            hint="格式 scheme://user:pass@host:port",
+        )
+    # 危险地址段：链路本地（云元数据 169.254.0.0/16）、多播、保留、未指定。
+    # host 可能是域名（解析交给运行时），字面 IP 在这里就能拦住。
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and (ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified):
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, f"proxy host 不允许（受限地址段）: {host}", stage="validate",
+            hint="链路本地/多播/保留地址不能作为代理出口；私网与回环代理不受影响",
+        )
+    return value
 
 
 def parse_json_body(raw: bytes) -> dict:
@@ -102,6 +157,7 @@ class SolveRequest:
     action: str
     cdata: str
     route_mode: str
+    proxy: str = ""
 
     @property
     def want_value(self) -> str:
@@ -192,4 +248,5 @@ def parse_solve_request(raw: bytes, body_error: str = "") -> SolveRequest:
         action=action,
         cdata=cdata,
         route_mode=route_mode,
+        proxy=validate_request_proxy(req.get("proxy")),
     )

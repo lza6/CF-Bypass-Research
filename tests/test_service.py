@@ -28,6 +28,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solver"))
 
 import service  # noqa: E402
+import backends as be  # noqa: E402
 from errors import ErrorCode, SolveError  # noqa: E402
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0"
@@ -483,6 +484,40 @@ def live_server():
         solver.close()
 
 
+@pytest.fixture
+def live_server_with_router():
+    """生产装配的等价物：单 Camoufox 后端也走 router（v6.7 语义）。
+
+    这是 G-01 的回归面：`do_POST` 总会透传 `proxy=`，而 `CamoufoxBackend` 会把
+    kwargs 全量转发给 `Solver.solve`。没有这条装配级用例，默认部署会在
+    单测全绿的情况下每次 `/solve` 500。
+    """
+    browser = FakeBrowser()
+    solver = service.Solver(browser_factory=factory_returning(browser), allow_private_hosts=True)
+    assert wait_until(lambda: solver.health()[0] == 200)
+    saved_router = getattr(service.Handler, "router", "<unset>")
+    service.Handler.solver = solver
+    service.Handler.token = "test-token"
+    service.Handler.router = be.BackendRouter([be.CamoufoxBackend(solver)], governance=solver)
+    srv = service.Server(("127.0.0.1", 0), service.Handler)
+    thread = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        yield base
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        solver.close()
+        if saved_router == "<unset>":
+            try:
+                del service.Handler.router
+            except AttributeError:
+                pass
+        else:
+            service.Handler.router = saved_router
+
+
 def _post(base, path, payload, token=None):
     data = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
     req = urllib.request.Request(f"{base}{path}", data=data, method="POST")
@@ -523,6 +558,24 @@ def test_solve_with_token_returns_clearance(live_server):
     status, body = _post(live_server, "/solve", {"url": HOST, "timeout": 10}, token="test-token")
     assert status == 200
     assert body["ok"] is True and body["cf_clearance"] == "CLEARANCE_VALUE"
+
+
+def test_solve_through_single_camoufox_router_is_not_internal(live_server_with_router):
+    """G-01 回归：空 proxy 必须被 CamoufoxBackend 丢弃，不能转发进 Solver.solve。"""
+    status, body = _post(
+        live_server_with_router, "/solve", {"url": HOST, "timeout": 10}, token="test-token")
+    assert status == 200
+    assert body["ok"] is True and body["cf_clearance"] == "CLEARANCE_VALUE"
+    assert body.get("backend") == "camoufox"
+
+
+def test_request_proxy_on_camoufox_router_is_invalid_request(live_server_with_router):
+    """有能力的后端不存在时必须是参数错，不是 500 internal。"""
+    status, body = _post(
+        live_server_with_router, "/solve",
+        {"url": HOST, "proxy": "socks5://127.0.0.1:1080"}, token="test-token")
+    assert status == 400
+    assert body["error_code"] == "invalid-request"
 
 
 def test_malformed_body_returns_400_json_not_dropped_connection(live_server):
@@ -775,6 +828,22 @@ def test_cgnat_is_blocked():
         s.close()
 
 
+def test_browser_disabled_solve_fails_fast_not_queue(monkeypatch):
+    """纯协议部署下直接调 Solver.solve 必须 fail-fast：没有 worker 消费者，
+    入队只会把调用方拖到超时（最长 300s）——复审 P1 的修法。"""
+    monkeypatch.setenv("CF_BROWSER_DISABLED", "1")
+    s = service.Solver(browser_factory=factory_returning(FakeBrowser()), allow_private_hosts=True)
+    try:
+        t0 = time.monotonic()
+        with pytest.raises(SolveError) as ei:
+            s.solve(HOST, timeout=30)
+        assert ei.value.code is ErrorCode.BROWSER_UNAVAILABLE
+        assert time.monotonic() - t0 < 1.0, "必须立即拒绝，不得入队等待"
+        assert s._watchdog is None, "看门狗也必须一并停"
+    finally:
+        s.close()
+
+
 # ── X6：/health 的免鉴权视图最小化 ──────────────────────────────
 def test_health_minimal_without_token_and_full_with_token(live_server):
     """完整视图含 last_error（可能带主机名）/代理地址/缓存域数/UA 指纹，不该对匿名调用方公开。"""
@@ -782,8 +851,9 @@ def test_health_minimal_without_token_and_full_with_token(live_server):
     assert status == 200
     minimal = json.loads(body)
     # T-79 起 envelope 统一带 request_id（贯穿标识，非敏感，向后兼容）；
+    # browser_disabled 是部署形态标记（纯协议部署=1），非敏感；
     # 除此之外免鉴权视图**一个字段都不许多**——这条防泄露断言仍然收紧。
-    allowed = {"ok", "state", "browser_alive", "worker_alive", "request_id"}
+    allowed = {"ok", "state", "browser_alive", "worker_alive", "request_id", "browser_disabled"}
     assert set(minimal) <= allowed, \
         f"免鉴权视图多了字段：{sorted(set(minimal) - allowed)}"
     assert {"ok", "state", "browser_alive", "worker_alive"} <= set(minimal), \
@@ -794,6 +864,48 @@ def test_health_minimal_without_token_and_full_with_token(live_server):
     for key in ("ua_fingerprint", "cached_domains", "backends", "last_error", "uptime_sec"):
         assert key in full, f"带 token 的完整视图缺 {key}"
     assert full["backends"] == ["camoufox"]
+
+
+# ── 复审修复回归：纯协议部署的看门狗/health 语义 ──────────────
+def test_browser_disabled_stops_worker_and_watchdog(monkeypatch):
+    """CF_BROWSER_DISABLED=1 必须把 worker 与看门狗**一起**停掉。
+
+    只停 worker 的话，看门狗会在"永远不会有浏览器"的实例上空转，甚至按 wedged
+    语义把进程拉去重启一个不存在的浏览器（独立复审 P1，2026-11-30）。
+    """
+    monkeypatch.setenv("CF_BROWSER_DISABLED", "1")
+    s = service.Solver(browser_factory=factory_returning(FakeBrowser()))
+    try:
+        assert s._browser_disabled is True
+        assert s._watchdog is None
+        assert s._thread.ident is None, "worker 线程不得启动"
+        code, body = s.health(include_internal=False)
+        assert code == 200
+        assert body["browser_disabled"] is True
+        assert body["state"] == "ready", "纯协议部署无浏览器 worker 是部署形态，不是故障"
+    finally:
+        s.close()
+
+
+def test_browser_enabled_starts_worker_and_watchdog():
+    """未禁用浏览器时两个线程都要在（默认路径的回归锚）。"""
+    s = service.Solver(browser_factory=factory_returning(FakeBrowser()))
+    try:
+        assert s._browser_disabled is False
+        assert s._watchdog is not None and s._watchdog.is_alive()
+        assert wait_until(lambda: s.health()[0] == 200, timeout=8.0)
+    finally:
+        s.close()
+
+
+def test_no_router_branch_rejects_request_proxy(live_server):
+    """router 不存在（裸 Camoufox 部署）时，请求级 proxy 必须显式 400，不能静默忽略。"""
+    assert service.Handler.router is None
+    status, body = _post(live_server, "/solve",
+                         {"url": HOST, "proxy": "socks5://127.0.0.1:1080"}, token="test-token")
+    assert status == 400
+    assert body["error_code"] == "invalid-request"
+    assert "proxy" in (body.get("error") or "")
 
 
 # ── X6：探测身份与求解身份一致 ────────────────────────────────

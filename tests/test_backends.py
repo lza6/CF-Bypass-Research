@@ -734,3 +734,54 @@ def test_cfsolve_rejects_want_it_cannot_produce():
     with pytest.raises(SolveError) as ei:
         b.solve("https://e.com/", 10, want="awswaf")
     assert ei.value.code is ErrorCode.NOT_CONFIGURED
+
+
+# ── 请求级 proxy：能力过滤（G-01 / G-15）─────────────
+class FakeProxyBackend(FakeBackend):
+    supports_request_proxy = True
+
+
+def test_router_skips_non_proxy_backends_when_request_proxy_given():
+    plain = FakeBackend("camoufox", result=OK_RESULT)
+    capable = FakeProxyBackend("cfsolve", result=OK_RESULT)
+    out = be.BackendRouter([plain, capable]).solve(
+        "https://e.com/", 10, proxy="socks5://127.0.0.1:1080")
+    assert out["backend"] == "cfsolve"
+    assert plain.calls == 0
+    assert any(a.get("reason") == "proxy-unsupported" and a["backend"] == "camoufox"
+               for a in out["attempts"])
+
+
+def test_router_invalid_request_when_no_proxy_capable_backend():
+    router = be.BackendRouter([FakeBackend("camoufox", result=OK_RESULT)])
+    with pytest.raises(SolveError) as ei:
+        router.solve("https://e.com/", 10, proxy="socks5://127.0.0.1:1080")
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_camoufox_backend_rejects_request_proxy_explicitly():
+    """不支持的入参必须显式拒绝：静默忽略 = 凭证绑到错误出口的静默错值。"""
+    class StubSolver:
+        def solve(self, url, timeout=45.0, force=False, **kwargs):
+            return dict(OK_RESULT)
+
+    with pytest.raises(SolveError) as ei:
+        be.CamoufoxBackend(StubSolver()).solve(
+            "https://e.com/", 10, proxy="socks5://127.0.0.1:1080")
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_camoufox_backend_drops_empty_proxy():
+    class StubSolver:
+        def solve(self, url, timeout=45.0, force=False, **kwargs):
+            return dict(OK_RESULT)
+
+    out = be.CamoufoxBackend(StubSolver()).solve("https://e.com/", 10, proxy="")
+    assert out["ok"] is True
+
+
+def test_flaresolverr_rejects_request_proxy_before_any_http():
+    fb = be.FlareSolverrBackend("http://127.0.0.1:9")
+    with pytest.raises(SolveError) as ei:
+        fb.solve("https://e.com/", 10, proxy="socks5://127.0.0.1:1080")
+    assert ei.value.code is ErrorCode.INVALID_REQUEST

@@ -36,6 +36,8 @@ except ImportError:  # 直接以脚本运行
 class CfsolveBackend:
     """把 cfsolve 的 CLI 包成我们后端协议里的一个实现。"""
 
+    supports_request_proxy = True
+
     def __init__(
         self,
         binary: str,
@@ -85,6 +87,7 @@ class CfsolveBackend:
         sitekey = str(kwargs.get("sitekey") or "")
         action = str(kwargs.get("action") or "")
         cdata = str(kwargs.get("cdata") or "")
+        proxy = str(kwargs.get("proxy") or "").strip()
 
         if want not in ("clearance", "turnstile", "recaptcha_v3"):
             raise SolveError(
@@ -113,6 +116,8 @@ class CfsolveBackend:
                 cmd += ["--action", action]
             if cdata:
                 cmd += ["--cdata", cdata]
+        if proxy:
+            cmd += ["--proxy", proxy]
         cmd += self.extra_args
 
         t0 = time.monotonic()

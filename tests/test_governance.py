@@ -111,6 +111,34 @@ def test_router_skips_cache_for_one_shot_token():
         s.close()
 
 
+class ProxyCapableBackend(FakeBackend):
+    """带请求级 proxy 能力的假后端（对应 cfsolve 的 supports_request_proxy=True）。"""
+
+    supports_request_proxy = True
+
+
+def test_router_skips_cache_for_request_proxy_result():
+    """请求级 proxy 的产物绑该代理出口，缓存键却只有域+进程出口——
+    混进共享缓存会让下一个不带 proxy 的请求拿到别人出口的凭证（稳定静默 403）。
+    因此带 proxy 的求解必须一次性：两次同域带 proxy 各解一次，且都不落缓存。"""
+    s = make_solver()
+    try:
+        fake = ProxyCapableBackend()
+        router = be.BackendRouter([fake], governance=s)
+        proxy = "socks5://127.0.0.1:1080"
+        r1 = router.solve(HOST, timeout=10, proxy=proxy)
+        r2 = router.solve(HOST, timeout=10, proxy=proxy)
+        assert fake.calls == 2, "带 proxy 的求解是一次性产物，不许被缓存复用"
+        assert r1.get("cached") in (False, None) and r2.get("cached") in (False, None)
+        # 对照组：不带 proxy 的同域请求仍走正常缓存语义（不受 proxy 请求污染）
+        r3 = router.solve(HOST, timeout=10)
+        assert r3.get("cached") in (False, None), "proxy 产物没进缓存，本次是冷求解"
+        r4 = router.solve(HOST, timeout=10)
+        assert r4["cached"] is True and fake.calls == 3, "无 proxy 路径的缓存语义必须原样保留"
+    finally:
+        s.close()
+
+
 def test_router_enforces_inflight_gate():
     """路由侧后端也要受 inflight 约束，拿不到票就 429，不许无界排队。"""
     s = make_solver(max_inflight=1)

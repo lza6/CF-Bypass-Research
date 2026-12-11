@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [6.7.0] - 2026-11-30
+
+### 工作树收口与纯协议部署契约
+
+- **G-01（P0）**：请求级 `proxy` 只发给声明 `supports_request_proxy` 的后端（当前仅 cfsolve）；Camoufox/pydoll/FlareSolverr 显式拒绝（`invalid-request`），不再被转发进 `Solver.solve` 触发 `TypeError`→500。新增装配级回归（单 Camoufox + router + `POST /solve`）。
+- **G-02**：`_family_pids` 恢复 `"camoufox.exe","<pid>"` 引号 PID 匹配，win-janitor 不再静默失效。
+- **G-03**：`timeout` 上限 300s 的测试断言与错误文案同步（[5,300]）；单后端也建 router 的契约用例更新。
+- **G-04**：geoip 单一开关 `engines.geoip_enabled()`——默认开、`CF_GEOIP=0` 显式关闭；启动提示只在真正启用时打印。
+- **G-05**：纯协议部署（`CF_BROWSER_DISABLED=1`）零后端启动即拒绝（exit 2）；`Prewarmer` 支持注入 `router.solve`（bootstrap 自动接线，纯协议下不再空等）；compat 走 router 的用例钉死。
+- **G-07**：R-1 stealth 默认关闭（真机 A/B 0/2 vs 基线 2/2）；`--stealth` 显式开启，`--no-stealth` 兼容保留。
+- **G-08**：ruff E/F 接入 `run.py verify`（第 15 步）与 CI；新增 Windows job（janitor / tasklist / headed 门槛定向回归）。
+- **G-13**：`.gitignore` 收录多实例日志、`cache_*`、健康快照等未跟踪运行产物。
+- **独立复审修复轮（`evidence/code-review-service.md`，3 P1 全部实锤并修复）**：①请求级 `proxy` 增加入口校验（scheme 白名单 / host:port 必填 / 长度 256 / 拦截链路本地·多播·保留地址——堵 169.254.169.254 云元数据向量；私网/回环代理放行，本机 socks5 桥不受影响）+ 带 proxy 的产物不进按域共享缓存（一次性语义，防”下一个请求拿到别人出口的凭证”）；②纯协议部署（`CF_BROWSER_DISABLED=1`）连看门狗线程一并停（原来会凭假 wedged 拉起不存在的浏览器）；③`/health` 新增 `browser_disabled` 字段（最小集与完整集均有；`browser_alive=false` 在纯协议部署下是形态不是故障），golden 与 API.md 同步。
+- 文档：API.md / 项目规格 / SKILL / README / openapi 同步新环境变量与请求级 proxy 语义；`RELEASE-6.6.0` 增加”verify 14 步”勘误注记。
+
 ### 研究线收尾（2026-11-19）
 - **C_encoder_shape 断言语义升级**：CF jsd 码表已改为 `charCodeAt/fromCharCode/atob` 运行时构造（`docs/challenges/jsd.md` 实证），断言改为"运行时构造特征 ∨ 旧字面量形态（历史分支）"；真样本矩阵 **3 pass / 0 fail / 6 skip**（`plans/证据/research-assertions-2026-11-19.json`）。
 - **R-3 上游结论**：cfsolve 作者 2026-11-07 起不收 PR（README 政策，建议 fork）。call-depth 补丁（`MAXIMUM_CALL_DEPTH=256`）+ 100k 层递归回归单测已推 fork 分支 `lza6/cfsolve@fix/vm-call-depth-limit`（a33082b）；主项目继续以本地 patch 维护（`PATCHES.json`）。

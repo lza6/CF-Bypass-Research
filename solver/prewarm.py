@@ -9,8 +9,8 @@
   · **抖动**：每个域在到期前的续期时刻加随机抖动，避免所有域同一秒一起续期。
   · **失败退避**：某个域连续失败就拉长它的下次尝试间隔，绝不原速重试
     （对已被提分的域连续求解 = 继续加深印象，只会更糟）。
-  · **走同一条求解路径**：续期调用 `Solver.solve()`，因此自动受 inflight/队列/SSRF
-    守卫/代理粘性约束，不会绕过任何治理。
+  · **走同一条求解路径**：续期默认调用 `Solver.solve()`；纯协议部署由装配层注入
+    `router.solve`，两种路径都受 inflight/队列/SSRF 守卫/代理粘性约束，不会绕过治理。
   · **只续"快要过期"的**：剩余寿命还长的直接跳过，不做无意义求解。
 """
 
@@ -69,10 +69,12 @@ class Prewarmer(threading.Thread):
         max_failures: int = 3,
         backoff_base: float = 300.0,
         solve_timeout: float = 60.0,
+        solve_fn=None,
         rng: random.Random | None = None,
     ) -> None:
         super().__init__(name="cfsolve-prewarm", daemon=True)
         self._solver = solver
+        self._solve = solve_fn if callable(solve_fn) else solver.solve
         self._renew_before = max(30.0, renew_before)
         # TTL 比续期窗口还短时，`remaining > renew_before` 永远不成立 → 每轮都会重解。
         # 把窗口压到 TTL 的一半，至少保证"刚续过就跳过"。
@@ -153,7 +155,7 @@ class Prewarmer(threading.Thread):
                 # force=True 是保活的命门：不带它时 Solver.solve 会先查缓存，
                 # 只要旧凭证还没过期就直接返回 —— 续期变成"命中缓存"，expires_at 不变，
                 # 等到真正过期才重解，稳态就会出现冷解窗口。
-                self._solver.solve(host.url, timeout=self._solve_timeout, force=True)
+                self._solve(host.url, timeout=self._solve_timeout, force=True)
             except Exception as e:  # noqa: BLE001
                 raw_code = getattr(e, "code", "")
                 code = str(getattr(raw_code, "value", raw_code) or "")

@@ -37,13 +37,14 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 |---|---|---|---|---|
 | `url` | string | 是 | — | 目标绝对地址，必须 `http://` 或 `https://`，≤ 2048 字符 |
-| `timeout` | number | 否 | `45` | 本次求解预算（秒），会被收敛到 **[5, 120]** |
+| `timeout` | number | 否 | `45` | 本次求解预算（秒），会被收敛到 **[5, 300]** |
 | `force` | boolean | 否 | `false` | `true` = 忽略服务端域名缓存，强制重新求解 |
 | `want` | string | 否 | `clearance` | 要哪种产物：`clearance`（CF WAF，默认）/ `awswaf` / `turnstile` / `recaptcha_v3`，或**万盾扩展类型**（见下节） |
 | `sitekey` | string | `turnstile`/`recaptcha_v3` 必填 | — | 从页面取：`data-sitekey`，或 reCAPTCHA 的 `api.js?render=<sitekey>` |
 | `action` | string | 否 | — | Turnstile / reCAPTCHA v3 的 action，要**与目标站一致**（不一致拿到的 token 会被判无效） |
 | `cdata` | string | 否 | — | Turnstile 的 customer data（目标站用了就且要一致） |
 | `route` | string | 否 | `fixed` | **v4.0 新增**：`fixed`（默认，v3 行为）/ `auto`（先探测再决策）/ `direct`（不求解）/ `pure`（纯协议优先）/ `browser`（浏览器优先）。**v4.3 起 `prefer` 真的影响选路**：`pure` 跳过 pydoll/flaresolverr，`browser` 跳过 cfsolve，被跳过的后端在 `attempts` 里标 `reason=prefer-skip` |
+| `proxy` | string | 否 | — | **请求级出口（仅 cfsolve 纯协议后端支持）**，格式同 `--proxy`。Camoufox/pydoll/FlareSolverr 收到非空 `proxy` 会显式返回 `invalid-request`（不静默忽略），`attempts` 里对应后端标 `reason=proxy-unsupported` |
 
 #### `route=auto` 的语义与响应变化
 
@@ -207,7 +208,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | `method-not-allowed` | 405 | `admit` | **v6.4 新增**：该路径不支持这个方法，响应头带 `Allow`。此前是 501 + `text/html`（与"非 2xx 一律 JSON"的契约冲突，按契约解析的客户端会直接抛错） |
 | `rate-limited` | 429 | `admit` | 同域求解过频；默认 `--rate-per-host 1/30`（同站约 30s 一次），`0` 可关闭。缓存命中不消耗令牌。**桶是进程内的**：N 个 worker 各自一份，实际同站频率约为 N×；需要全局限流时要放在网关/代理池层 |
 | `unsolved` | **200** | `wait` | 浏览器跑完但没拿到 clearance；换站验证服务本身、或该域已升级 |
-| `timeout` | 504 | `wait` | 超过预算；调大 `timeout`（≤120）或降并发 |
+| `timeout` | 504 | `wait` | 超过预算；调大 `timeout`（≤300）或降并发 |
 | `transport` | 502 | `navigate` | 网络层失败（DNS/连接/TLS） |
 | `browser-unavailable` | 503 | `admit` | 浏览器启动失败/中途断开/正在关闭时排在队列里的任务被清出；看 `/health` 的 `last_error`。语义=稍后重试（区别于 `internal` 500=不要重试） |
 | `not-configured` | 503 | `admit` | 依赖未就绪：未安装 camoufox（`pip install camoufox && python -m camoufox fetch`）；嫁接层还需 `cloakbrowser` 已安装**且已 `cloakbrowser login`**（二进制按需下载） |
@@ -240,8 +241,11 @@ curl -s -X POST http://127.0.0.1:8878/solve \
 
 | 调用方 | 返回 |
 |---|---|
-| 不带 token（容器探活、负载均衡） | `ok` / `state` / `browser_alive` / `worker_alive` **四个字段** |
+| 不带 token（容器探活、负载均衡） | `ok` / `state` / `browser_alive` / `worker_alive` / `browser_disabled` 五个字段 |
 | 带 `Authorization: Bearer <token>` | 完整运维视图（下面这一坨） |
+
+`browser_disabled=true` 表示部署处于纯协议形态（`CF_BROWSER_DISABLED=1`，无浏览器 worker）——
+此时 `browser_alive=false` 是**部署形态不是故障**，不要按"浏览器死了"去重启实例。
 
 为什么：完整视图里有 `last_error`（可能带被拦截子资源的主机名）、代理地址与评分、
 缓存域数、UA 指纹、persona —— 这些对"这个容器要不要被摘掉"没用，对同网段的其他人却有用。
@@ -253,6 +257,7 @@ curl -s -X POST http://127.0.0.1:8878/solve \
   "state": "ready",
   "browser_alive": true,
   "worker_alive": true,
+  "browser_disabled": false,
   "browser": "camoufox",
   "backends": ["cfsolve", "camoufox"],
   "captcha_types": ["akamai", "aliyun", "arkose", "awswaf_x", "botguard",
@@ -810,7 +815,16 @@ JSONL 或 `GET /logs`。
 | `--token-file` | 环境变量 `CF_SOLVE_TOKEN_FILE`，未设置时 `.env` | token 文件；首启自动生成 `CF_SOLVE_TOKEN=`。容器里务必指到**挂载卷**（如 `/data/.env`）：token 变了派生密钥就变，共享缓存会被整库作废 |
 | `--no-auth` | 关 | 关闭鉴权，**仅限本机调试** |
 | `--allow-private-hosts` | 关 | 允许访问私网/回环目标，**仅限本机联调** |
-| `--headed` | 关 | 有头模式。**Clerk/CF `managed` 挑战（2026-11-13 实测）无头浏览器 100% 解不出**——widget 挂 shadow DOM 但 token 永不回调；`--headed` 后 14s 出票。生产批量注册**必开**。副作用：桌面常驻浏览器窗口 |
+| `--headed` | 关 | 有头模式。**Clerk/CF `managed` 挑战（2026-11-13 实测）无头浏览器 100% 解不出**——widget 挂 shadow DOM 但 token 永不回调；`--headed` 后 14s 出票。生产批量注册**必开**。副作用：桌面常驻浏览器窗口。**门槛**：需 `CF_SOLVER_ALLOW_HEADED=1`（`run-pool.ps1 -Headed` 会代传），否则启动 exit 2 |
+| `--stealth` | 关 | R-1 应用层 stealth 注入。默认关闭：真机 A/B 0/2 vs 基线 2/2，收益未证实；重启前先修 G-16 并重新走 A/B。`--no-stealth` 兼容保留（默认即关闭） |
+
+### 环境变量（求解服务，v6.7）
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `CF_SOLVER_ALLOW_HEADED` | 空 | `--headed` 的显式门槛：必须为 `1` 才允许有头模式，否则启动 exit 2 |
+| `CF_BROWSER_DISABLED` | 空 | `1` = 纯协议部署：不装配 Camoufox、不启动浏览器 worker；**必须至少配置一个后端**（cfsolve/pydoll/flaresolverr），否则启动 exit 2 |
+| `CF_GEOIP` | `1`（开） | `0` = 关闭 Camoufox geoip（离线环境可避免首启 ~116MB MMDB 下载） |
 
 ### 两个启动即失败的硬冲突（不是警告）
 

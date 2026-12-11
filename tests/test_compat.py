@@ -232,6 +232,25 @@ def test_registry_passes_normalized_intent_to_solver():
     assert kwargs["force"] is False
 
 
+def test_registry_prefers_router_when_present():
+    """纯协议部署：compat 任务线程必须走 router，不能直连 Solver.solve（会绕开 cfsolve）。"""
+    fs = FakeSolver()
+    calls = {"router": 0}
+
+    class Router:
+        def solve(self, url, **kwargs):
+            calls["router"] += 1
+            return {"ok": True, "solved": True, "token": "TOK", "user_agent": "UA"}
+
+    fs.router = Router()
+    reg = TaskRegistry(fs)
+    rec = reg.create(make_task())
+    done = wait_task(reg, rec.task_id)
+    assert done.solution == {"token": "TOK", "userAgent": "UA"}
+    assert calls["router"] == 1
+    assert fs.calls == []
+
+
 def test_registry_unsolved_becomes_unsolvable_error():
     reg = TaskRegistry(FakeSolver(outcome="unsolved"))
     rec = reg.create(make_task())

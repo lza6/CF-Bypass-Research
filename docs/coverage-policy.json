@@ -343,7 +343,7 @@
     },
     "solver/stealth.py": {
       "min": 85,
-      "why": "R-1 应用层注入脚本生成器：纯函数+JS 常量，离线单测覆盖（tests/test_stealth.py）；JS 执行路径需真机 A/B（见 计划书/R-1-自建stealth引擎方案.md §5）"
+      "why": "R-1 应用层注入脚本生成器：纯函数+JS 常量，离线单测覆盖（tests/test_stealth.py）；真机 A/B 已执行且未通过（见 计划书/CF-Bypass-Research-项目总状态与待办清单.md §2.3）"
     }
   },
   "_scopes": {

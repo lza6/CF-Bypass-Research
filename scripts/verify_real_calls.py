@@ -140,9 +140,11 @@ def main() -> int:
         # 状态码取决于**这台机器有没有 fetch 浏览器二进制**（CI 按规定不下载 → 503 starting）。
         # 契约要看的是"给了什么字段"，不是"此刻是不是 ready"——后者是环境，不是代码。
         check("04 GET /health 免鉴权可读（200/503）", st in (200, 503), f"status={st}")
-        # `request_id` 是 T-79 的贯穿 ID，每个 JSON 出口都有，属于最小集的一部分。
-        check("05 最小集 = 4 个状态字段 + request_id",
-              set(minimal) == {"ok", "state", "browser_alive", "worker_alive", "request_id"},
+        # `request_id` 是 T-79 的贯穿 ID，每个 JSON 出口都有，属于最小集的一部分；
+        # `browser_disabled` 是纯协议部署形态标记（v6.7.0），非敏感。
+        check("05 最小集 = 5 个状态字段 + request_id",
+              set(minimal) == {"ok", "state", "browser_alive", "worker_alive",
+                               "browser_disabled", "request_id"},
               str(sorted(minimal)))
         check("06 最小集不含内部字段",
               not ({"last_error", "proxies", "ua_fingerprint", "cache_backend"} & set(minimal)))

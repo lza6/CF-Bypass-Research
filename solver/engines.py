@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import os
 from enum import Enum
 
 
@@ -46,6 +47,11 @@ INSTALL_HINT = {
     ),
     Engine.PATCHRIGHT: "pip install patchright && patchright install chromium",
 }
+
+
+def geoip_enabled() -> bool:
+    """geoip 默认开启（万号运维实证）；CF_GEOIP=0 显式关闭（离线/纯协议部署）。"""
+    return os.environ.get("CF_GEOIP", "1").strip() != "0"
 
 
 class _WrappedBrowser:
@@ -111,11 +117,9 @@ def _camoufox_factory(os_persona: str):
     def factory(*, headless: bool):
         from camoufox.sync_api import Camoufox   # 延迟导入：未装也不影响其它引擎
 
-        # geoip 与 service.py 的默认工厂保持一致（ff36cc3 起 geoip=True）。
-        # 生产主链路 camoufox 走 service._default_browser_factory；本工厂是
-        # bootstrap 侧 camoufox 引擎的统一入口，被非 service 链路直接复用时
-        # 也不能静默退回 geoip=False。
-        kwargs = {"headless": headless, "geoip": True}
+        # geoip 与 service.py 的默认工厂共用同一开关：默认开（万号运维实证），
+        # CF_GEOIP=0 显式关闭（离线/纯协议部署）。
+        kwargs = {"headless": headless, "geoip": geoip_enabled()}
         if os_persona:
             kwargs["os"] = [os_persona]
         return Camoufox(**kwargs)

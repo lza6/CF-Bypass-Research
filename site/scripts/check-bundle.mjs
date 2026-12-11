@@ -37,14 +37,22 @@ const jsFiles = files.filter((f) => f.endsWith('.js'));
 let initialJsGzipBytes = 0;
 let threeChunkGzipBytes = 0;
 let initialJsFiles = 0;
+const threeChunks = [];
 for (const file of jsFiles) {
   const source = readFileSync(file, 'utf8');
   if (source.includes('WebGLRenderer')) {
     threeChunkGzipBytes += gz(file);
+    threeChunks.push(file);
   } else {
     initialJsGzipBytes += gz(file);
     initialJsFiles += 1;
   }
+}
+// Guard: a classification change that zeroes the 3D bucket would let the
+// initial budget silently absorb the whole three.js payload.
+if (threeChunkGzipBytes === 0) {
+  console.error('check-bundle: no chunk matched WebGLRenderer — 3D/initial split is broken');
+  process.exit(1);
 }
 const cssGzipBytes = cssFiles.reduce((sum, f) => sum + gz(f), 0);
 
@@ -54,6 +62,7 @@ const report = {
   initialJsGzipBytes,
   initialJsFiles,
   threeChunkGzipBytes,
+  threeChunks,
   cssGzipBytes,
   budgets: BUDGETS,
 };

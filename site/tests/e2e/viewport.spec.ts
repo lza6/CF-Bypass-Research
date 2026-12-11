@@ -103,7 +103,12 @@ test.describe("touch context (pointer: coarse)", () => {
 
 test("safe-area insets apply to body, sticky header and footer", async ({
   page,
+  browserName,
 }) => {
+  test.skip(
+    browserName !== "chromium",
+    "CDP safe-area simulation is Chromium-only",
+  );
   // env(safe-area-inset-*) is only non-zero with viewport-fit=cover and real
   // hardware; CDP lets us simulate the hardware half in CI.
   await page.setViewportSize({ width: 660, height: 360 });

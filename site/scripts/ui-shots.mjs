@@ -25,17 +25,16 @@ const PAGES = [
   { name: 'en', path: '/en/' },
 ];
 
-const browser = await chromium.launch();
-const shots = [];
-let failures = 0;
-
-// Full-page captures are expensive (7000-9000px tall, hundreds of KB each).
-// Keep them only where the whole document matters: the two extreme viewports
-// for the home page, and the 1024 table page. Everything else is viewport-only
-// — the interactive states below cover the lower sections.
+// Full-page captures are expensive (7000-9000px tall); keep them only where
+// the whole document matters: the two extreme viewports for the home page,
+// and the 1024 table page. Everything else is viewport-only.
 const FULLPAGE = (vpName, pageName) =>
   (pageName === 'home' && (vpName === '320' || vpName === '1440')) ||
   (pageName === 'benchmarks' && vpName === '1024');
+
+const browser = await chromium.launch();
+const shots = [];
+let failures = 0;
 
 async function shoot(page, file, fullPage = false) {
   await page.waitForTimeout(220);
@@ -43,57 +42,70 @@ async function shoot(page, file, fullPage = false) {
   shots.push(file);
 }
 
-for (const theme of ['dark', 'light']) {
-  for (const vp of VIEWPORTS) {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-    const page = await context.newPage();
-    await page.addInitScript((t) => {
-      try {
-        localStorage.setItem('cf-theme', t);
-      } catch {}
-    }, theme);
-    for (const p of PAGES) {
-      await page.goto(BASE + p.path, { waitUntil: 'load' });
-      const kind = FULLPAGE(vp.name, p.name) ? 'full' : 'vp';
-      await shoot(page, `${theme}-${vp.name}-${p.name}-${kind}.jpg`, FULLPAGE(vp.name, p.name));
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      if (overflow > 0) {
-        failures += 1;
-        console.error(`OVERFLOW ${theme} ${vp.name} ${p.name}: ${overflow}px`);
+try {
+  for (const theme of ['dark', 'light']) {
+    for (const vp of VIEWPORTS) {
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await context.newPage();
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('cf-theme', t);
+        } catch {}
+      }, theme);
+      for (const p of PAGES) {
+        await page.goto(BASE + p.path, { waitUntil: 'load' });
+        // Guard: if the theme bootstrap or storage key changes, a "light" shot
+        // would silently duplicate the dark one. Refuse to record that.
+        const applied = await page.evaluate(() => document.documentElement.dataset.theme);
+        if (applied !== theme) {
+          failures += 1;
+          console.error(`THEME MISMATCH ${theme} ${vp.name} ${p.name}: got ${applied}`);
+        }
+        const full = FULLPAGE(vp.name, p.name);
+        await shoot(page, `${theme}-${vp.name}-${p.name}-${full ? 'full' : 'vp'}.jpg`, full);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+        );
+        if (overflow > 0) {
+          failures += 1;
+          console.error(`OVERFLOW ${theme} ${vp.name} ${p.name}: ${overflow}px`);
+        }
       }
+      await context.close();
     }
+  }
+
+  // Interactive states: captured for human review only; behaviour is asserted
+  // once, in tests/e2e/*.spec.ts (single source of truth).
+  {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(BASE + '/', { waitUntil: 'load' });
+    // Stable selector by label instead of a hard-coded index.
+    const sceneBtn = page.locator('.scene__controls button', { hasText: 'turnstile' }).first();
+    if ((await sceneBtn.count()) > 0) {
+      await sceneBtn.click();
+      await shoot(page, 'interact-360-scene-selected.jpg');
+    } else {
+      console.error('SCENE BUTTON NOT FOUND (label turnstile)');
+      failures += 1;
+    }
+    await page.click('details.mobile-menu summary');
+    await shoot(page, 'interact-360-menu-open.jpg');
+    const faq = page.locator('.faq details').first();
+    if ((await faq.count()) > 0) {
+      await faq.evaluate((d) => {
+        d.open = true;
+      });
+      await shoot(page, 'interact-360-faq-open.jpg');
+    }
+    const themeBtn = page.locator('.header-actions button').first();
+    await themeBtn.click();
+    await shoot(page, 'interact-360-theme-toggled.jpg');
     await context.close();
   }
+} finally {
+  await browser.close();
+  console.log(`ui-shots: ${shots.length} images in ${OUT}, failures=${failures}`);
 }
-
-// Interactive states: captured for human review only; behaviour is asserted
-// once, in tests/e2e/*.spec.ts (single source of truth).
-{
-  const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
-  const page = await context.newPage();
-  await page.goto(BASE + '/', { waitUntil: 'load' });
-  const sceneBtn = page.locator('.scene__controls button').nth(2);
-  if ((await sceneBtn.count()) > 0) {
-    await sceneBtn.click();
-    await shoot(page, 'interact-360-scene-selected.jpg');
-  }
-  await page.click('details.mobile-menu summary');
-  await shoot(page, 'interact-360-menu-open.jpg');
-  const faq = page.locator('.faq details').first();
-  if ((await faq.count()) > 0) {
-    await faq.evaluate((d) => {
-      d.open = true;
-    });
-    await shoot(page, 'interact-360-faq-open.jpg');
-  }
-  const themeBtn = page.locator('.header-actions button').first();
-  await themeBtn.click();
-  await shoot(page, 'interact-360-theme-toggled.jpg');
-  await context.close();
-}
-
-await browser.close();
-console.log(`ui-shots: ${shots.length} images in ${OUT}, failures=${failures}`);
 process.exit(failures ? 1 : 0);

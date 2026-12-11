@@ -48,6 +48,10 @@ $procs = @()
 $ports = @()
 #: 每个 worker 的重启配方（重启时按同一份参数重拉）
 $workerSpecs = @()
+# --headed 自 v6.7 起要求显式门槛（bootstrap 硬校验，未设置 exit 2）。
+# 批量脚本本身就是"用户显式选择"：为子进程代传，结束后恢复本会话环境。
+# 设置动作放在受保护的 try 内（见下方），存活到 finally 的恢复逻辑。
+$prevAllowHeaded = $env:CF_SOLVER_ALLOW_HEADED
 for ($i = 0; $i -lt $Count; $i++) {
     $port = $BasePort + $i
     $ports += $port
@@ -88,6 +92,7 @@ foreach ($port in $ports) {
 # Ctrl+C 时优雅收尾：先发终止信号，等 10s，仍在就强杀
 $script:stopping = $false
 try {
+    if ($Headed) { $env:CF_SOLVER_ALLOW_HEADED = "1" }
     Write-Host ""
     if ($NoRestart) {
         Write-Host "按 Ctrl+C 停止全部 worker（-NoRestart：进程退出不会拉起）。"
@@ -120,6 +125,13 @@ try {
 }
 finally {
     $script:stopping = $true
+    if ($Headed) {
+        if ($null -eq $prevAllowHeaded) {
+            Remove-Item Env:CF_SOLVER_ALLOW_HEADED -ErrorAction SilentlyContinue
+        } else {
+            $env:CF_SOLVER_ALLOW_HEADED = $prevAllowHeaded
+        }
+    }
     foreach ($p in $procs) {
         if (-not $p.HasExited) {
             try { $p.CloseMainWindow() | Out-Null } catch { }
