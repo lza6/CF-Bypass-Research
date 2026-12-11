@@ -83,6 +83,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 
 - 2026-12-12 Vibe-Coding 批次部署（main `be089c3`）：`scripts/deploy-gh-pages.ps1` → gh-pages `315dfce`。线上冒烟（实测）：9 路由（首页/en/benchmarks/how-it-works/docs/security/changelog/sitemap.xml/robots.txt）全 200；新 FAQ「cf_clearance 能复用多久」上线可见 = 版本标记确认；CSS 产物含 `details-content` 过渡与 `color-mix(in oklch)`（Tailwind/Lightning CSS 生成 hex + `lab()` 双档，旧浏览器降级 hex）；canonical/hreflang（zh-CN/en）为真实 origin；sitemap 绝对 URL；320px 英文页零横向溢出（线上截图 `live-1024-dark-home.jpg`/`live-320-light-en.jpg` 已更新）。
 - 2026-12-12 sitemap lastmod 修复：`SITE.updatedAt` 2026-11-30 → 2026-12-12（footer「最后更新」与 sitemap lastmod 同步）；二次部署 → gh-pages `eb2affa`，线上 `<lastmod>2026-12-12` 实测生效；不存在的路径返回 404。
+- 2026-12-12 收口：main `ba10848`（be089c3 → 49aef83 → ba10848）；GitHub Actions `ci` 与 `site-ci` 双绿；Release [`site-2026-12-12`](https://github.com/lza6/CF-Bypass-Research/releases/tag/site-2026-12-12)。语义版本号（v6.7.1）未发布：`docs/facts.json` 版本线由并行后端批次持有（6.7.0 → 在途 1331），站点条目在 CHANGELOG `[Unreleased]`，待后端批次收口统一发版。
+- 补充实测：三处新内链真实点击均落到目标页（docs→benchmarks、en/security→en/docs、benchmarks→how-it-works）；首页 FAQ 渲染 7 条。
 - 已知（并行批次）：工作树 `docs/facts.json` 的 `python_tests` 1313→1331（后端在途批次），站点 `site/data/benchmarks.ts` 仍 1313；HEAD 两者一致（CI 绿）。该后端批次提交时须同步 `tests.python` 基准值与 `docs/facts.json`，否则 `test:content` 红。
 
 ## 下一步
