@@ -1,0 +1,72 @@
+{
+  "task_id": "site-frontend-2026-12-11",
+  "status": "done",
+  "timestamp": "2026-12-11T02:45:00Z",
+  "scope": "计划书/Web前端增强开发计划指南.md 的 F-01..F-12（F-12 仅记录收紧规则不动配置）",
+  "commands_executed": [
+    { "cmd": "npm run lint", "exit_code": 0, "raw_output_tail": "eslint . — no errors" },
+    { "cmd": "npm run typecheck", "exit_code": 0, "raw_output_tail": "tsc --noEmit — no errors" },
+    { "cmd": "npm ci --no-audit --no-fund", "exit_code": 0, "raw_output_tail": "added 662 packages in 2m" },
+    { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0, "raw_output_tail": "check-out OK: 12 indexable pages, 2 noindex pages, 404 noindex, OG 1200x630" },
+    { "cmd": "npm run csp && npm run verify:csp", "exit_code": 0, "raw_output_tail": "CSP OK: 17 html files, 20 hashes" },
+    { "cmd": "npm run test:content", "exit_code": 0, "raw_output_tail": "pass 12 fail 0" },
+    { "cmd": "npm run test:tokens", "exit_code": 0, "raw_output_tail": "token check OK: 34 files scanned, 0 hardcoded colors" },
+    { "cmd": "npm run test:contrast", "exit_code": 0, "raw_output_tail": "contrast OK: dark/light text tokens >= 4.5, focus ring >= 3" },
+    { "cmd": "npm run test:seo", "exit_code": 0, "raw_output_tail": "SEO freshness OK: 12 rows, reviewed 35 days ago (limit 120)" },
+    { "cmd": "npm run test:bundle", "exit_code": 0, "raw_output_tail": "bundle OK: initial 235546 / 256000 B, three 241853 / 266240 B, css 5674 / 25600 B" },
+    { "cmd": "npm run verify:site", "exit_code": 0, "raw_output_tail": "routes checked: 14; axe violations: 0; reduced-motion static; webgl-disabled static" },
+    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "34 passed (27.0s) — 22 existing + 12 new viewport matrix" },
+    { "cmd": "npx lhci autorun (desktop)", "exit_code": 0, "raw_output_tail": "/ and /en/: perf 100 a11y 100 bp 100 seo 100, LCP 0.3s, CLS 0, TBT 0ms" },
+    { "cmd": "npm run lighthouse:mobile", "exit_code": 0, "raw_output_tail": "/: perf 96 a11y 100 LCP 1.2s CLS 0 TBT 230ms; /en/: perf 100 LCP 1.1s TBT 60ms" }
+  ],
+  "files_changed": [
+    "site/app/globals.css",
+    "site/app/(zh)/layout.tsx",
+    "site/app/(en)/en/layout.tsx",
+    "site/components/ui.tsx",
+    "site/components/pages/Home.tsx",
+    "site/components/pages/Benchmarks.tsx",
+    "site/components/pages/Docs.tsx",
+    "site/package.json",
+    "site/scripts/check-bundle.mjs",
+    "site/tests/e2e/viewport.spec.ts",
+    ".github/workflows/site-ci.yml"
+  ],
+  "fixes": [
+    "F-01: .container 补 max-width:1120px，修复 Tailwind v4 .container 工具类在 809–1023px 视口把内容列钉死 768px（连带 901–1030px en 导航换行）",
+    "F-02: 新增 viewport.spec.ts 参数化矩阵（11 视口 × 3 路由：容器宽、header 高、零横向溢出）+ 触摸目标断言",
+    "F-03: .site-nav a 11px/12px（44px 高）、移动菜单链接 12px、≤900px 页脚链接 padding-block 9px",
+    "F-04: themeColor 对齐 --bg（#06080d / #f4f7fb），2 个 layout",
+    "F-05: body padding-inline env(safe-area-inset-left/right)",
+    "F-06: TableWrap 增加 label prop + role=region + aria-label，4 个调用点补文案",
+    "F-07: card/btn 位移动画包进 @media (hover:hover) and (pointer:fine)",
+    "F-08: scripts/check-bundle.mjs（gzip -9 预算门禁）+ package.json test:bundle + site-ci.yml 挂载",
+    "F-09: token 扩展 --space-1..8 / --radius-sm|md|lg / --dur-fast|base|slow / --ease-out / --font-sans|mono（body 与 pre 已引用字体 token）",
+    "F-10: .scene contain: layout paint",
+    "F-11: body 字号 16px → 1rem",
+    "F-12: 仅记录收紧规则（连续 10 次 CI 稳定后 desktop minScore 0.95 / LCP 1800），未改配置"
+  ],
+  "tests": [
+    { "name": "viewport matrix (11 widths x 3 routes)", "type": "e2e", "status": "passed", "evidence": "红：834/901/960/1023 容器 768px + 触摸 38px；绿：修复后全过" },
+    { "name": "existing site.spec.ts", "type": "e2e", "status": "passed", "evidence": "22/22 无回归" },
+    { "name": "axe per route", "type": "e2e", "status": "passed", "evidence": "verify:site axe violations: 0" },
+    { "name": "lhci desktop/mobile assertions", "type": "lab", "status": "passed", "evidence": "双档 assertions 全过" }
+  ],
+  "coverage_summary": null,
+  "seams_touched": [
+    "TableWrap props (ui.tsx -> Home/Benchmarks/Docs)",
+    "layout viewport.themeColor (both locales)",
+    "globals.css .container / .site-nav / .btn / .card / .scene / body",
+    "site-ci.yml job steps",
+    "package.json scripts"
+  ],
+  "mock_scenarios_covered": [],
+  "browser_validation": "Playwright Chromium 实测 11 视口 × 3 页面 + 34 用例；Lighthouse 双档实测",
+  "limitations": [
+    "本机会话环境存在全局 NODE_ENV=development，导致 next build 在 /_global-error 预渲染处崩溃（useContext null，digest 3048788998）；显式 NODE_ENV=production 后通过。CI 与用户正常终端不受影响。建议用户从全局环境移除 NODE_ENV 或在 site 构建中固定 production。",
+    "编辑钩子 formatter 将本批次触及的 TSX 文件引号统一为双引号，产生无行为差异的行级 diff。",
+    "生产部署未执行：无 Cloudflare Pages 凭证与域名绑定（项目状态清单 D-1 待授权）。本地已按 staging 标准全链验证。",
+    "未创建 tag/release：版本归用户进行中的 6.7.0 未提交批次；CHANGELOG 未动（避免裹挟该批次），变更记录见 计划书/Web前端增强开发计划指南.md 与本文。",
+    "真机 iOS Safari / Android Chrome 手测未做（无设备）；safe-area 与刘海行为仅有静态确认。"
+  ]
+}

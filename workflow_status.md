@@ -1,0 +1,44 @@
+# workflow_status
+
+> 最近更新：2026-12-11（公开站前端增强批次）。本文件只记录事实、证据与阻塞，不记录私有推理。
+
+## 当前批次：公开站前端增强（计划书/Web前端增强开发计划指南.md）
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| F-01 `.container` 被 Tailwind v4 工具类覆盖（809–1023px 容器钉死 768px） | Done | 实测前后对比；`site/app/globals.css:62` |
+| F-02 视口回归矩阵 `site/tests/e2e/viewport.spec.ts` | Done | 修复前 5 红 → 修复后 34/34 绿 |
+| F-03 触摸目标（nav 44px / 移动菜单 44px / 页脚 ≥32px） | Done | 新用例断言 |
+| F-04 themeColor 对齐 `--bg` | Done | 双 layout diff |
+| F-05 safe-area-inset（body padding-inline） | Done | 静态确认（真机未测） |
+| F-06 TableWrap 可访问名称（role=region + aria-label） | Done | 4 调用点 |
+| F-07 hover 位移加 `@media (hover:hover)` | Done | diff |
+| F-08 bundle 预算 CI 门禁 `scripts/check-bundle.mjs` | Done | 首跑 235,546/256,000 B；site-ci.yml 挂载 |
+| F-09 token 扩展（space/radius/dur/ease/font） | Done | globals.css；body/pre 已引用 |
+| F-10 `.scene` contain: layout paint | Done | diff |
+| F-11 正文 1rem | Done | diff |
+| F-12 LHCI 收紧规则 | 记录待时机 | 连续 10 次 CI 稳定后执行，未改配置 |
+
+## 验证日志（2026-12-11 实际执行）
+
+lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · content 12/12 ✓ · tokens ✓ · contrast ✓ · seo ✓ · bundle ✓ · verify:site（14 路由，axe 0）✓ · Playwright 34/34 ✓ · LHCI desktop 100×4、mobile 96–100 ✓。
+
+证据文件：`evidence/site-frontend-2026-12-11.json`；站点验证产物：`plans/证据/ui-v1/site-verify.json`（2026-12-11 刷新）。
+
+## 阻塞项
+
+| 项 | 缺什么 | 影响 |
+|---|---|---|
+| 公开站生产部署（D-1） | Cloudflare Pages 凭证 + 域名绑定 | 本地/staging 级验证已全过；线上热更新未执行 |
+| tag / release | 版本归属用户进行中的 6.7.0 未提交批次 | 本次以前端修复批次提交，未动 CHANGELOG |
+
+## 环境坑
+
+- 本机全局 `NODE_ENV=development` 会让 `next build` 在 `/_global-error` 预渲染崩溃（`useContext` null）。构建必须显式 `NODE_ENV=production`。CI 不受影响。
+- `site/` 构建前先确认 3100 端口静态服务器不残留旧产物。
+
+## 下一步
+
+- 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。
+- 用户回留在工作树的后端 6.7.0 批次收口后，把站点修复并入版本记录。
+- F-12 到时按规则收紧 desktop LHCI 阈值。

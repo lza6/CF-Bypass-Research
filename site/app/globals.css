@@ -16,6 +16,23 @@
   --on-primary: #04120e;
   --shadow: 0 18px 60px rgb(0 0 0 / 0.35);
   --radius: 16px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 22px;
+  --space-6: 28px;
+  --space-7: 40px;
+  --space-8: 56px;
+  --dur-fast: 140ms;
+  --dur-base: 180ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html[data-theme="light"] {
@@ -40,12 +57,13 @@ html { color-scheme: dark; scroll-behavior: smooth; }
 html[data-theme="light"] { color-scheme: light; }
 body {
   margin: 0;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background:
     radial-gradient(60% 40% at 85% 0%, color-mix(in srgb, var(--secondary) 10%, transparent), transparent 70%),
     radial-gradient(50% 35% at 10% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 70%),
     var(--bg);
   color: var(--ink);
-  font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  font: 1rem/1.6 var(--font-sans);
   text-rendering: optimizeLegibility;
 }
 a { color: var(--primary); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -59,7 +77,10 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 }
 .skip-link:focus { left: 8px; }
 
-.container { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+/* max-width pins the intended 1120px cap: Tailwind v4 emits its own
+   .container utility with responsive max-width tiers that would otherwise
+   squeeze the column to 768px on 809–1023px viewports. */
+.container { width: min(1120px, calc(100% - 40px)); max-width: 1120px; margin-inline: auto; }
 @media (max-width: 640px) { .container { width: calc(100% - 28px); } }
 
 .site-header {
@@ -86,8 +107,8 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 .site-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .site-nav a {
   color: var(--muted); text-decoration: none; font-size: 14px;
-  padding: 8px 10px; border-radius: 8px;
-  transition: color 140ms ease, background-color 140ms ease;
+  padding: 11px 12px; border-radius: 8px;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--ink); background: var(--surface-2); }
 .header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -119,9 +140,12 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
   min-height: 44px; padding: 10px 18px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
-  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  transition: transform var(--dur-fast) ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
-.btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+.btn:hover { border-color: var(--primary); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-1px); }
+}
 .btn--primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn--primary:hover { color: var(--on-primary); background: color-mix(in srgb, var(--primary) 88%, var(--ink)); }
 .btn--ghost { background: transparent; }
@@ -138,9 +162,12 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 .card {
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   padding: 22px; box-shadow: var(--shadow);
-  transition: border-color 140ms ease, transform 140ms ease;
+  transition: border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
-.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.card:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-2px); }
+}
 .card h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.3; }
 .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
 
@@ -178,6 +205,7 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
     radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%),
     var(--surface);
   overflow: hidden;
+  contain: layout paint;
 }
 .scene canvas { display: block; width: 100% !important; height: 100% !important; }
 .scene__fallback { display: grid; place-items: center; min-height: 380px; padding: 16px 24px 116px; }
@@ -232,7 +260,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
   margin-left: auto; min-height: 36px; padding: 6px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: 12px;
 }
-.code pre { margin: 0; padding: 16px; overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.code pre { margin: 0; padding: 16px; overflow-x: auto; font: 13px/1.55 var(--font-mono); }
 
 .faq { display: grid; gap: 10px; }
 .faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -284,8 +312,10 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
     position: absolute; right: 0; top: 52px; min-width: 200px; padding: 8px;
     border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow);
   }
-  .mobile-menu nav a { display: block; padding: 10px 12px; color: var(--ink); text-decoration: none; border-radius: 8px; }
+  .mobile-menu nav a { display: block; padding: 12px 12px; color: var(--ink); text-decoration: none; border-radius: 8px; }
   .mobile-menu nav a:hover { background: var(--surface-2); }
+  /* Secondary nav links get a comfortable tap height on touch-class widths. */
+  .footer p a { padding-block: 9px; }
 }
 @media (max-width: 640px) {
   /* Below 640px the scene footer is stacked under the canvas instead of overlaying it:

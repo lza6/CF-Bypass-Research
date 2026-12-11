@@ -1,11 +1,17 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 function cx(...parts: (string | false | null | undefined)[]): string {
-  return parts.filter(Boolean).join(' ');
+  return parts.filter(Boolean).join(" ");
 }
 
-export function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('container', className)}>{children}</div>;
+export function Container({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={cx("container", className)}>{children}</div>;
 }
 
 export function Section({
@@ -15,7 +21,7 @@ export function Section({
   children,
   tight = false,
   className,
-  titleAs = 'h2',
+  titleAs = "h2",
 }: {
   id?: string;
   title?: string;
@@ -23,11 +29,14 @@ export function Section({
   children: ReactNode;
   tight?: boolean;
   className?: string;
-  titleAs?: 'h1' | 'h2';
+  titleAs?: "h1" | "h2";
 }) {
   const Heading = titleAs;
   return (
-    <section id={id} className={cx('section', tight && 'section--tight', className)}>
+    <section
+      id={id}
+      className={cx("section", tight && "section--tight", className)}
+    >
       <Container>
         {(title || lede) && (
           <div className="section__head">
@@ -41,36 +50,49 @@ export function Section({
   );
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('card', className)}>{children}</div>;
+export function Card({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={cx("card", className)}>{children}</div>;
 }
 
 export function Badge({
   children,
-  tone = 'neutral',
+  tone = "neutral",
 }: {
   children: ReactNode;
-  tone?: 'neutral' | 'ok' | 'warn' | 'danger';
+  tone?: "neutral" | "ok" | "warn" | "danger";
 }) {
-  return <span className={cx('badge', tone !== 'neutral' && `badge--${tone}`)}>{children}</span>;
+  return (
+    <span className={cx("badge", tone !== "neutral" && `badge--${tone}`)}>
+      {children}
+    </span>
+  );
 }
 
 export function ButtonLink({
   href,
   children,
-  variant = 'primary',
+  variant = "primary",
   external = false,
 }: {
   href: string;
   children: ReactNode;
-  variant?: 'primary' | 'ghost';
+  variant?: "primary" | "ghost";
   external?: boolean;
 }) {
   return (
     <a
-      className={cx('btn', variant === 'primary' ? 'btn--primary' : 'btn--ghost')}
+      className={cx(
+        "btn",
+        variant === "primary" ? "btn--primary" : "btn--ghost",
+      )}
       href={href}
-      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}
     </a>
@@ -81,7 +103,15 @@ export function Notice({ children }: { children: ReactNode }) {
   return <div className="notice">{children}</div>;
 }
 
-export function Metric({ value, label, note }: { value: string; label: string; note: string }) {
+export function Metric({
+  value,
+  label,
+  note,
+}: {
+  value: string;
+  label: string;
+  note: string;
+}) {
   return (
     <div className="metric">
       <div className="metric__value">{value}</div>
@@ -91,9 +121,15 @@ export function Metric({ value, label, note }: { value: string; label: string; n
   );
 }
 
-export function TableWrap({ children }: { children: ReactNode }) {
+export function TableWrap({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label: string;
+}) {
   return (
-    <div className="table-wrap" tabIndex={0}>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={label}>
       {children}
     </div>
   );

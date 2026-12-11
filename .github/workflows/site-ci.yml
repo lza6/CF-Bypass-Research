@@ -54,6 +54,9 @@ jobs:
           npm run csp
           npm run verify:csp
 
+      - name: Bundle budget
+        run: npm run test:bundle
+
       - name: Content, tokens, contrast, SEO freshness
         run: |
           npm run test:content
