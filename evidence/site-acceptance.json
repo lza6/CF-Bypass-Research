@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-11T07:10:00Z",
+  "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
+  "overall": "passed",
+  "tracks": {
+    "gate": {
+      "status": "passed",
+      "note": "站点门禁链：lint/typecheck/build/CSP/content 12/12/tokens/contrast/seo/bundle/verify:site(14 路由, axe 0)/LHCI 桌面 100x4、移动 91-99",
+      "evidence": ["evidence/site-frontend-2026-12-11.json"]
+    },
+    "ui": {
+      "status": "passed",
+      "note": "30 张截图（6 关键页全页 + 18 首屏 + 4 交互态 + 2 裁剪，q85 JPEG，目录 3.7MB）+ 人眼逐图审阅记录",
+      "evidence": ["evidence/site-ui-acceptance.json"],
+      "screenshots": "plans/证据/site-v2/"
+    },
+    "e2e": {
+      "status": "passed",
+      "note": "Playwright 39 用例（site.spec 25 + viewport.spec 14，含 hasTouch 上下文与 CDP 刘海仿真 top/left/bottom）本地全绿；‘真实调用’轨合并于此（站点零后端，等价物为真浏览器交互断言：复制按钮剪贴板往返/FAQ/主题持久化/滚动态）",
+      "evidence": ["site/tests/e2e/site.spec.ts", "site/tests/e2e/viewport.spec.ts"]
+    },
+    "review": {
+      "status": "passed",
+      "note": "claude -p 独立复审按领域拆分四份（app/pages/components/tests），全部行首 VERDICT: PASS；10 条 P2 级建议已逐条最小验证：5 条真缺陷已修复（安全区 top/bottom、移动导航 aria-current、styleguide 语言切换、TableWrap 空名称、content 测试不实），余为误报或已接受取舍（详见报告）",
+      "evidence": [
+        "evidence/code-review-site-app.md",
+        "evidence/code-review-site-pages.md",
+        "evidence/code-review-site-components.md",
+        "evidence/code-review-site-tests.md"
+      ]
+    }
+  },
+  "release_note": "overall 由人工拍板，但 check-acceptance.mjs 机械校验：pointer 必须存活、overall=passed 必须每个 review 报告携带行首 VERDICT: PASS。"
+}

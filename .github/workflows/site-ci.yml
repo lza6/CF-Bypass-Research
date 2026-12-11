@@ -57,6 +57,9 @@ jobs:
       - name: Bundle budget
         run: npm run test:bundle
 
+      - name: Acceptance pointers
+        run: node scripts/check-acceptance.mjs
+
       - name: Content, tokens, contrast, SEO freshness
         run: |
           npm run test:content

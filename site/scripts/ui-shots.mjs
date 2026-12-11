@@ -29,9 +29,17 @@ const browser = await chromium.launch();
 const shots = [];
 let failures = 0;
 
-async function shoot(page, file) {
+// Full-page captures are expensive (7000-9000px tall, hundreds of KB each).
+// Keep them only where the whole document matters: the two extreme viewports
+// for the home page, and the 1024 table page. Everything else is viewport-only
+// — the interactive states below cover the lower sections.
+const FULLPAGE = (vpName, pageName) =>
+  (pageName === 'home' && (vpName === '320' || vpName === '1440')) ||
+  (pageName === 'benchmarks' && vpName === '1024');
+
+async function shoot(page, file, fullPage = false) {
   await page.waitForTimeout(220);
-  await page.screenshot({ path: join(OUT, file), fullPage: true });
+  await page.screenshot({ path: join(OUT, file), fullPage, type: 'jpeg', quality: 85 });
   shots.push(file);
 }
 
@@ -46,7 +54,8 @@ for (const theme of ['dark', 'light']) {
     }, theme);
     for (const p of PAGES) {
       await page.goto(BASE + p.path, { waitUntil: 'load' });
-      await shoot(page, `${theme}-${vp.name}-${p.name}.png`);
+      const kind = FULLPAGE(vp.name, p.name) ? 'full' : 'vp';
+      await shoot(page, `${theme}-${vp.name}-${p.name}-${kind}.jpg`, FULLPAGE(vp.name, p.name));
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
@@ -59,45 +68,29 @@ for (const theme of ['dark', 'light']) {
   }
 }
 
-// Interactive states at 360px and 1024px (dark theme).
+// Interactive states: captured for human review only; behaviour is asserted
+// once, in tests/e2e/*.spec.ts (single source of truth).
 {
   const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
   const page = await context.newPage();
   await page.goto(BASE + '/', { waitUntil: 'load' });
-  await page.click('details.mobile-menu summary');
-  await shoot(page, 'interact-360-menu-open.png');
-  const innerLink = page.locator('.mobile-menu nav a').first();
-  const linkText = await innerLink.textContent();
-  await innerLink.click();
-  await page.waitForLoadState('load');
-  if (!(await page.locator('h1').count())) {
-    failures += 1;
-    console.error(`menu link "${linkText}" did not navigate to a page with an h1`);
-  }
-  await page.goto(BASE + '/', { waitUntil: 'load' });
   const sceneBtn = page.locator('.scene__controls button').nth(2);
-  await sceneBtn.click();
-  await shoot(page, 'interact-360-scene-selected.png');
-  const pressed = await sceneBtn.evaluate((b) => b.getAttribute('aria-pressed'));
-  if (pressed !== 'true') {
-    failures += 1;
-    console.error('scene button aria-pressed not updated');
+  if ((await sceneBtn.count()) > 0) {
+    await sceneBtn.click();
+    await shoot(page, 'interact-360-scene-selected.jpg');
   }
+  await page.click('details.mobile-menu summary');
+  await shoot(page, 'interact-360-menu-open.jpg');
   const faq = page.locator('.faq details').first();
   if ((await faq.count()) > 0) {
     await faq.evaluate((d) => {
       d.open = true;
     });
-    await shoot(page, 'interact-360-faq-open.png');
+    await shoot(page, 'interact-360-faq-open.jpg');
   }
   const themeBtn = page.locator('.header-actions button').first();
   await themeBtn.click();
-  await shoot(page, 'interact-360-theme-toggled.png');
-  const themeNow = await page.evaluate(() => document.documentElement.dataset.theme);
-  if (!themeNow) {
-    failures += 1;
-    console.error('theme toggle did not set data-theme');
-  }
+  await shoot(page, 'interact-360-theme-toggled.jpg');
   await context.close();
 }
 

@@ -175,6 +175,12 @@ test('site updatedAt is a real date that covers the latest release', () => {
   }
 });
 test('site Python examples use the declared dependency (httpx, not requests)', () => {
+  const reqFile = path.join(process.cwd(), '..', 'requirements.txt');
+  assert.ok(fs.existsSync(reqFile), 'requirements.txt: missing — the claim below cannot be verified');
+  const reqs = fs.readFileSync(reqFile, 'utf8');
+  assert.ok(/^httpx([<=>!~]|$)/m.test(reqs), 'requirements.txt must ship httpx (Home.tsx example depends on it)');
+  assert.ok(!/^requests([<=>!~]|$)/m.test(reqs), 'requirements.txt must not ship requests (Home.tsx example avoids it)');
+
   const rel = 'components/pages/Home.tsx';
   const file = path.join(process.cwd(), rel);
   assert.ok(fs.existsSync(file), `${rel}: missing Python example`);

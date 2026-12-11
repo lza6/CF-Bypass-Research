@@ -189,11 +189,11 @@ test('theme toggle switches, persists, and keeps aria-pressed in sync', async ({
 
 test('language switch maps zh and en routes both ways', async ({ page }) => {
   await page.goto('/how-it-works/', { waitUntil: 'networkidle' });
-  let link = page.locator('a.icon-button[hrefLang]').first();
+  let link = page.locator('.header-actions a[hrefLang]').first();
   await expect(link).toHaveAttribute('href', '/en/how-it-works/');
   await Promise.all([page.waitForURL(/\/en\/how-it-works\/$/), link.click()]);
   expect(new URL(page.url()).pathname).toBe('/en/how-it-works/');
-  link = page.locator('a.icon-button[hrefLang]').first();
+  link = page.locator('.header-actions a[hrefLang]').first();
   await expect(link).toHaveAttribute('href', '/how-it-works/');
   await page.waitForLoadState('networkidle');
   await Promise.all([page.waitForURL(/\/how-it-works\/$/), link.click()]);
@@ -204,9 +204,9 @@ test('mobile menu expands and its links are clickable at 360px', async ({ page }
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/', { waitUntil: 'networkidle' });
   const details = page.locator('details.mobile-menu');
-  await expect(details).not.toHaveAttribute('open', '');
+  expect(await details.getAttribute('open')).toBeNull();
   await details.locator('summary').click();
-  await expect(details).toHaveAttribute('open', '');
+  expect(await details.getAttribute('open')).not.toBeNull();
   const links = details.locator('nav a');
   await expect(links).toHaveCount(6);
   for (let index = 0; index < 6; index += 1) {
@@ -231,13 +231,13 @@ test('copy button writes the snippet and announces it', async ({ page }) => {
 test('FAQ items expand and collapse', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
   const first = page.locator('.faq details').first();
-  await expect(first).not.toHaveAttribute('open', '');
+  expect(await first.getAttribute('open')).toBeNull();
   await first.locator('summary').click();
-  await expect(first).toHaveAttribute('open', '');
+  expect(await first.getAttribute('open')).not.toBeNull();
   const panelVisible = await first.locator('div').first().isVisible();
   expect(panelVisible).toBe(true);
   await first.locator('summary').click();
-  await expect(first).not.toHaveAttribute('open', '');
+  expect(await first.getAttribute('open')).toBeNull();
 });
 
 test('header gains its scrolled treatment after scroll', async ({ page }) => {

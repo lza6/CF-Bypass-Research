@@ -7,7 +7,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 function languageTarget(locale: Locale, pathname: string): string {
   if (locale === "zh") {
-    if (pathname === "/" || pathname === "/styleguide/") return "/en/";
+    if (pathname === "/") return "/en/";
     return `/en${pathname}`;
   }
   if (pathname === "/en/") return "/";
@@ -85,11 +85,18 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             <nav
               aria-label={locale === "zh" ? "移动导航" : "Mobile navigation"}
             >
-              {NAV_KEYS.map((key) => (
-                <a key={key} href={PAGES[key][locale]}>
-                  {d.nav[key]}
-                </a>
-              ))}
+              {NAV_KEYS.map((key) => {
+                const path = PAGES[key][locale];
+                return (
+                  <a
+                    key={key}
+                    href={path}
+                    aria-current={pathname === path ? "page" : undefined}
+                  >
+                    {d.nav[key]}
+                  </a>
+                );
+              })}
             </nav>
           </details>
         </div>

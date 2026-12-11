@@ -128,8 +128,14 @@ export function TableWrap({
   children: ReactNode;
   label: string;
 }) {
+  const named = label.trim().length > 0;
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label={label}>
+    <div
+      className="table-wrap"
+      tabIndex={0}
+      role={named ? "region" : undefined}
+      aria-label={named ? label : undefined}
+    >
       {children}
     </div>
   );
