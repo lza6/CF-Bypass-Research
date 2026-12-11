@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CF-Bypass-Research v6.7.0 变更报告（2026-11-30）</title>
+<style>
+  :root { --ink:#1a1d21; --muted:#5c6470; --line:#d9dde3; --bg:#ffffff; --card:#f6f8fa; --ok:#0a7d33; --warn:#a35a00; --bad:#b3261e; --code:#0d1117; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px; background:var(--bg); color:var(--ink);
+         font:15px/1.75 "Segoe UI","Microsoft YaHei",sans-serif; max-width:980px; margin-inline:auto; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:40px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  h3 { font-size:16px; margin:24px 0 8px; }
+  .sub { color:var(--muted); margin-bottom:28px; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--card); font-weight:600; }
+  code { background:var(--card); padding:1px 6px; border-radius:4px; font:13px/1.5 Consolas,monospace; }
+  pre { background:var(--code); color:#e6edf3; padding:14px 16px; border-radius:8px; overflow-x:auto; }
+  pre code { background:none; padding:0; color:inherit; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .ok  { background:#e6f4ea; color:var(--ok); }
+  .warn{ background:#fdf3e0; color:var(--warn); }
+  .bad { background:#fdeceb; color:var(--bad); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:14px 0; }
+  .diagram { font:13px/1.5 Consolas,monospace; white-space:pre; overflow-x:auto; background:var(--card);
+             border:1px solid var(--line); border-radius:8px; padding:16px; }
+  .quiz { border-left:4px solid #4468c4; }
+  details { margin:10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer { margin-top:48px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+
+<h1>CF-Bypass-Research v6.7.0 变更报告</h1>
+<p class="sub">日期：2026-11-30 · 分支：<code>master</code> · 基线：<code>v6.6.0</code>（ff26a01）→ 目标 tag：<code>v6.7.0</code> · 状态：四类验收流水线运行中</p>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>仓库工作树里滞留了一批未提交的「纯协议部署」改动（5 个 solver 文件），带 5 个红灯测试。
+审计实锤其中藏着一个 P0：请求级 <code>proxy</code> 透传与「单后端也建 router」的改动叠加后，
+默认部署的每一次 <code>POST /solve</code> 都会因 <code>TypeError</code> 变成 HTTP 500。
+《下一步改进指南》（v1.0，2026-11-30）把它拆成 G-01…G-17 任务卡；本报告记录 v6.7.0 的实施、验证与发版。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<div class="card">
+<ul>
+<li><b>请求级 proxy 走「后端能力矩阵」而不是静默忽略</b> —— 与仓库既有哲学一致：「失败必须显式，不能返回错值」。静默忽略会让调用方以为换了出口，实际用进程出口，凭证绑错 IP 表现为稳定静默 403。</li>
+<li><b>proxy 三层防线</b>：形状校验（scheme 白名单 + host/port）→ 危险地址段拦截（链路本地/多播/保留，堵云元数据 169.254.169.254 向量，私网/回环放行——本机 socks5 桥是标准部署形态）→ 一次性语义（带 proxy 的产物不进按域共享缓存，否则下一个不带 proxy 的请求拿到别人出口的凭证）。</li>
+<li><b>geoip 收敛为单一开关</b> <code>engines.geoip_enabled()</code>（默认开、<code>CF_GEOIP=0</code> 关）：消除五处口径矛盾；万号运维实证支持默认开。</li>
+<li><b>R-1 stealth 默认关闭</b>：真机 A/B 0/2 vs 基线 2/2，按方案自定条款回退；<code>--stealth</code> 显式开启，研究线保留。</li>
+<li><b>纯协议部署补启动期不变量</b>：零后端 + <code>CF_BROWSER_DISABLED=1</code> 启动即 exit 2（列出三条出路），不留「ready 但空等」的假就绪。</li>
+</ul>
+</div>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>卡</th><th>内容</th><th>落点</th><th>验证</th></tr>
+<tr><td><b>G-01</b>（P0）</td><td>proxy 能力矩阵：<code>supports_request_proxy</code>；Camoufox/pydoll/FlareSolverr 显式 <code>invalid-request</code>；无能力后端时 router 直接拒绝</td><td><code>solver/backends.py</code>、三个后端、<code>request.py</code>、<code>service.py</code></td><td>装配级回归：单 Camoufox + router + POST /solve 正常；带 proxy → 400 而非 500</td></tr>
+<tr><td>复审 P1×3</td><td>proxy 校验三层；<code>CF_BROWSER_DISABLED=1</code> 连看门狗一起停；<code>/health</code> 增 <code>browser_disabled</code></td><td><code>request.py</code>、<code>service.py</code>、golden</td><td>新用例 12+；service_report golden 重生成并改 API.md</td></tr>
+<tr><td><b>G-02</b></td><td><code>_family_pids</code> 恢复 <code>"camoufox.exe","&lt;pid&gt;"</code> 引号 PID 匹配</td><td><code>service.py:659-676</code></td><td>红灯用例转绿 + 真实 CSV fixture</td></tr>
+<tr><td><b>G-03</b></td><td>timeout 上限 300s 断言/文案统一；单后端 router 新契约用例</td><td>tests × 2 + 3 处文案</td><td>4 红转绿；<code>rg "120s"</code> 清零</td></tr>
+<tr><td><b>G-04</b></td><td>geoip 单一开关，启动提示只在真启用时打印</td><td><code>engines.py</code>、<code>service.py</code>、<code>bootstrap.py</code>、SKILL、规格</td><td>三态单测；<code>rg geoip</code> 无矛盾表述</td></tr>
+<tr><td><b>G-05</b></td><td>纯协议部署：零后端启动拒绝；prewarm 走 router；compat 回归钉死</td><td><code>bootstrap.py</code>、<code>prewarm.py</code>、<code>compat.py</code></td><td>装配测试四象限</td></tr>
+<tr><td><b>G-07</b></td><td>stealth 默认关；<code>--stealth</code> 开启；CHANGELOG 记 A/B 负结果</td><td><code>service.py</code>、<code>bootstrap.py</code></td><td>默认值断言</td></tr>
+<tr><td><b>G-08/09</b></td><td>ruff 进 verify 第 15 步 + CI；RELEASE-6.6.0 勘误注记</td><td><code>run.py</code>、<code>ci.yml</code>、<code>evidence/RELEASE-6.6.0.json</code></td><td>verify 15 步全绿实跑</td></tr>
+<tr><td><b>G-11</b></td><td>Windows CI job（janitor/tasklist/headed 定向子集）</td><td><code>.github/workflows/ci.yml</code></td><td>待推送后首跑</td></tr>
+<tr><td><b>G-13</b></td><td><code>.gitignore</code> 收运行产物；<code>rotate_logs.ps1</code> 归位 <code>scripts/</code></td><td><code>.gitignore</code>、<code>scripts/</code></td><td>未跟踪 55 → 4</td></tr>
+</table>
+
+<h2>4. 架构 / 链路</h2>
+<div class="diagram">POST /solve（Bearer）
+  ├─ parse_solve_request：proxy 形状校验（scheme 白名单 / host:port / ≤256B / 链路本地·多播·保留拦截）
+  ├─ SSRF 入口守卫（三态，与后端无关）
+  ├─ route 决策（auto=探测后 skip/reject/分发）
+  └─ Handler.router？
+       ├─ 是 → BackendRouter.solve(proxy=…)
+       │     ├─ proxy 非空且链上无 supports_request_proxy 后端 → 400 invalid-request（不再 500）
+       │     ├─ 逐后端：proxy-unsupported 跳过并记 attempts
+       │     ├─ 治理层：cache_lookup / claim / inflight / rate（带 proxy → one_shot，不读写缓存）
+       │     └─ cfsolve（支持 proxy，透传 CLI --proxy）→ pydoll → camoufox → flaresolverr
+       └─ 否 → Solver.solve（proxy 非空 → 400）
+/health：state 三态 + browser_disabled（纯协议部署形态标记，免鉴权最小集五字段）</div>
+
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>项</th><th>命令</th><th>结果</th></tr>
+<tr><td>全量 pytest</td><td><code>python -m pytest tests/ -q --cov=…</code></td><td><span class="tag ok">1311 passed / 9 skipped</span>（覆盖率 JSON 同产）</td></tr>
+<tr><td>覆盖率门禁</td><td><code>node scripts/check-coverage.mjs</code></td><td><span class="tag ok">solver 90.46% / captchas 29.17%，69 模块全过</span>；request.py 100%</td></tr>
+<tr><td>文档数字门禁</td><td><code>node scripts/validate-docs.mjs</code></td><td><span class="tag ok">13 处与 facts.json 一致</span>（1311 / 3317 行）</td></tr>
+<tr><td>openapi / findings / gates</td><td>validate-openapi · validate-findings · gates.selftest</td><td><span class="tag ok">14 操作一致 · 54 条 · 26/26</span></td></tr>
+<tr><td>ruff</td><td><code>ruff check solver scripts tests --select E,F</code></td><td><span class="tag ok">All checks passed</span></td></tr>
+<tr><td>Go</td><td><code>go vet + go test -race</code></td><td><span class="tag ok">58 Test 全绿</span></td></tr>
+<tr><td>真进程 E2E</td><td><code>python scripts/e2e_local.py</code></td><td><span class="tag ok">40/40（真浏览器，16.3s）</span></td></tr>
+<tr><td>UI 截图验收</td><td><code>run.py ui</code></td><td><span class="tag ok">70/70（axe 0、深浅主题、320/360）</span></td></tr>
+<tr><td>真实调用验收</td><td><code>run.py realcalls</code></td><td><span class="tag ok">46/46</span></td></tr>
+<tr><td>热更新演练</td><td><code>run.py accept</code> 内含</td><td><span class="tag ok">17/17（滚动重启 0 失败）</span></td></tr>
+<tr><td>离线压测</td><td><code>loadtest hot/cold/share</code></td><td><span class="tag ok">三模式 PASS</span>（hot QPS/p99 同量级基线）</td></tr>
+<tr><td>站点</td><td>build + csp + check-out + verify:site + e2e + content</td><td><span class="tag ok">17 页 / 20 hash / 12 可索引 / 14 路由 axe 0 / e2e 22/22 / content 12/12</span></td></tr>
+<tr><td>verify 总闸</td><td><code>run.py verify --skip-research-doctor</code></td><td><span class="tag ok">15 步全绿</span></td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<div class="card">
+<ul>
+<li><b>回滚单位</b>：按任务卡原子提交；任一卡可单独 revert。G-01 回滚必须连同 router 装配条件一起回退，否则默认部署恢复 500。</li>
+<li><b>golden 与 openapi</b>：<code>browser_disabled</code> 字段与 proxy 属性已同步 API.md / openapi / golden；回滚代码时须同步回滚三处文档。</li>
+<li><b>兼容性</b>：<code>--no-stealth</code> 保留为兼容别名；geoip 默认值变化对纯协议部署无影响（不启浏览器）；<code>MAX_TIMEOUT</code> 300s 向后兼容（旧客户端传 120 仍合法）。</li>
+<li><b>真机边界</b>：本轮消耗 0 次真机请求；真实过盾成功率结论不在本版范围内（<code>policy.md</code> 台账纪律）。</li>
+</ul>
+</div>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>cfsolve 纯协议二进制本机无法构建（无 MSVC）——研究台 doctor 5 项 FAIL 为既定阻塞 B-2，verify 以 <code>--skip-research-doctor</code> 旁路（该步骤只影响 stage2 结构断言，不影响服务面）。</li>
+<li>Windows CI job（G-11）与 Lighthouse 移动档需推送后由 GitHub Actions 首跑确认。</li>
+<li>R-1 stealth 的 A/B 负结果 n=2 无统计力；重启该研究前须先修 G-16（注入参数未接线）。</li>
+<li>证据 JSON（S-7）与 git 历史（S-1）的敏感面处置待用户拍板（G-14），本轮未动。</li>
+</ul>
+
+<h2 class="quiz">8. 底部测验（10 题）</h2>
+
+<details><summary>Q1（选择）不带 proxy 的普通 <code>POST /solve</code> 在默认部署（仅 Camoufox）下，修复前的失败模式是什么？</summary>
+<p><b>答案：B</b>。A/C/D 均不成立：proxy 为空不会触发后端拒绝；「绕过 router」与改动后装配相反；401 是鉴权层。选错请重读 §3 G-01 行。</p>
+<p>A. 401 unauthorized　B. 500 internal（TypeError: unexpected keyword argument 'proxy'）　C. 静默走浏览器不进 router　D. 429 busy</p></details>
+
+<details><summary>Q2（判断）带非空 proxy 的请求在只有 Camoufox 后端的部署里会得到 HTTP 400 invalid-request。</summary>
+<p><b>答案：对</b>。router 检测链上无 <code>supports_request_proxy</code> 后端时直接抛 <code>INVALID_REQUEST</code>（stage=validate）。</p></details>
+
+<details><summary>Q3（选择）为什么带 proxy 的求解产物不能进按域共享缓存？</summary>
+<p><b>答案：C</b>。缓存键 = 域 + 进程出口标识 + want，不含请求级 proxy；混入会让下一个不带 proxy 的请求拿到别人出口的凭证（稳定静默 403）。</p>
+<p>A. 会撑爆 SQLite　B. proxy 请求总是失败没产物　C. 缓存键不含请求级 proxy，会串出口　D. 加密层不支持</p></details>
+
+<details><summary>Q4（判断）<code>CF_BROWSER_DISABLED=1</code> 时只有 worker 线程不启动，看门狗仍在。</summary>
+<p><b>答案：错</b>。复审 P1 修复后看门狗一并停（<code>self._watchdog = None</code>），否则会在假 wedged 上重启出不存在的浏览器。</p></details>
+
+<details><summary>Q5（选择）<code>/health</code> 免鉴权最小集在 v6.7.0 含哪五个字段？</summary>
+<p><b>答案：B</b>。<code>browser_disabled</code> 是部署形态标记（非敏感），用于区分「纯协议部署」与「浏览器死了」。</p>
+<p>A. ok/state/last_error/queue_depth/uptime　B. ok/state/browser_alive/worker_alive/browser_disabled　C. ok/state/ua_fingerprint/cached_domains/backends　D. 不变，仍四字段</p></details>
+
+<details><summary>Q6（判断）请求级 proxy 允许指向 127.0.0.1:10808 这类本机 socks5 桥。</summary>
+<p><b>答案：对</b>。私网/回环放行（标准部署形态）；只有链路本地/多播/保留/未指定地址被拦（如 169.254.169.254 云元数据端点）。</p></details>
+
+<details><summary>Q7（选择）geoip 的 v6.7.0 口径是？</summary>
+<p><b>答案：A</b>。单一开关默认开，<code>CF_GEOIP=0</code> 显式关闭；启动提示只在真启用时打印，消除五处矛盾。</p>
+<p>A. 默认开 + CF_GEOIP=0 关　B. 默认关 + CF_GEOIP=1 开　C. 每次启动随机　D. 已彻底移除</p></details>
+
+<details><summary>Q8（判断）R-1 stealth 在 v6.7.0 默认关闭，且 <code>--no-stealth</code> 旗标已删除。</summary>
+<p><b>答案：错</b>。默认关但 <code>--stealth</code> 显式开启、<code>--no-stealth</code> 保留为兼容别名。</p></details>
+
+<details><summary>Q9（选择）verify 从 14 步变 15 步，新增的第 15 步是？</summary>
+<p><b>答案：C</b>。G-08 把 ruff E/F 检查接入 verify（compileall 之后）与 CI；RELEASE-6.6.0 的「15 步」说法因此加了勘误注记。</p>
+<p>A. mypy 类型检查　B. bandit 安全扫描　C. ruff check --select E,F　D. pytest --cov-fail-under</p></details>
+
+<details><summary>Q10（简答）G-01 若需要回滚，为什么不能只 revert <code>backends.py</code>？</summary>
+<p><b>参考答案</b>：因为 500 的根因是「proxy 透传 × 单后端也建 router」两条改动叠加。只 revert 能力过滤而不把 router 装配条件一并回退，默认单 Camoufox 部署仍会走 router 分支并再次触发 TypeError→500。回滚必须两处同退（任务卡 G-01 回滚方案已写明）。</p></details>
+
+<div class="card"><b>自测记录</b>：出题人自测 10/10（100%），依据：Q1–Q9 答案均来自本报告 §3–§7 与任务卡验收命令的实际输出；Q10 来自 G-01 卡的回滚约束。通过标准 ≥80%。</div>
+
+<footer>CF-Bypass-Research · v6.7.0 变更报告 · 生成于 2026-11-30 · 证据目录：<code>evidence/</code> · 状态源：<code>计划书/CF-Bypass-Research-项目总状态与待办清单.md</code></footer>
+</body>
+</html>

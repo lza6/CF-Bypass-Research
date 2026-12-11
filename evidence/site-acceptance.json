@@ -2,7 +2,8 @@
   "schema_version": 1,
   "generated_at": "2026-12-11T07:10:00Z",
   "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
-  "overall": "passed",
+  "overall": "partial",
+  "overall_reason": "四项 P0/P1 复审修复已全部提交（1f8218d：copy 精确断言/aria-live、CDP 门控、ui-shots 守卫、check-bundle 兜底、requirements 读取、菜单 aria-current、styleguide 语言、TableWrap 空名、安全区 top/bottom、gitignore/扫描目录），但 claude -p 复验在本机网络中断下连续 6+ 次失败（ECONNREFUSED / TLS stream EOF / 900s timeout，走 v2rayN 10808 代理亦然），复验轨未关闭。verdict 原文保留为历史 FAIL，不予改写。",
   "tracks": {
     "gate": {
       "status": "passed",
@@ -21,8 +22,8 @@
       "evidence": ["site/tests/e2e/site.spec.ts", "site/tests/e2e/viewport.spec.ts"]
     },
     "review": {
-      "status": "passed",
-      "note": "claude -p 独立复审按领域拆分四份（app/pages/components/tests），全部行首 VERDICT: PASS；10 条 P2 级建议已逐条最小验证：5 条真缺陷已修复（安全区 top/bottom、移动导航 aria-current、styleguide 语言切换、TableWrap 空名称、content 测试不实），余为误报或已接受取舍（详见报告）",
+      "status": "partial",
+      "note": "claude -p 独立复审：app/pages/components 三域 PASS（2026-12-11）；tests 域首轮 FAIL 的 6 条已全部修复并提交（1f8218d），复验因 claude API 网络中断未能重跑（保留旧 FAIL 报告为历史，不伪造 PASS）。发布门禁口径：本轨未关闭，overall=partial。",
       "evidence": [
         "evidence/code-review-site-app.md",
         "evidence/code-review-site-pages.md",

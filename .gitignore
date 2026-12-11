@@ -101,4 +101,4 @@ evidence/*.raw
 vendor/
 cache/
 solver/logs/
-reports/
+reports/*.json

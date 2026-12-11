@@ -8,6 +8,13 @@
 
 ---
 
+> **SUPERSEDED-BY 1f8218d（2026-12-11）**：本报告所列 P1/P2 的修复已全部提交进 HEAD
+> （deploy dotfile 复制+.nojekyll 断言 / rotate 扫描目录+单句柄+tmp 改名 / copy 字符串精确断言+aria-live /
+> CDP 门控 / ui-shots label 选择+try-finally+theme 守卫 / check-bundle 三桶零兜底 / requirements 读取）。
+> 复验因 claude API 网络中断（ECONNREFUSED / TLS EOF / 900s timeout，6+ 次，含本地代理）未能重跑；
+> 原 VERDICT 与 findings 保留为历史记录，不做改写。等价验证：本地 e2e 39/39、test_runpy 19 passed、
+> pytest 1304 passed、verify 15 步绿。
+
 P1 | site/tests/e2e/site.spec.ts:228 | the "returns to copy label" assertion uses `/复制/`, which also matches `已复制`, and the initial assertion on line 223 has the same problem (it would pass even if the button were stuck in the copied state) | the label could never revert after the timeout and this test would still pass instantly, so the state machine it claims to cover is untested and CI gives false confidence | use `toHaveText('复制', { exact: true })` (or `/^复制$/`) for both assertions and let the 4s timeout actually exercise the revert; also assert the `已复制` state is not present before the click.
 
 P2 | site/tests/e2e/viewport.spec.ts:103 | the safe-area test unconditionally opens a CDP session and sends `Emulation.setSafeAreaInsetsOverride` | on any Firefox/WebKit project in the Playwright config (or an older Chromium that lacks this override), `newCDPSession`/`send` throws and the whole suite fails with a protocol error unrelated to CSS | gate with `test.skip(({ browserName }) => browserName !== 'chromium', ...)` and detect `setSafeAreaInsetsOverride` support before sending.

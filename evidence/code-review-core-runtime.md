@@ -1,11 +1,12 @@
 # 独立代码复审
 
-- generated_at: 2026-12-11T19:24:47
-- duration_sec: 575.3
-- diff_bytes: 14953
+- generated_at: 2026-12-11T20:23:30
+- diff_bytes: 0
 - untracked_included: (none)
-- exit_code: 1
+- skipped_reason: empty-diff（该领域本轮无工作树改动；空输入喂模型会稳定产出幻觉发现，见 2026-11-18 实测）
 
 ---
 
-API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)
+EMPTY-DIFF: 本领域没有待审代码。
+
+| core-runtime | SKIP | `evidence/code-review-core-runtime.md` |

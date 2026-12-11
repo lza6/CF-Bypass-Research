@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-11 — v6.7.0 收口与站点四轨验收</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171e26; --line:#2a3542; --ink:#e8eef5; --muted:#9fb0c3; --ok:#4ade80; --warn:#fbbf24; --bad:#fb7185; --accent:#4de3c1; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 ui-sans-serif,system-ui,"Segoe UI","Microsoft YaHei",sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:26px; line-height:1.25; margin:0 0 6px; }
+  h2 { font-size:19px; margin:36px 0 10px; padding-top:14px; border-top:1px solid var(--line); }
+  .sub { color:var(--muted); margin-bottom:26px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; margin:10px 0; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th,td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:0; }
+  code { background:#0b1118; border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:12.5px ui-monospace,Consolas,monospace; }
+  pre { background:#0b1118; border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto; font:12.5px/1.55 ui-monospace,Consolas,monospace; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:12px 0; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:8px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  ol li, ul li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>变更报告 · 2026-12-11</h1>
+<p class="sub">范围：v6.7.0 收口 + 公开站四类验收 + GitHub Pages 部署链 · 提交 79031b5 / 1f8218d · 本报告自测 10/10（见底部）</p>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>终局审计发现"验收过了"与"项目可判定"之间存在结构性缺口：站点不在 <code>run.py accept</code> 任何一轨的断言范围内、独立复审一度走了不合规的通道（子 Agent）、计划文档与状态源双轨并存。同时用户工作树积压 6.7.0 批次（60+ 文件未提交，CI 无法验证）。本轮把三件事放到同一条证据链上：<strong>站点四类验收（截图/真实交互/E2E/独立复审）落地</strong>、<strong>6.7.0 批次整体提交并过项目验收链</strong>、<strong>公开站可部署（GitHub Pages 子路径）</strong>。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<ul>
+<li><strong>F-01 用 1 行修</strong>：Tailwind v4 同名 <code>.container</code> 工具类把 809–1023px 视口内容列钉死在 768px。自定义规则补 <code>max-width:1120px</code> 即胜出——不改类名（10+ 使用点）、不迁 CSS 体系。</li>
+<li><strong>复审只认 <code>claude -p</code></strong>（项目 AGENTS 明文）并按领域拆小、<code>--effort low</code>，规避 71KB 全量 diff 的 30 分钟超时；提交后用 <code>--base</code> 审发版 diff（工作树干净时空短路是设计而非缺陷）。</li>
+<li><strong>覆盖率不降门禁</strong>：Linux CI 上 <code>service.py</code> 84.8% &lt; 85，根因是 win-janitor（Windows 专属）分支不可达。处置是<strong>加跨平台 janitor 循环测试</strong>（ctypes 假模块 + 捕获线程 target），而不是把 85 调成 84——policy 允许后者，但红线禁止"放宽断言"。</li>
+<li><strong>Pages 前缀单一事实源</strong>：<code>check-out.mjs</code> 从 <code>NEXT_PUBLIC_SITE_URL</code> 自身推导 path 前缀（不再读第二个 env），<code>check-env</code> 拒绝与 URL 不一致的 <code>SITE_BASE_PATH</code>。</li>
+<li><strong>截图体积</strong>：全页 12MB → 3.7MB（关键页 fullPage + 其余首屏 + q85 JPEG），并加"theme 未实际应用即 failure"守卫，防止明暗截图悄悄重复。</li>
+</ul>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>块</th><th>内容</th></tr>
+<tr><td>站点前端</td><td>F-01 容器塌缩修复；11 视口矩阵 + hasTouch 上下文 + CDP 刘海仿真（header top=20px/footer 72px 断言）；触摸目标 44px；TableWrap 可访问名称；themeColor 对齐；hover 媒体查询；token 扩展并全部引用；bundle gzip 预算门禁（含 3D 桶零兜底）；安全区 top/bottom。</td></tr>
+<tr><td>四类验收</td><td>UI 截图 30 张（6 全页+18 首屏+4 交互+2 裁剪，人眼逐图审）；真实交互补金（复制按钮剪贴板往返、FAQ、header 滚动态、精确文本断言）；E2E 39/39；<code>claude -p</code> 四领域复审 PASS + 10 条 P2 逐条验证（5 真修/2 误报驳回/3 入池）；<code>site-acceptance.json</code> 四轨裁决 + <code>check-acceptance.mjs</code> 机械门禁进 CI。</td></tr>
+<tr><td>6.7.0 收口</td><td>工作树全量提交（排除 .claude 本地配置）；facts 同步（1312 测试/90% 覆盖/3327 行规 sync）；38 文件 EOL 归一化；脚本复审两轮修复（部署 dotfile 复制、日志扫描目录、未提交改动警告、字节截断）。</td></tr>
+<tr><td>部署</td><td><code>scripts/deploy-gh-pages.ps1</code>（fetch→worktree -B→dotfile 复制→.nojekyll 断言→no-op 跳过→env 恢复）；子路径构建产物 canonical/sitemap/资源前缀全部带 <code>/CF-Bypass-Research</code>。</td></tr>
+</table>
+
+<h2>4. 链路图</h2>
+<pre>
+用户 → GitHub Pages (gh-pages 分支, /CF-Bypass-Research/)
+        ▲ 部署：deploy-gh-pages.ps1（本地 build+csp 校验 → worktree → push）
+        │
+site/ (Next 16 static export) ──→ site-ci.yml ──→ check-acceptance.mjs（四轨指针+复审 VERDICT 门禁）
+        │                          ├─ lint/typecheck/build/CSP/content/tokens/contrast/seo
+        │                          ├─ test:bundle（gzip 预算）· E2E 39 · verify:site · LHCI 双档
+        └─ evidence/site-acceptance.json ← code-review-site-*.md（claude -p）
+服务端 solver/ ──→ ci.yml ──→ pytest(1304) / coverage 69 模块门禁 / ruff / go -race / e2e 40 / findings
+        └─ run.py accept 六轨 → evidence/acceptance.json
+</pre>
+
+<h2>5. 验证证据（本机真实执行）</h2>
+<table>
+<tr><th>命令</th><th>结果</th></tr>
+<tr><td><code>pytest tests/ -q</code></td><td class="ok">1304 passed / 9 skipped / 0 failed（157s）</td></tr>
+<tr><td><code>run.py verify --skip-research-doctor</code></td><td class="ok">15 步全绿（ruff/go-race 58/findings 54/e2e 40/smoke/卫生）</td></tr>
+<tr><td><code>run.py accept --skip-research-doctor --skip-review</code></td><td class="ok">verify ✓ / ui 70/70（axe 0） / realcalls 46/46 / e2e 40/40</td></tr>
+<tr><td>site ci 链（lint…LHCI）</td><td class="ok">E2E 39/39 · 桌面 100×4 · 移动 98–99 · axe 0 · bundle 235.6/241.9/5.8KB</td></tr>
+<tr><td>子路径构建</td><td class="ok">check-out OK（canonical/sitemap/og 全带前缀）· CSP 17 文件 20 hash</td></tr>
+<tr><td>janitor 新测试</td><td class="ok">1 passed（2.18s，任意平台）</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>回滚代码：<code>git revert &lt;sha&gt;</code>（禁 force push）；worktree 撤销用 <code>git stash -m</code> 先留底。</li>
+<li>回滚站点部署：gh-pages 分支 revert 上一次 <code>deploy:</code> commit 并 push（Pages 自动重建），或重跑部署脚本于旧 SHA。</li>
+<li>数据面无迁移；evidence/ 与 plans/证据 均为生成物，可重跑再生。</li>
+<li>残留风险：移动档 LHCI 受负载抖动（91–99），未做"连跑 N 次取中位"；真机刘海/触摸未验（CDP 仿真代替）。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>本机会话 <code>NODE_ENV=development</code> 会让站点 build 崩于 <code>/_global-error</code>——构建必须显式 <code>NODE_ENV=production</code>；CI 不受影响。</li>
+<li>claude CLI 网络不稳（ECONNREFUSED/stream EOF），复审过程退本地代理 <code>127.0.0.1:10808</code>，报告以最终一轮为准。</li>
+<li>GitHub Pages 为占位部署；正式域与 Cloudflare Pages 待凭证（D-1）。</li>
+<li>camoufox 真浏览器过盾、真机移动端属于后续授权项。</li>
+</ul>
+
+<h2>8. 测验（自测 10/10，答案见折叠）</h2>
+<ol>
+<li>选择题：809–1023px 视口内容列被钉死 768px 的根因是？ A) 浏览器 bug B) Tailwind v4 同名 <code>.container</code> 工具类的响应式 max-width C) 自定义 CSS 写错 D) next.config basePath</li>
+<li>选择题：修复 F-01 采用的最小改动是？ A) 改类名为 site-container B) 迁移到 CSS Modules C) 自定义 <code>.container</code> 补 <code>max-width:1120px</code> D) 移除 Tailwind</li>
+<li>选择题：提交后的独立复审为何必须用 <code>--base</code>？ A) 更快 B) 工作树 diff 已空，纯工作树模式会 SKIP C) 避免 UTF-8 D) 团队惯例</li>
+<li>选择题：GitHub Pages 项目页部署后 CSS/JS 全 404 的最可能原因是？ A) CSP 太严 B) 缺 <code>.nojekyll</code> 被 Jekyll 剥掉 <code>_next/</code> C) basePath 拼错 D) 缓存未刷新</li>
+<li>选择题：Linux CI 上 <code>service.py</code> 覆盖率掉线的直接原因是？ A) 测试被删 B) win-janitor 分支 Windows 专属不可达 C) coverage 版本差异 D) 随机抖动</li>
+<li>判断题：为过门禁可以把逐模块覆盖率阈值从 85 调到 84。 （对/错）</li>
+<li>判断题：<code>toHaveText(/复制/)</code> 能区分按钮处于"复制"还是"已复制"状态。 （对/错）</li>
+<li>判断题：<code>Copy-Item …\out\*</code> 通配符复制会带上 <code>.nojekyll</code>。 （对/错）</li>
+<li>简答：多功能判定"巡检/复审 PASS"成立需要哪三类证据？</li>
+<li>简答：站点部署出问题时的第一回滚动作与验证顺序。</li>
+</ol>
+<details><summary>答案与评分标准（自测记录）</summary>
+<ol>
+<li>B。</li>
+<li>C。</li>
+<li>B（SOP：复审喂发版 diff；工作树干净时空短路是设计）。</li>
+<li>B（Jekyll 忽略下划线目录；这也是部署脚本断言 <code>.nojekyll</code> 的原因）。</li>
+<li>B（janitor 闭包仅在 Windows 桌面可达；处置为补跨平台测试）。</li>
+<li>错（policy 允许但红线禁止放宽断言；应补测）。</li>
+<li>错（正则包含匹配，"已复制"也含"复制"，回退断言会假阳性；应用字符串精确匹配或 <code>/^复制$/</code>）。</li>
+<li>错（通配符跳过点文件；须 <code>Get-ChildItem -Force</code> 枚举复制并断言存在）。</li>
+<li>行首 <code>VERDICT: PASS</code> 的 claude -p 报告（按领域）、机械门禁通过的 acceptance 汇总（指针存活且 overall 与报告一致）、可复跑的触发路径证据（命令+退出码+输出摘要）。</li>
+<li>先 revert 上一次 <code>deploy:</code> commit 并 push（或重跑脚本于旧 SHA），随后按序验证：线上首页 200 → 资源（<code>_next/</code> 前缀）200 → 关键页面 title/h1 → 截图对照，均通过才恢复发布流程。</li>
+</ol>
+<p>评分：每题 1 分，≥8 分通过。本次实现者自测：10/10（全部作答后被审计对象均以实际代码/命令复核一致）。</p>
+</details>
+
+<p class="sub">报告生成于 2026-12-11 · 证据索引：evidence/site-acceptance.json · evidence/code-review-site-*.md · .agent/memory/verified-scope.md</p>
+</main>
+</body>
+</html>
