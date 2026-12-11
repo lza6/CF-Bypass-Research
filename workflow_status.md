@@ -39,6 +39,18 @@ lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · con
 - 本机全局 `NODE_ENV=development` 会让 `next build` 在 `/_global-error` 预渲染崩溃（`useContext` null）。构建必须显式 `NODE_ENV=production`。CI 不受影响。
 - `site/` 构建前先确认 3100 端口静态服务器不残留旧产物。
 
+## 技能检查记录（W0 补做，2026-12-11）
+
+- 仓库内：`.claude/skills/{cf-bypass-methods, cf-pure-protocol, graft}`；`AGENTS.md` 四类验收契约已读；`policy.md`/`test_ledger.md` 已读。
+- 全局：`~/.claude/skills/` 已装 `four-track-acceptance`、`release-closeout-acceptance`（本项目实战 SOP）及 gstack/gsd 系列；Spec Kit 形态由 `gsd-spec-phase` 覆盖；未发现 addyosmani agent-skills 安装。无联网补装需求——现有技能覆盖本批全部任务形态。
+- `.agent/skills/`、`docs/skills/`、`.agent/memory/` 不存在：本项目以 ICM + `~/.claude/skills` + 计划书为等价物。
+
+## UI 截图验收（W1，2026-12-11）
+
+- 脚本 `site/scripts/ui-shots.mjs`：28 张全页（4 视口 × 双主题 × 3 页）+ 交互态 4 张（菜单/场景/FAQ/主题）+ 10 张视口裁剪图 → `plans/证据/site-v2/`；脚本内断言：零横向溢出、菜单链接真实导航、场景 aria-pressed、主题 data-theme，failures=0。
+- 人眼逐图审记录与 known issues（「读 API」文案待拍板；SwiftShader 下 3D 无质感属环境）：`evidence/site-ui-acceptance.json`。
+- 交互断言补金（e2e 25 用例，新增 3）：复制按钮真实写剪贴板、FAQ 展开收起、header 滚动态；全量 38/38。
+
 ## 下一步
 
 - 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。

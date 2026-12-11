@@ -40,9 +40,18 @@ npm run verify:csp     # reject unsafe-inline/eval, missing hashes, external res
 npm run verify:out     # canonical/hreflang/sitemap/robots/JSON-LD/OG/placeholder scan
 npm run verify:site    # Playwright routes, hreflang, JSON-LD, axe, reduced-motion, no-WebGL
 npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-motion, CLS
+node scripts/ui-shots.mjs  # 38 UI screenshots (4 viewports x 2 themes x 3 pages + interactive states) -> ../plans/证据/site-v2/
+npm run test:bundle    # gzip budget gate (initial <=256000 / three <=266240 / css <=25600 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
 npm run lighthouse:mobile  # mobile preset（性能/TBT warn，a11y/BP/SEO error）
 ```
+
+Current acceptance evidence: `../evidence/site-frontend-2026-12-11.json`
+(F-01..F-11 batch, E2E 38/38, LHCI 100/96-99) and `../evidence/site-ui-acceptance.json`
+(screenshot review with human verdicts). Viewport matrix lives in
+`tests/e2e/viewport.spec.ts` (11 widths x 3 routes + CDP notch simulation +
+touch targets). Builds require a standard `NODE_ENV=production`; a global
+`NODE_ENV=development` in the shell breaks Next 16 prerender of `/_global-error`.
 
 `npm run build` runs three gates in order: `scripts/check-env.mjs` (public origin),
 `next build`, then `scripts/gen-og.mjs` + `scripts/check-out.mjs` (stable

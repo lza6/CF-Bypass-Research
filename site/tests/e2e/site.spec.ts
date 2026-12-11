@@ -215,3 +215,37 @@ test('mobile menu expands and its links are clickable at 360px', async ({ page }
     expect(box!.height).toBeGreaterThan(24);
   }
 });
+
+test('copy button writes the snippet and announces it', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/docs/', { waitUntil: 'networkidle' });
+  const button = page.locator('.code__bar button').first();
+  await expect(button).toHaveText(/复制/);
+  await button.click();
+  await expect(button).toHaveText(/已复制/);
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip).toContain('run.ps1 start');
+  await expect(button).toHaveText(/复制/, { timeout: 4000 });
+});
+
+test('FAQ items expand and collapse', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const first = page.locator('.faq details').first();
+  await expect(first).not.toHaveAttribute('open', '');
+  await first.locator('summary').click();
+  await expect(first).toHaveAttribute('open', '');
+  const panelVisible = await first.locator('div').first().isVisible();
+  expect(panelVisible).toBe(true);
+  await first.locator('summary').click();
+  await expect(first).not.toHaveAttribute('open', '');
+});
+
+test('header gains its scrolled treatment after scroll', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const header = page.locator('.site-header');
+  await expect(header).not.toHaveClass(/site-header--scrolled/);
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveClass(/site-header--scrolled/);
+  const bg = await header.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+});

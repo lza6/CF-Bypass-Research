@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-11T06:20:00Z",
+  "scope": "公开站 UI 截图验收（四视口 × 双主题 × 三页面 + 交互态），UI 轨证据",
+  "method": "site/scripts/ui-shots.mjs（Playwright 真实浏览器，fullPage + 视口/裁剪图），人眼逐图审阅后回填",
+  "checks": [
+    { "name": "28 张全页截图生成（320/768/1024/1440 × dark/light × /、/benchmarks/、/en/）", "ok": true, "detail": "0 失败" },
+    { "name": "全部截图视口零横向溢出", "ok": true, "detail": "scrollWidth - clientWidth = 0（脚本内断言）" },
+    { "name": "移动菜单展开→首链接真实导航到含 h1 的页面", "ok": true, "detail": "click + waitForLoadState + h1 count" },
+    { "name": "场景节点按钮点击后 aria-pressed=true 且面板文本更新", "ok": true, "detail": "脚本断言 + e2e scene controls 用例" },
+    { "name": "FAQ details 展开/收起", "ok": true, "detail": "e2e: FAQ items expand and collapse" },
+    { "name": "主题切换生效（data-theme + localStorage 持久化 + aria-pressed）", "ok": true, "detail": "脚本断言 + 既有 e2e theme 用例" },
+    { "name": "复制按钮写入真实剪贴板并 1.6s 自复位", "ok": true, "detail": "e2e: clipboard.readText() 返回 quickstart 原文（含 run.ps1 start）" },
+    { "name": "header 滚动后出现 scrolled 背景（sticky 可读性）", "ok": true, "detail": "e2e: wheel 600px 后 class + 非透明背景" },
+    { "name": "axe WCAG A/AA 每路由 0 违规（含双主题）", "ok": true, "detail": "verify:site 14 路由 errors=0（evidence/site-frontend-2026-12-11.json 记录）" }
+  ],
+  "screenshots": {
+    "dir": "plans/证据/site-v2/",
+    "fullpage": [
+      "dark-320-home.png", "dark-320-benchmarks.png", "dark-320-en.png",
+      "light-320-home.png", "light-320-benchmarks.png", "light-320-en.png",
+      "dark-768-home.png", "dark-768-benchmarks.png", "dark-768-en.png",
+      "light-768-home.png", "light-768-benchmarks.png", "light-768-en.png",
+      "dark-1024-home.png", "dark-1024-benchmarks.png", "dark-1024-en.png",
+      "light-1024-home.png", "light-1024-benchmarks.png", "light-1024-en.png",
+      "dark-1440-home.png", "dark-1440-benchmarks.png", "dark-1440-en.png",
+      "light-1440-home.png", "light-1440-benchmarks.png", "light-1440-en.png",
+      "interact-360-menu-open.png", "interact-360-scene-selected.png",
+      "interact-360-faq-open.png", "interact-360-theme-toggled.png"
+    ],
+    "viewport_and_clips": [
+      "vp-320-dark-home.png", "vp-320-light-home.png", "vp-320-dark-home-settled.png",
+      "vp-768-dark-home.png", "vp-1024-dark-home.png", "vp-1024-dark-benchmarks.png",
+      "clip-top-320-dark.png", "clip-top-320-light.png",
+      "clip-menu-open-360.png", "clip-scene-1024.png"
+    ]
+  },
+  "human_review": [
+    { "image": "vp-320-dark-home.png / vp-320-light-home.png / vp-320-dark-home-settled.png", "verdict": "pass", "notes": "header 44px 按钮行、h1 三行清晰、双 CTA 可辨、metric 卡说明完整；品牌文字在 ≤360 隐藏后 mark 仍可点回首页" },
+    { "image": "vp-768-dark-home.png", "verdict": "pass", "notes": "平板竖屏单列、汉堡可达、无截断" },
+    { "image": "vp-1024-dark-home.png / clip-scene-1024.png", "verdict": "pass", "notes": "桌面双列成稿；场景卡在 headless SwiftShader 下 3D 面板呈纯色块（环境限制非缺陷），caption'装饰性 3D 场景'与下方等价表格明确；节点按钮 aria-pressed 高亮正确" },
+    { "image": "vp-1024-dark-benchmarks.png", "verdict": "pass", "notes": "条形图数值可读、大表列完整（指标/值/条件/日期/来源）、来源链接文本可辨" },
+    { "image": "clip-menu-open-360.png", "verdict": "pass", "notes": "汉堡展开为浮层菜单（白卡 6 项 ≥44px），覆盖 hero 属正常下拉行为" },
+    { "image": "clip-top-320-dark.png / clip-top-320-light.png", "verdict": "pass", "notes": "顶栏 mark + EN/主题/GH/汉堡四按钮对比度与间距正常；此前长图缩略时误判的'顶部文字伪影'经裁剪复核为缩略渲染伪影，非页面缺陷" }
+  ],
+  "known_issues": [
+    "CTA 文案「读 API」（content/site.ts:207 ctaSecondary）语义生硬，属产品文案取舍，待用户拍板后改（英文侧对应文案需同步，content 测试会校 en 长度）",
+    "headless SwiftShader 下 3D 场景无光照质感，真 GPU 效果需真机复验（P3）"
+  ],
+  "e2e_reference": {
+    "site.spec.ts": "25 用例（22 既有 + 复制/FAQ/scrolled 3 新增）",
+    "viewport.spec.ts": "13 用例（11 视口矩阵 + 触摸 + CDP 刘海）",
+    "total": "38/38 passed（2026-12-11）"
+  }
+}
