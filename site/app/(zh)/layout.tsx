@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { DICT, SITE } from "@/content/site";
 import { metadataBase } from "@/lib/metadata";
+import { fontDisplay, fontMono } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   metadataBase,
@@ -25,7 +26,11 @@ export const viewport: Viewport = {
 
 export default function ZhLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      suppressHydrationWarning
+      className={`${fontDisplay.variable} ${fontMono.variable}`}
+    >
       <head>
         <meta charSet="utf-8" />
       </head>

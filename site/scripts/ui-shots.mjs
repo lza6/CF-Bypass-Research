@@ -37,7 +37,9 @@ const shots = [];
 let failures = 0;
 
 async function shoot(page, file, fullPage = false) {
-  await page.waitForTimeout(220);
+  // 900ms clears the hero stagger (280ms delay + 480ms duration): capturing
+  // mid-animation leaves the metrics row at opacity 0 because of `both` fill.
+  await page.waitForTimeout(900);
   await page.screenshot({ path: join(OUT, file), fullPage, type: 'jpeg', quality: 85 });
   shots.push(file);
 }

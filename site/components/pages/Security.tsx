@@ -1,13 +1,13 @@
-import { DICT, type Locale } from '@/content/site';
-import { breadcrumb } from '@/lib/jsonld';
-import JsonLd from '@/components/JsonLd';
-import { Card, Notice, Section } from '@/components/ui';
+import { DICT, PAGES, type Locale } from "@/content/site";
+import { breadcrumb } from "@/lib/jsonld";
+import JsonLd from "@/components/JsonLd";
+import { Card, Notice, Section } from "@/components/ui";
 
 export default function Security({ locale }: { locale: Locale }) {
   const d = DICT[locale];
   return (
     <>
-      <JsonLd data={breadcrumb(locale, 'security')} />
+      <JsonLd data={breadcrumb(locale, "security")} />
       <Section titleAs="h1" title={d.security.title} lede={d.security.lede}>
         <div className="grid grid--2">
           {d.security.sections.map((section) => (
@@ -23,6 +23,11 @@ export default function Security({ locale }: { locale: Locale }) {
           <p>{d.footer.disclaimer}</p>
           <p>{d.footer.trademark}</p>
         </Notice>
+        <p style={{ marginTop: 12 }}>
+          <a href={PAGES.docs[locale]}>
+            {locale === "zh" ? "接入与鉴权文档" : "Integration and auth docs"} →
+          </a>
+        </p>
       </Section>
     </>
   );

@@ -33,7 +33,29 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
     >
       <div className="container site-header__inner">
         <a className="brand" href={PAGES.home[locale]} aria-label={SITE.name}>
-          <span className="brand__mark" aria-hidden="true" />
+          <svg
+            className="brand__mark"
+            viewBox="0 0 26 26"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle
+              cx="13"
+              cy="13"
+              r="10"
+              fill="none"
+              stroke="var(--line)"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M13 3a10 10 0 0 1 10 10"
+              fill="none"
+              stroke="var(--secondary)"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <circle cx="13" cy="13" r="3.5" fill="var(--primary)" />
+          </svg>
           <span className="brand__text">{SITE.name}</span>
         </a>
 

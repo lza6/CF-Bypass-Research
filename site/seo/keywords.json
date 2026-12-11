@@ -1,5 +1,5 @@
 {
-  "lastReviewed": "2026-11-06",
+  "lastReviewed": "2026-12-12",
   "reviewIntervalDays": 120,
   "locales": ["zh", "en"],
   "rows": [
@@ -98,6 +98,54 @@
       "intent": "research",
       "page": "/how-it-works/",
       "placement": "H3, mechanism"
+    },
+    {
+      "tier": "body",
+      "zh": "抓取 API 替代",
+      "en": "scraping api alternative",
+      "intent": "comparison",
+      "page": "/",
+      "placement": "FAQ, comparison"
+    },
+    {
+      "tier": "body",
+      "zh": "Cloudflare 机器人管理识别",
+      "en": "cloudflare bot management",
+      "intent": "technical",
+      "page": "/how-it-works/",
+      "placement": "H2, mechanism"
+    },
+    {
+      "tier": "body",
+      "zh": "puppeteer 过盾 403",
+      "en": "puppeteer cloudflare 403",
+      "intent": "technical",
+      "page": "/how-it-works/",
+      "placement": "H2, limitations"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "curl_cffi ja3 指纹",
+      "en": "curl_cffi ja3 fingerprint",
+      "intent": "research",
+      "page": "/benchmarks/",
+      "placement": "H2, data table"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "nodriver 过盾",
+      "en": "nodriver cloudflare",
+      "intent": "research",
+      "page": "/how-it-works/",
+      "placement": "H2, mechanism"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "cf_clearance 复用",
+      "en": "reuse cf_clearance cookie",
+      "intent": "support",
+      "page": "/docs/",
+      "placement": "H2, code"
     }
   ]
 }

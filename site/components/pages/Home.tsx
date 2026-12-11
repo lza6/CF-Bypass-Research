@@ -3,16 +3,17 @@ import { BENCHMARKS, formatValue } from "@/data/benchmarks";
 import { faqPage, softwareApplication, website } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import SceneShell from "@/components/SceneShell";
+import Parallax from "@/components/Parallax";
+import {
+  LinkedRows,
+  LinkedScene,
+  SceneLinkProvider,
+} from "@/components/SceneLink";
+import PipelineStepper from "@/components/PipelineStepper";
+import MetricCountUp from "@/components/MetricCountUp";
 import Reveal from "@/components/Reveal";
 import CodeBlock from "@/components/CodeBlock";
-import {
-  ButtonLink,
-  Card,
-  Metric,
-  Notice,
-  Section,
-  TableWrap,
-} from "@/components/ui";
+import { ButtonLink, Card, Notice, Section, TableWrap } from "@/components/ui";
 
 const CURL = `curl -X POST http://127.0.0.1:8878/solve \\
   -H "Authorization: Bearer $TOKEN" \\
@@ -52,7 +53,7 @@ export default function Home({ locale }: { locale: Locale }) {
     .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
   return (
-    <>
+    <SceneLinkProvider>
       <JsonLd data={softwareApplication(locale)} />
       <JsonLd data={website(locale)} />
       <JsonLd data={faqPage(locale)} />
@@ -65,7 +66,10 @@ export default function Home({ locale }: { locale: Locale }) {
                 ? "AUTHORIZED TESTING ONLY"
                 : "AUTHORIZED TESTING ONLY"}
             </span>
-            <h1>{d.home.h1}</h1>
+            <h1>
+              <em>{d.home.h1Accent}</em>
+              {d.home.h1Rest}
+            </h1>
             <p className="hero__lede">{d.home.lede}</p>
             <div className="hero__actions">
               <ButtonLink href={PAGES.docs[locale]}>
@@ -82,7 +86,7 @@ export default function Home({ locale }: { locale: Locale }) {
                 );
                 if (!benchmark) return null;
                 return (
-                  <Metric
+                  <MetricCountUp
                     key={metric.benchmarkId}
                     value={formatValue(benchmark, locale)}
                     label={metric.label}
@@ -92,7 +96,9 @@ export default function Home({ locale }: { locale: Locale }) {
               })}
             </div>
           </div>
-          <SceneShell variant="wall" locale={locale} />
+          <Parallax className="hero-scene">
+            <LinkedScene locale={locale} />
+          </Parallax>
         </div>
       </section>
 
@@ -116,61 +122,49 @@ export default function Home({ locale }: { locale: Locale }) {
       >
         <div className="grid grid--2">
           <SceneShell variant="pipeline" locale={locale} />
-          <div>
-            <div className="pipeline">
-              <div className="pipeline__row" aria-hidden="true">
-                {d.home.stages.map((stage, index) => (
-                  <span key={stage.name} className="pipeline__row">
-                    <span className="pipeline__node">{stage.name}</span>
-                    {index < d.home.stages.length - 1 && (
-                      <span className="pipeline__arrow">→</span>
-                    )}
-                  </span>
-                ))}
-              </div>
-              <div className="pipeline__list">
-                {d.home.stages.map((stage) => (
-                  <div className="pipeline__item" key={stage.name}>
-                    <strong>{stage.name}</strong>
-                    <span>{stage.body}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <PipelineStepper
+            stages={d.home.stages}
+            currentLabel={d.home.stageCurrent}
+            hint={d.home.stageHint}
+            label={d.home.pipelineTitle}
+          />
         </div>
-      </Section>
-
-      <Section title={d.home.sceneTitle} lede={d.home.sceneLede} tight>
-        <TableWrap
-          label={locale === "zh" ? "场景等价数据表" : "Scene equivalence table"}
-        >
-          <table>
-            <caption>
-              {locale === "zh"
-                ? "场景 A 的等价数据（静态降级时同样可见）"
-                : "Equivalent data for scene A (also visible in static fallback)"}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  {locale === "zh" ? "挑战类型" : "Challenge"}
-                </th>
-                <th scope="col">{locale === "zh" ? "实测" : "Measured"}</th>
-                <th scope="col">{locale === "zh" ? "条件" : "Conditions"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {wallRows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.label[locale]}</td>
-                  <td className="num">{formatValue(row, locale)}</td>
-                  <td>{row.conditions[locale]}</td>
+        <div className="pipeline__extra">
+          <h3>{d.home.sceneTitle}</h3>
+          <p>{d.home.sceneLede}</p>
+          <TableWrap
+            label={
+              locale === "zh" ? "场景等价数据表" : "Scene equivalence table"
+            }
+          >
+            <table>
+              <caption>
+                {locale === "zh"
+                  ? "场景 A 的等价数据（静态降级时同样可见）"
+                  : "Equivalent data for scene A (also visible in static fallback)"}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {locale === "zh" ? "挑战类型" : "Challenge"}
+                  </th>
+                  <th scope="col">{locale === "zh" ? "实测" : "Measured"}</th>
+                  <th scope="col">{locale === "zh" ? "条件" : "Conditions"}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+              </thead>
+              <tbody>
+                <LinkedRows
+                  rows={wallRows.map((row) => ({
+                    id: row.id,
+                    label: row.label[locale],
+                    value: formatValue(row, locale),
+                    conditions: row.conditions[locale],
+                  }))}
+                />
+              </tbody>
+            </table>
+          </TableWrap>
+        </div>
       </Section>
 
       <Section title={d.home.dataTitle} lede={d.home.dataLede}>
@@ -272,6 +266,6 @@ export default function Home({ locale }: { locale: Locale }) {
           </div>
         </div>
       </Section>
-    </>
+    </SceneLinkProvider>
   );
 }

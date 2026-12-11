@@ -28,6 +28,26 @@ lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · con
 
 证据文件：`evidence/site-frontend-2026-12-11.json`。`plans/证据/ui-v1/site-verify.json` 保持父提交版本（生成于含用户 6.7.0 批次的工作树，不冒充本树证据），待 6.7.0 批次收口时一并刷新。
 
+## 批次：公开站 Vibe-Coding 视觉升级（2026-12-12，计划书/站点Vibe-Coding升级计划指南.md）
+
+拍板：P-1=A+B（OKLCH 同批）、P-2=M1–M5 全量、P-3=D1+D2+D3 全量。单批落地，一次全量验证。
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| OKLCH token 迁移 + glow 层 + 对比度门禁 oklch 解析 | Done | 13×2 token 往返误差 0；check-contrast OK |
+| M2 视差 / M3 卡片光 / M4 数字滚动 / M5 FAQ 高度过渡（M1 以既有 rise-in 为准） | Done | Parallax/MetricValue 组件 + globals.css |
+| D1 灯光光晕 / D2 ≤72 帧一次性入场 / D3 场景↔表格联动 | Done | three/*.tsx、SceneLink.tsx、SceneShell 受控 props |
+| S1 关键词 12→18 行 / S4 三处内链 | Done | seo/keywords.json；Benchmarks/Docs/Security |
+| E2E 更新（3D 入场帧预算断言、交互重试、FAQ 可见等待） | Done | 41/41 |
+
+验证（2026-12-12 实际执行）：lint ✓ typecheck ✓ build ✓（SITE_ALLOW_PLACEHOLDER=1）· CSP 17 文件 18 hash ✓ · content 12/12 ✓ · tokens ✓ · contrast ✓ · SEO 18 行 ✓ · verify:out ✓ · bundle initial 239,079/256,000、three 243,420/266,240、css 7,597/25,600 B ✓ · verify:site axe 0 ✓ · Playwright 41/41 ✓ · LHCI 桌面 100×4（LCP 0.3s、CLS 0）、移动 100×4（LCP 1.2s、TBT 40ms）✓ · ui-shots 28 张 failures=0 ✓。
+
+已知波动与限制：LHCI 移动首页单次 LCP 5.5s（两轮复测 1.2s/100 分，判定机器负载抖动）；真机 iOS/Android 与真实 GPU 下的 3D 观感待验证；正式域 D-1 未授权。
+
+S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口、Turnstile token 与 clearance 区别），content/typecheck/lint/E2E 41/41 复验通过；ui-shots 重截。
+
+本地压测（2026-12-12，不触生产）：python http.server 测试桩，5 并发×30s 共 35,960 请求全 200、内容 0 错、0 连接错误，~1.2k req/s（单线程桩上限）；20 并发时连接被 5s 客户端超时销毁（桩排队），成功请求内容零错误。生产为 GitHub Pages CDN，未做线上压测。
+
 ## 阻塞项
 
 | 项 | 缺什么 | 影响 |

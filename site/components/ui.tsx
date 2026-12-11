@@ -103,24 +103,6 @@ export function Notice({ children }: { children: ReactNode }) {
   return <div className="notice">{children}</div>;
 }
 
-export function Metric({
-  value,
-  label,
-  note,
-}: {
-  value: string;
-  label: string;
-  note: string;
-}) {
-  return (
-    <div className="metric">
-      <div className="metric__value">{value}</div>
-      <div className="metric__label">{label}</div>
-      <div className="metric__note">{note}</div>
-    </div>
-  );
-}
-
 export function TableWrap({
   children,
   label,

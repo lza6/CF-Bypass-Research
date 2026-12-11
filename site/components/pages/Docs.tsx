@@ -1,4 +1,4 @@
-import { DICT, type Locale } from "@/content/site";
+import { DICT, PAGES, type Locale } from "@/content/site";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import CodeBlock from "@/components/CodeBlock";
@@ -39,6 +39,14 @@ export default function Docs({ locale }: { locale: Locale }) {
             </tbody>
           </table>
         </TableWrap>
+        <p style={{ marginTop: 12 }}>
+          <a href={PAGES.benchmarks[locale]}>
+            {locale === "zh"
+              ? "各方法的实测延迟数据"
+              : "Measured latency per method"}{" "}
+            →
+          </a>
+        </p>
       </Section>
 
       <Section title={d.docs.linksTitle} tight>

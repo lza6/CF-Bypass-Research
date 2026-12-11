@@ -1,4 +1,4 @@
-import { DICT, type Locale } from "@/content/site";
+import { DICT, PAGES, type Locale } from "@/content/site";
 import { BENCHMARKS, formatValue, sourceUrl } from "@/data/benchmarks";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
@@ -94,6 +94,12 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
             </tbody>
           </table>
         </TableWrap>
+        <p style={{ marginTop: 12 }}>
+          <a href={PAGES.how[locale]}>
+            {locale === "zh" ? "机制与局限说明" : "How it works and its limits"}{" "}
+            →
+          </a>
+        </p>
       </Section>
 
       <Section title={d.benchmarks.limitationsTitle}>

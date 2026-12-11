@@ -27,8 +27,11 @@ export type Dict = {
     menu: string;
   };
   home: {
-    h1: string;
+    h1Accent: string;
+    h1Rest: string;
     lede: string;
+    stageCurrent: string;
+    stageHint: string;
     ctaPrimary: string;
     ctaSecondary: string;
     metricsTitle: string;
@@ -201,11 +204,14 @@ const zh: Dict = {
     menu: "打开菜单",
   },
   home: {
-    h1: "Cloudflare 过盾：把挑战变成可复放的凭证",
+    h1Accent: "Cloudflare 过盾",
+    h1Rest: "：把挑战变成可复放的凭证",
     lede: "一次求解，30 分钟内用同一对 cookie + UA 回放；缓存热路径 p99 2.93ms。纯协议 cfsolve 打头，pydoll / Camoufox / FlareSolverr 按序兜底。",
     ctaPrimary: "在本地跑起来",
     ctaSecondary: "查看 API 文档",
     metricsTitle: "三个能复核的数字",
+    stageCurrent: "当前节点：",
+    stageHint: "静态演示：文案与 /how-it-works 同源，不含实时数据。",
     metrics: [
       { benchmarkId: "solve.cfsolve.same-site", label: "同站 A/B 最快" },
       { benchmarkId: "replay.cached.p99", label: "缓存热路径 p99" },
@@ -289,6 +295,14 @@ const zh: Dict = {
       {
         q: "失败了怎么办？",
         a: "403 自愈会重解一次；仍失败则按回落链切换后端。每次尝试都写入 /health 的 attempts 轨迹。",
+      },
+      {
+        q: "cf_clearance 能复用多久？",
+        a: "默认 30 分钟窗口，且与 cookie + UA + 求解出口 IP 绑定；复用时不启动浏览器，缓存热路径 p99 2.93ms。过期后由 --prewarm 或下一次请求重新求解。",
+      },
+      {
+        q: "Turnstile token 和 cf_clearance 有什么区别？",
+        a: "Turnstile token 由目标站 sitekey 上下文签发、用于单次表单提交；cf_clearance 是站点级通行 cookie。求解路径按挑战类型选择，实测口径见 /benchmarks。",
       },
     ],
     codeTitle: "在本地跑起来",
@@ -544,11 +558,14 @@ const en: Dict = {
     menu: "Open menu",
   },
   home: {
-    h1: "Cloudflare Bypass: turn challenges into replayable clearance",
+    h1Accent: "Cloudflare bypass",
+    h1Rest: ": turn challenges into replayable clearance",
     lede: "Solve once, replay for 30 minutes with the same cookie + UA pair; p99 2.93ms on the cached hot path. Pure-protocol cfsolve first, then pydoll / Camoufox / FlareSolverr.",
     ctaPrimary: "Run it locally",
     ctaSecondary: "API docs",
     metricsTitle: "Three numbers you can check",
+    stageCurrent: "Current node: ",
+    stageHint: "Static demo: text matches /how-it-works; no live data.",
     metrics: [
       {
         benchmarkId: "solve.cfsolve.same-site",
@@ -644,6 +661,14 @@ const en: Dict = {
       {
         q: "What happens on failure?",
         a: "A 403 heals with one re-solve; if that still fails, the fallback chain switches backends. Every attempt is recorded in the /health attempts trace.",
+      },
+      {
+        q: "How long does cf_clearance last?",
+        a: "A 30-minute window by default, bound to the cookie + UA + the egress IP that solved it. Replay stays on the cache hot path (p99 2.93ms) without starting a browser; --prewarm or the next request re-solves after expiry.",
+      },
+      {
+        q: "How is a Turnstile token different from cf_clearance?",
+        a: "A Turnstile token is issued per sitekey context for a single form submission; cf_clearance is a site-wide clearance cookie. The solver path is chosen per challenge class; measurements are in /benchmarks.",
       },
     ],
     codeTitle: "Run it locally",
