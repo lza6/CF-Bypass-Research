@@ -4,6 +4,8 @@ import { gzipSync } from 'node:zlib';
 
 // Same method as plans/证据/ui-v1/bundle.json: walk out/_next/static, gzip -9,
 // the chunk whose source contains WebGLRenderer is the lazily-loaded 3D chunk.
+// "initial" here means all non-3D JS in the export (includes route chunks), not
+// only what a first visit downloads — the ledger has always used this shape.
 const BUDGETS = {
   initialJsGzipBytes: 256000,
   threeChunkGzipBytes: 266240,

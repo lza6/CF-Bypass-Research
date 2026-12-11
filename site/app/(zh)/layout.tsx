@@ -20,6 +20,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f4f7fb" },
   ],
   colorScheme: "dark light",
+  viewportFit: "cover",
 };
 
 export default function ZhLayout({ children }: { children: ReactNode }) {

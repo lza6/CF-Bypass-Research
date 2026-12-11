@@ -10,7 +10,7 @@
 | F-02 视口回归矩阵 `site/tests/e2e/viewport.spec.ts` | Done | 修复前 5 红 → 修复后 34/34 绿 |
 | F-03 触摸目标（nav 44px / 移动菜单 44px / 页脚 ≥32px） | Done | 新用例断言 |
 | F-04 themeColor 对齐 `--bg` | Done | 双 layout diff |
-| F-05 safe-area-inset（body padding-inline） | Done | 静态确认（真机未测） |
+| F-05 safe-area-inset（viewportFit cover + body padding-inline + skip-link max()） | Done | CDP insets 47px 仿真断言通过（真生效） |
 | F-06 TableWrap 可访问名称（role=region + aria-label） | Done | 4 调用点 |
 | F-07 hover 位移加 `@media (hover:hover)` | Done | diff |
 | F-08 bundle 预算 CI 门禁 `scripts/check-bundle.mjs` | Done | 首跑 235,546/256,000 B；site-ci.yml 挂载 |
@@ -21,9 +21,11 @@
 
 ## 验证日志（2026-12-11 实际执行）
 
-lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · content 12/12 ✓ · tokens ✓ · contrast ✓ · seo ✓ · bundle ✓ · verify:site（14 路由，axe 0）✓ · Playwright 34/34 ✓ · LHCI desktop 100×4、mobile 96–100 ✓。
+lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · content 12/12 ✓ · tokens ✓ · contrast ✓ · seo ✓ · bundle ✓ · verify:site（14 路由，axe 0）✓ · Playwright **35/35** ✓（22 既有 + 13 视口矩阵，含 CDP safe-area 刘海仿真）· LHCI desktop 100×4、mobile 91–99 ✓。
 
-证据文件：`evidence/site-frontend-2026-12-11.json`；站点验证产物：`plans/证据/ui-v1/site-verify.json`（2026-12-11 刷新）。
+独立审查（reviewer）：无阻塞项；3 Required（F-05 空操作 / clientWidth 口径 / site-verify 证据树不符）全部修复并复验；Suggestion（token 引用化、44px 断言、bundle 口径注释）一并处理。
+
+证据文件：`evidence/site-frontend-2026-12-11.json`。`plans/证据/ui-v1/site-verify.json` 保持父提交版本（生成于含用户 6.7.0 批次的工作树，不冒充本树证据），待 6.7.0 批次收口时一并刷新。
 
 ## 阻塞项
 

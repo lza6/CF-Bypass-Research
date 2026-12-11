@@ -1,46 +1,55 @@
-'use client';
+"use client";
 
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { DICT, NAV_KEYS, PAGES, SITE, type Locale } from '@/content/site';
-import ThemeToggle from '@/components/ThemeToggle';
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DICT, NAV_KEYS, PAGES, SITE, type Locale } from "@/content/site";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function languageTarget(locale: Locale, pathname: string): string {
-  if (locale === 'zh') {
-    if (pathname === '/' || pathname === '/styleguide/') return '/en/';
+  if (locale === "zh") {
+    if (pathname === "/" || pathname === "/styleguide/") return "/en/";
     return `/en${pathname}`;
   }
-  if (pathname === '/en/') return '/';
-  return pathname.replace(/^\/en/, '') || '/';
+  if (pathname === "/en/") return "/";
+  return pathname.replace(/^\/en/, "") || "/";
 }
 
 export default function SiteHeader({ locale }: { locale: Locale }) {
   const d = DICT[locale];
   const pathname = usePathname();
-  const other: Locale = locale === 'zh' ? 'en' : 'zh';
+  const other: Locale = locale === "zh" ? "en" : "zh";
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <header className={`site-header${scrolled ? ' site-header--scrolled' : ''}`}>
+    <header
+      className={`site-header${scrolled ? " site-header--scrolled" : ""}`}
+    >
       <div className="container site-header__inner">
-        <a className="brand" href={PAGES.home[locale]}>
+        <a className="brand" href={PAGES.home[locale]} aria-label={SITE.name}>
           <span className="brand__mark" aria-hidden="true" />
           <span className="brand__text">{SITE.name}</span>
         </a>
 
-        <nav className="site-nav" aria-label={locale === 'zh' ? '主导航' : 'Main navigation'}>
+        <nav
+          className="site-nav"
+          aria-label={locale === "zh" ? "主导航" : "Main navigation"}
+        >
           {NAV_KEYS.map((key) => {
             const path = PAGES[key][locale];
             const active = pathname === path;
             return (
-              <a key={key} href={path} aria-current={active ? 'page' : undefined}>
+              <a
+                key={key}
+                href={path}
+                aria-current={active ? "page" : undefined}
+              >
                 {d.nav[key]}
               </a>
             );
@@ -51,12 +60,12 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
           <a
             className="icon-button"
             href={languageTarget(locale, pathname)}
-            hrefLang={other === 'zh' ? 'zh-CN' : 'en'}
-            lang={other === 'zh' ? 'zh-CN' : 'en'}
+            hrefLang={other === "zh" ? "zh-CN" : "en"}
+            lang={other === "zh" ? "zh-CN" : "en"}
             aria-label={d.nav.language}
             title={d.nav.language}
           >
-            {other === 'zh' ? '中' : 'EN'}
+            {other === "zh" ? "中" : "EN"}
           </a>
           <ThemeToggle label={d.nav.theme} />
           <a
@@ -73,7 +82,9 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             <summary aria-label={d.nav.menu}>
               <span aria-hidden="true">☰</span>
             </summary>
-            <nav aria-label={locale === 'zh' ? '移动导航' : 'Mobile navigation'}>
+            <nav
+              aria-label={locale === "zh" ? "移动导航" : "Mobile navigation"}
+            >
               {NAV_KEYS.map((key) => (
                 <a key={key} href={PAGES[key][locale]}>
                   {d.nav[key]}

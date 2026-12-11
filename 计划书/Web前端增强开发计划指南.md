@@ -337,3 +337,5 @@ F-01 至 F-11 已实施并全链验证，F-12 按既定规则待时机。证据�
 
 **未执行项及原因**：生产部署（无 Cloudflare Pages 凭证/域名，D-1 待授权，本地已按 staging 标准全链通过）；tag/release（版本归用户进行中的 6.7.0 批次，CHANGELOG 未动以避免裹挟）；真机 iOS/Android 手测（无设备，safe-area 仅静态确认）。
 
+**独立审查轮（reviewer，有罪推定）与本轮修正**：首轮推送后独立审查判定无阻塞项、3 项 Required 全部成立并已修复——① F-05 原实现是空操作（`env()` 仅在 `viewport-fit=cover` 下非零），现补 `viewportFit:'cover'`（双 layout）+ `skip-link` 左侧 `max(8px, env())`，并以 CDP `Emulation.setSafeAreaInsetsOverride` 注入 47px 刘海做自动断言（body padding 47px、零溢出），适配从"声明"变为"可验证生效"；② 视口矩阵期望值改用 `documentElement.clientWidth` 口径并量 `.site-header`，同时修掉 ≤360px 经典滚动条下 320px 的 2px header 溢出（收窄 actions gap、隐藏品牌文字、brand 补 `aria-label`）；③ `site-verify.json` 恢复父版本（其内容生成于含用户 6.7.0 批次的工作树，与提交树不符，不冒充证据）。审查 Suggestion 一并处理：17 个新 token 全部投入实际引用（`--ease-out` 无引用已删、`--radius` 改为 `--radius-lg` 别名），nav 触摸断言提升到 44px，bundle 脚本注明口径。第二轮后 E2E **35/35**（含 safe-area 用例）、LHCI 双档、全部门禁再次全绿。
+
