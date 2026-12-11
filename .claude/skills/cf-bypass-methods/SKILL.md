@@ -143,7 +143,8 @@ python scripts/ab_test.py --sites "https://a/,https://b/,https://c/" --gap 5
 
 - `requirements.txt` 已声明 `camoufox[geoip]==0.5.8`（maxminddb 随 extra 安装）。
 - **首次启用 geoip 的机器会现场下载 ~116MB MMDB** 到 `user_cache_dir("camoufox")/geoip/mmdb/`（Windows 即 `%LOCALAPPDATA%/camoufox`），启动日志有提示；CI 已预取 + 缓存。
-- 如需关闭：代码回退 `geoip=False`（早期否决结论的完整背景在 `git show de81d8d:计划书/CF-Bypass-Research-项目总状态与待办清单.md` §4.2）；重开必须同时满足离线 MMDB 供给与同站双臂实测收益。
+- 如需关闭：设置 `CF_GEOIP=0`（v6.7 起单一开关 `engines.geoip_enabled()`，service 工厂与 bootstrap 引擎共用同一个默认值）；离线环境推荐这样避免首启 ~116MB 下载。启动日志只在真正启用时打印提示。
+- 早期否决结论的完整背景在 `git show de81d8d:计划书/CF-Bypass-Research-项目总状态与待办清单.md` §4.2；重开默认必须同时满足离线 MMDB 供给与同站双臂实测收益。
 
 ## 七、相关文档
 
