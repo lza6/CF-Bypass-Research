@@ -1641,3 +1641,99 @@ def test_solver_headed_starts_janitor_thread():
         assert not t.is_alive()
     finally:
         s.close()
+
+
+def test_janitor_loop_moves_family_windows_offscreen(monkeypatch):
+    """janitor 循环体：枚举可见窗口 → 命中本进程族 pid → SetWindowPos 移出屏外。
+
+    不依赖 Windows：ctypes 整体替换为假模块、线程捕获后手动执行一圈。
+    这段循环此前只有 Windows 桌面才能跑到，Linux CI 覆盖率因此掉在门禁线下。
+    """
+    s = service.Solver(browser_factory=factory_returning(FakeBrowser()), headless=False)
+    moved = []
+
+    class FakeDWORD:
+        def __init__(self, v=0):
+            self.value = v
+
+    class FakeRECT:
+        def __init__(self):
+            self.left = -9999
+            self.top = -9999
+
+    class FakeCBType:
+        def __init__(self, fn):
+            self.fn = fn
+
+        def __call__(self, *a):
+            return self.fn(*a)
+
+    class FakeUser32:
+        def EnumWindows(self, cb, _lparam):
+            cb(101, None)  # 可见且 pid 命中 → 收集
+            cb(102, None)  # 不可见 → 跳过
+
+        def IsWindowVisible(self, h):
+            return h == 101
+
+        def GetWindowThreadProcessId(self, h, ptr):
+            ptr._obj.value = 1234 if h == 101 else 4321
+
+        def GetWindowRect(self, h, ptr):
+            ptr._obj.left = 10
+            ptr._obj.top = 10
+
+        def SetWindowPos(self, h, after, x, y, cx, cy, flags):
+            moved.append((h, x, y))
+
+    fake_ctypes = types.ModuleType("ctypes")
+    fake_ctypes.c_bool = bool
+    fake_ctypes.c_void_p = object
+    fake_ctypes.byref = lambda obj: types.SimpleNamespace(_obj=obj)
+    fake_ctypes.windll = types.SimpleNamespace(user32=FakeUser32())
+
+    class _WINFUNCTYPE:
+        def __init__(self, *a, **k):
+            pass
+
+        def __call__(self, fn):
+            return FakeCBType(fn)
+
+    fake_ctypes.WINFUNCTYPE = _WINFUNCTYPE
+    wintypes = types.ModuleType("ctypes.wintypes")
+    wintypes.DWORD = FakeDWORD
+    wintypes.RECT = FakeRECT
+    fake_ctypes.wintypes = wintypes
+    monkeypatch.setitem(sys.modules, "ctypes", fake_ctypes)
+    monkeypatch.setitem(sys.modules, "ctypes.wintypes", wintypes)
+    monkeypatch.setattr(s, "_family_pids", lambda: {1234})
+
+    captured = {}
+
+    class FakeThread:
+        def __init__(self, target=None, daemon=None, name=None):
+            captured["target"] = target
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(service.threading, "Thread", FakeThread)
+
+    # 循环条件用 is_set()：第一次 False（进入）、第二次 False（if 不 break）、
+    # 第三次 True（while 退出）——恰好执行一圈主体。
+    state = {"n": 0}
+
+    def fake_is_set():
+        state["n"] += 1
+        return state["n"] > 2
+
+    monkeypatch.setattr(s._stopping, "is_set", fake_is_set)
+    monkeypatch.setattr(s._stopping, "wait", lambda timeout=None: False)
+
+    try:
+        s._start_window_janitor()
+        assert captured["target"] is not None, "janitor thread target not captured"
+        captured["target"]()
+        assert moved == [(101, -3200, -3200)]
+    finally:
+        s.close()

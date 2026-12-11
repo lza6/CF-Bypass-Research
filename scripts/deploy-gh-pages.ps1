@@ -1,6 +1,6 @@
 # 部署公开站（site/ 静态导出）到 GitHub Pages 项目页。
 # 前置：仓库已在 Pages 设置中指向 gh-pages 分支（首次需 gh api 创建）。
-# 回滚：对 gh-pages 分支 revert 上一次 deploy commit，或 checkout 旧提交强推前先询问。
+# 回滚：对 gh-pages 分支 revert 上一次 deploy commit。
 param(
   [string]$SiteUrl = 'https://lza6.github.io/CF-Bypass-Research',
   [string]$BasePath = '/CF-Bypass-Research',
@@ -40,7 +40,7 @@ $worktree = Join-Path $env:TEMP ('ghp-' + [guid]::NewGuid().ToString('N').Substr
 # 先在本地拿到最新 gh-pages（首次部署时远程分支不存在）。
 git -C $root fetch $Remote gh-pages 2>$null
 $remoteBranch = (git -C $root rev-parse --verify --quiet "$Remote/gh-pages")
-if ($LASTEXITCODE -eq 0 -and $remoteBranch) {
+if ($remoteBranch) {
   git -C $root worktree add -B gh-pages $worktree "$Remote/gh-pages"
 } else {
   git -C $root worktree add -b gh-pages $worktree
@@ -49,15 +49,23 @@ if ($LASTEXITCODE) { throw 'cannot create gh-pages worktree' }
 
 try {
   Get-ChildItem $worktree -Force | Where-Object { $_.Name -ne '.git' } | Remove-Item -Recurse -Force
-  Copy-Item (Join-Path $root 'site/out/*') $worktree -Recurse -Force
+  # 通配符 Copy-Item 会跳过点文件（.nojekyll / _headers），必须用 -Force 逐项枚举。
+  Get-ChildItem -Path (Join-Path $root 'site/out') -Force | Copy-Item -Destination $worktree -Recurse -Force
+  if (-not (Test-Path (Join-Path $worktree '.nojekyll'))) {
+    throw '.nojekyll missing in worktree — GitHub Pages would run Jekyll and strip _next/'
+  }
   git -C $worktree add -A
   if ($LASTEXITCODE) { throw 'git add failed' }
-  git -C $worktree commit -m "deploy: static export $sha"
-  if ($LASTEXITCODE) { throw 'git commit failed' }
-  git -C $worktree push $Remote gh-pages
-  if ($LASTEXITCODE) { throw 'git push failed' }
+  git -C $worktree diff --cached --quiet
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host 'nothing to deploy (export identical to previous deploy)'
+  } else {
+    git -C $worktree commit -m "deploy: static export $sha"
+    if ($LASTEXITCODE) { throw 'git commit failed' }
+    git -C $worktree push $Remote gh-pages
+    if ($LASTEXITCODE) { throw 'git push failed' }
+    Write-Host "deployed $sha -> gh-pages (Pages URL: $SiteUrl/)"
+  }
 } finally {
   git -C $root worktree remove $worktree --force
 }
-
-Write-Host "deployed $sha -> gh-pages (Pages URL: $SiteUrl/)"

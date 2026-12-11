@@ -81,8 +81,14 @@ def build_diff(paths: list[str] | None = None, args_max=None,
     included: list[str] = []
     if base:
         # Committed review (base..HEAD): the working tree is expected to be clean
-        # for these paths, so untracked collection would only add noise.
+        # for these paths, so untracked collection would only add noise. Make any
+        # omission visible — a release review must not silently ignore local edits.
         body = "\n".join(p for p in parts if p)
+        dirty = _git("status", "--porcelain", "--", *git_paths).decode("utf-8", "replace").strip()
+        if dirty:
+            count = len(dirty.splitlines())
+            body = (f"[NOTE: {count} uncommitted path(s) under {git_paths} are NOT part of "
+                    f"this committed-diff review ({base}..HEAD)]\n\n" + body)
         max_bytes = args_max if args_max else MAX_DIFF_BYTES
         return _truncate_bytes(body, max_bytes), included
     for raw in _git("ls-files", "--others", "--exclude-standard", "-z").decode(
