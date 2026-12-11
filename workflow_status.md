@@ -52,6 +52,15 @@ lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · con
 - 人眼逐图审记录与 known issues（「读 API」文案待拍板；SwiftShader 下 3D 无质感属环境）：`evidence/site-ui-acceptance.json`。
 - 交互断言补金（e2e 25 用例，新增 3）：复制按钮真实写剪贴板、FAQ 展开收起、header 滚动态；全量 38/38。
 
+## 部署记录
+
+- 2026-12-11 GitHub Pages 占位部署：gh-pages 分支（构建自 8700ed7，SITE_BASE_PATH=/CF-Bypass-Research）→ https://lza6.github.io/CF-Bypass-Research/ 。
+  - 冒烟（线上实测）：首页 200（title/h1 正确、_next JS 资源 200、CSS 引用）、/en/、/benchmarks/、/how-it-works/、/security/、/sitemap.xml、/robots.txt 全 200。
+  - UI 截图验收：live-1024-dark-home.jpg / live-320-light-en.jpg（HTTP 200、主题应用、零横向溢出、新 CTA「查看 API 文档」上线可见）。
+  - `.nojekyll` 已随产物部署（资源 200 证明 _next 未被 Jekyll 剥离），404.html 自动识别（custom_404=true）。
+  - 回滚：`git -C <gh-pages worktree> revert <deploy sha>` 推送后 Pages 自动重建；或对旧 SHA 重跑 scripts/deploy-gh-pages.ps1。
+  - 后续：CF Pages 正式域待 D-1 凭证；线上逐路由深度 E2E 以本地 site-ci 为口径（子路径 baseURL 与现有 spec 的 goto 假设不兼容，未在线上重复跑全量）。
+
 ## 下一步
 
 - 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。
