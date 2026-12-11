@@ -1,13 +1,5 @@
 ## [Unreleased]
 
-### 万盾嫁接层补齐上游契约
-
-- `turnstile_x` 接线 `real_page`（`pre_actions`/`post_fetch` 随之生效）与 `verify_url`+`verify_payload`（同会话解+验，优先于 real_page/stub）；此前三参数被静默丢弃，调用方按文档传 `real_page:true` 会拿到 stub 上下文 token 而被站点拒收。
-- `hcaptcha` 接线 `real_page`（stub/invisible 路径不变）。
-- `post_fetch[].url` / `verify_url` / `page_url` 补逐条 SSRF 守卫（`solver/multicaptcha._assert_sub_url`），与顶层 `url` 同一道 `check_target`；此前只有顶层 url 被校验。
-
-## [6.7.1] - 2026-12-12
-
 ### 公开站视觉与 SEO 升级（vibe-coding 批次）
 
 - 色板：26 个颜色 token（双主题）迁移 `oklch()`，往返误差 0；新增 `--glow-primary`/`--glow-secondary` 派生光层；hero 极光光晕、scene 双层背光、卡片 hover 描边光；`check-contrast.mjs` 扩展 oklch 解析（解析失败硬失败）。
@@ -16,6 +8,12 @@
 - SEO：`seo/keywords.json` 12→18 行（scraping api alternative / bot management / puppeteer 403 / curl_cffi ja3 / nodriver / cf_clearance 复用），`lastReviewed` 刷新；FAQ 每语言 5→7 条（FAQPage JSON-LD 自动跟随，答案与 docs 事实同源）；benchmarks→how、docs→benchmarks、security→docs 三处上下文内链。
 - 工程：自托管 latin 子集 webfont（Bricolage Grotesque display + IBM Plex Mono，CJK 保持系统栈）；body 噪点纹理 + 48px 网格背景；logo SVG 化；`PipelineStepper` 交互组件；`MetricCountUp` 替代静态数字。
 - 验证：lint/typecheck/build/CSP 17 文件 18 hash/content 12-12/tokens/contrast/seo 新鲜度/bundle initial 239,079·three 243,420·css 7,597 B/verify:site 14 路由 axe 0/Playwright 41/41/LHCI 桌面 100×4·移动 100×4/ui-shots 28 张 failures=0。
+
+### 万盾嫁接层补齐上游契约
+
+- `turnstile_x` 接线 `real_page`（`pre_actions`/`post_fetch` 随之生效）与 `verify_url`+`verify_payload`（同会话解+验，优先于 real_page/stub）；此前三参数被静默丢弃，调用方按文档传 `real_page:true` 会拿到 stub 上下文 token 而被站点拒收。
+- `hcaptcha` 接线 `real_page`（stub/invisible 路径不变）。
+- `post_fetch[].url` / `verify_url` / `page_url` 补逐条 SSRF 守卫（`solver/multicaptcha._assert_sub_url`），与顶层 `url` 同一道 `check_target`；此前只有顶层 url 被校验。
 
 ## [6.7.0] - 2026-11-30
 
