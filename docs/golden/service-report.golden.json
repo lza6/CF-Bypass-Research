@@ -52,6 +52,7 @@
           "hint": "string",
           "ok": "bool",
           "request_id": "<volatile>",
+          "retryable": "bool",
           "solved": "bool",
           "stage": "string"
         },
@@ -181,6 +182,7 @@
           "hint": "string",
           "ok": "bool",
           "request_id": "<volatile>",
+          "retryable": "bool",
           "solved": "bool",
           "stage": "string"
         },
@@ -199,6 +201,7 @@
           "hint": "string",
           "ok": "bool",
           "request_id": "<volatile>",
+          "retryable": "bool",
           "solved": "bool",
           "stage": "string"
         },
