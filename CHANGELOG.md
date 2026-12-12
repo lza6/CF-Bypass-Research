@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [6.7.1] - 2026-12-12
+
 ### 公开站视觉与 SEO 升级（vibe-coding 批次）
 
 - 色板：26 个颜色 token（双主题）迁移 `oklch()`，往返误差 0；新增 `--glow-primary`/`--glow-secondary` 派生光层；hero 极光光晕、scene 双层背光、卡片 hover 描边光；`check-contrast.mjs` 扩展 oklch 解析（解析失败硬失败）。
