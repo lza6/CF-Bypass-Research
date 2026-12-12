@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.7.1",
+      title: "版本记录 — CF Solver｜6.7.2",
       description:
-        "6.7.1：公开站视觉与 SEO 升级（oklch 色板、分层入场与滚动视差、3D 灯光重配）、万盾嫁接层补齐 real_page/verify_url 与子 URL SSRF 守卫、/solve 错误契约新增 retryable、cfsolve 错误映射补齐 7 类。",
+        "6.7.2：verify 拒收时 solved:false、cfsolve 错误判据按真实 stderr 修正、retryable 语义钉死；站点组件修 rAF/焦点/映射，FAQ 截图证据修正。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.7.2",
+        date: "2026-12-12",
+        body: "复审闭环：verify 拒收时 solved:false（token 仍返回）；cfsolve 错误只看最后一条行首 Error:，panic 不再误判 Blocked、TLS unsupported 归 transport；retryable 语义钉死并去重；迁移层补 SSRF/畸形输入与签名绑定用例；站点修 count-up rAF/数字抖动、复制降级归还焦点、场景映射单一来源、空 stages 崩溃。测试 1350 项，E2E 40/40（真浏览器）、UI 70/70、realcalls 46/46。",
+      },
+      {
         version: "6.7.1",
         date: "2026-12-12",
         body: "公开站视觉与 SEO 升级：oklch 双主题色板、hero 分层入场与滚动视差、FAQ 高度过渡、metrics 滚动计数、3D 场景灯光重配；万盾嫁接层补齐 turnstile_x 的 real_page/verify_url 与 hcaptcha real_page，post_fetch/verify_url 逐条过 SSRF 守卫；/solve 错误契约新增 retryable（永久失败显式 false）；cfsolve 错误映射补齐 Challenged/Config/Unsupported 等 7 类；测试 1331 项。",
@@ -553,9 +558,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.7.1",
+      title: "Changelog — CF Solver | 6.7.2",
       description:
-        "6.7.1: site visual and SEO upgrade, gateway real_page/verify_url wiring with per-URL SSRF guard, retryable in /solve errors, seven-class cfsolve error mapping.",
+        "6.7.2: verify rejection now solved:false, cfsolve error matching fixed to real stderr, retryable semantics pinned; site count-up, focus and mapping fixes.",
     },
   },
   nav: {
@@ -822,6 +827,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.7.2",
+        date: "2026-12-12",
+        body: "Review closeout: verify rejection now reports solved:false (token still returned); cfsolve errors match only the last Error: line, so panics are not misread as Blocked and TLS 'unsupported protocol' maps to transport; retryable semantics pinned and deduplicated; gateway SSRF/malformed-input and signature-binding tests added; site fixes for count-up rAF and value jitter, copy-fallback focus restore, single-source scene mapping, empty stages. 1350 tests, E2E 40/40 with a real browser, UI 70/70, realcalls 46/46.",
+      },
       {
         version: "6.7.1",
         date: "2026-12-12",

@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [6.7.2] - 2026-12-12
+
+### 复审闭环与迁移层语义修正
+
+- `/solve` 迁移层：`verify_success:false` 时 `solved:false`（token 仍返回便于排障），读 `solved` 的自动化不再提交被站点拒收的 token；verify 分支与另两条路径共用 `timeout_s` 预算（卡住的验证 POST 按调用方 deadline 终止）。
+- `cfsolve_backend.classify()`：只看最后一条行首 `Error:`；无结构化错误的多行输出（panic/被杀）不再把进度行误判成 Blocked/Challenged；`tls error: unsupported protocol` 归 transport 而非"升级 cfsolve"；Config/Rejected 用 vendor 源码真实 Display 文案。
+- `retryable`：定义钉死为"原样再发是否可能成功"；Challenged/Blocked/413 与后端契约违规为 false；`RETRYABLE_BY_CODE` 去重并加穷尽性用例。
+- 迁移层补齐 `verify_url/page_url` SSRF 与畸形 `post_fetch` 用例；分发参数用 `inspect.signature.bind` 对真实签名做契约测试（防 kwarg 漂移线上 500）。
+- 公开站组件修复（独立复审 P2）：`MetricCountUp` 取消残留 rAF、按原串拼接数字（消除 "18.43 s" 抖动）、不在挂载时预写 0；`CodeBlock` 降级复制后归还焦点；`SceneLink` 的 benchmark→场景映射从 `WALL_NODES` 派生；`PipelineStepper` 空 stages 不再崩页。
+- 截图证据：`ui-shots.mjs` 拍 FAQ 前关闭菜单并滚动到 FAQ（此前截图拍到的是菜单态）；复跑 28 张 failures=0。
+- 验证：pytest 1339→**1350 收集**；Go 59；`run.py verify` 15 步；E2E 40/40（camoufox 二进制已 fetch，B06/B07 走真浏览器）；UI 70/70；realcalls 46/46；站点 Playwright 46/46、content 12/12；压测 4,827 QPS / p99 14.46ms。独立复审两域（service/site）修复后通过。
+
+
 ## [6.7.1] - 2026-12-12
 
 ### 公开站视觉与 SEO 升级（vibe-coding 批次）
