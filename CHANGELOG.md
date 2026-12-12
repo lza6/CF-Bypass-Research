@@ -4,6 +4,7 @@
 
 - 429/503 按错误码返回 `Retry-After` 秒数（rate-limited 30 / busy 2 / browser-unavailable·not-configured 30），与 `retryable` 契约配套；`docs/API.md` 同步。
 - 监听 backlog 从 socketserver 默认 5 提到 128，突发时不再在内核 accept 前丢 SYN；应用层有界队列与 429 不变。
+- `run.bat` 改为 ASCII 注释 + CRLF：此前 LF+UTF-8 在 cmd 旧代码页下被拆行，`run.bat doctor` 直接报“不是内部或外部命令”。
 - `Solver.close()` 现在会关闭缓存连接，`SqliteStore.close()` 退出前 `PRAGMA wal_checkpoint(TRUNCATE)`，反复重启不再残留 `-wal`/`-shm`。
 
 ## [6.7.2] - 2026-12-12
