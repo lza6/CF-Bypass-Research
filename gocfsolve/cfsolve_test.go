@@ -93,6 +93,27 @@ func TestMissingTokenSurfacesAPIError(t *testing.T) {
 	}
 }
 
+func TestAPIErrorCarriesRetryable(t *testing.T) {
+	var calls int32
+	srv := fakeSolver(t, &calls, func() map[string]any {
+		return map[string]any{
+			"ok": false, "solved": false, "error_code": "unsolved",
+			"error": "x", "stage": "wait", "retryable": true,
+		}
+	}, http.StatusOK)
+	defer srv.Close()
+
+	cli := New(srv.URL, WithToken("test-token"))
+	_, err := cli.Get(context.Background(), "https://www.example.com/")
+	var apiErr *APIError
+	if !asAPIError(err, &apiErr) {
+		t.Fatalf("应返回 *APIError，实际 %T: %v", err, err)
+	}
+	if !apiErr.Retryable {
+		t.Fatalf("retryable 应被解析为 true: %+v", apiErr)
+	}
+}
+
 func TestUnsolvedIsHTTP200WithErrorCode(t *testing.T) {
 	var calls int32
 	srv := fakeSolver(t, &calls, func() map[string]any {

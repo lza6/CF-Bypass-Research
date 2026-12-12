@@ -159,8 +159,14 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 - `real_page` / `pre_actions` / `post_fetch` 对支持它们的类型（turnstile_x/recaptcha_x/
   hcaptcha/cloudflare_x/awswaf_x/akamai）可用，语义与主链路一致。
 - `turnstile_x` 另支持 `verify_url` + `verify_payload`：同一浏览器会话内解完立即 POST 验证，
-  响应多 `verify_status` / `verify_body` / `verify_error_codes`；给了 `verify_url` 时优先于
-  `real_page` 与 stub 路径。
+  响应多 `verify_status` / `verify_success` / `verify_body` / `verify_error_codes`；给了
+  `verify_url` 时优先于 `real_page` 与 stub 路径。**`verify_success:false` + `solved:true` 表示
+  "token 拿到了但站点拒收"**，此时 `error` 会写明 verify 状态与站点错误码——只看 `solved`
+  的调用方会把这种情况当成功。
+- **路径优先级**（与上游 server.py 一致，别猜）：`turnstile_x` 是 verify → real_page → stub；
+  `hcaptcha` 是 `action=invisible` → real_page → stub。`pre_actions` / `post_fetch` 只在
+  `real_page` 路径生效：走 verify 或 invisible 时传了也会被忽略。
+- `post_fetch` 每项必须是含 `url` 的对象，缺失或非对象一律 400（不会拖到执行期报 500）。
 - `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 走同一道 SSRF 守卫：
   非 http(s) 或解析到私网/回环/链路本地地址一律 400。
 

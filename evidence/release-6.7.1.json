@@ -1,0 +1,136 @@
+{
+  "task_id": "release-6.7.1",
+  "status": "complete",
+  "timestamp": "2026-12-12T16:05:54+0800",
+  "version": "6.7.1",
+  "commit": "31edfe3",
+  "commands_executed": [
+    {
+      "cmd": "python -m pytest tests/ -q",
+      "exit_code": 0,
+      "result": "1322 passed, 9 skipped (146.75s)"
+    },
+    {
+      "cmd": "cd gocfsolve && go test -count=1 -race ./...",
+      "exit_code": 0,
+      "result": "ok 10.6s, 58 tests"
+    },
+    {
+      "cmd": "python run.py verify --skip-smoke --skip-browser --skip-research-doctor",
+      "exit_code": 0,
+      "result": "15 steps 全部通过"
+    },
+    {
+      "cmd": "python run.py e2e",
+      "exit_code": 0,
+      "result": "40/40 (30.0s)"
+    },
+    {
+      "cmd": "python run.py ui (CHROME_PATH=system chrome)",
+      "exit_code": 0,
+      "result": "70/70"
+    },
+    {
+      "cmd": "python scripts/loadtest.py --mode hot --workers 32 --duration 15",
+      "exit_code": 0,
+      "result": "72445 req / 0 err / 4827 QPS / p99 14.46ms / PASS"
+    },
+    {
+      "cmd": "node scripts/gates.selftest.mjs",
+      "exit_code": 0,
+      "result": "26/26"
+    },
+    {
+      "cmd": "node scripts/validate-docs.mjs",
+      "exit_code": 0,
+      "result": "13 处一致, version 6.7.1"
+    },
+    {
+      "cmd": "node scripts/validate-openapi.mjs",
+      "exit_code": 0,
+      "result": "14 操作一致"
+    },
+    {
+      "cmd": "node scripts/validate-findings.mjs",
+      "exit_code": 0,
+      "result": "54 条有据"
+    },
+    {
+      "cmd": "node scripts/validate-doc-commands.mjs",
+      "exit_code": 0,
+      "result": "20 份文档/20 子命令"
+    },
+    {
+      "cmd": "python scripts/check_repo_hygiene.py",
+      "exit_code": 0,
+      "result": "612 跟踪文件无运行产物"
+    },
+    {
+      "cmd": "python -m ruff check solver scripts tests --select E,F",
+      "exit_code": 0,
+      "result": "All checks passed"
+    },
+    {
+      "cmd": "cd site && NEXT_PUBLIC_SITE_URL=... npm run build",
+      "exit_code": 0,
+      "result": "static export, check-out OK 12 indexable/2 noindex"
+    },
+    {
+      "cmd": "npm run verify:csp",
+      "exit_code": 0,
+      "result": "17 html / 18 hashes"
+    },
+    {
+      "cmd": "npm run test:content",
+      "exit_code": 0,
+      "result": "12/12"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "result": "46 passed (54.2s)"
+    },
+    {
+      "cmd": "gh run list",
+      "exit_code": 0,
+      "result": "ci success + site-ci success on 31edfe3"
+    }
+  ],
+  "files_changed": [
+    "solver/errors.py",
+    "solver/cfsolve_backend.py",
+    "solver/service.py",
+    "solver/pydoll_backend.py",
+    "gocfsolve/cfsolve.go",
+    "tests/test_cfsolve_errors.py",
+    "docs/API.md",
+    "docs/openapi.json",
+    "docs/项目规格.md",
+    "docs/录制-profile-操作手册.md",
+    "docs/运维-压测与自检.md",
+    "CHANGELOG.md",
+    "docs/facts.json",
+    "Dockerfile",
+    "docker-compose.yml",
+    "site/content/site.ts",
+    "计划书/*.md",
+    "参考的结果计划指南.md"
+  ],
+  "coverage_summary": {
+    "solver_percent": 91,
+    "gate": ">=80",
+    "source": "verify 第 1 步覆盖率门禁通过"
+  },
+  "browser_validation": {
+    "ui": "70/70 real Chrome",
+    "site_playwright": "46/46",
+    "live_pages": "7 routes HTTP 200"
+  },
+  "limitations": [
+    "WP-02 detect 三条服务端信号未实施：缺 Shape/Akamai 真实样本，未做实验即不写代码",
+    "WP-03 pydoll screenX/Y A/B 未执行：pydoll 公开 API 无 addScriptToEvaluateOnNewDocument，补丁无注入点；需 fork 或换后端才可做",
+    "独立复审通道 claude -p 两次超时（30min/15min），改用独立 reviewer 子代理；结论见 evidence/code-review-6.7.1-service.md（若生成）",
+    "生产部署仅 GitHub Pages 静态站；服务端生产部署需凭证（D-1/B-5），未执行",
+    "真机求解预算未消耗（0 次）"
+  ]
+}

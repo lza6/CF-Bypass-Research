@@ -123,6 +123,7 @@ async def solve_and_verify(sitekey: str, verify_url: str,
 
                 return {"token": token, "expires_in": 300,
                         "verify_status": result["status"],
+                        "verify_success": result["status"] == 200 and not codes,
                         "verify_body": result["body"],
                         "verify_error_codes": codes,
                         "method": "route",

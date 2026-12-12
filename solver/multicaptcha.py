@@ -119,6 +119,13 @@ def _normalize(type_: str, result: dict, elapsed: float) -> dict:
     # setdefault 对"键存在但值为 None"无效，所以显式判空。
     if solved:
         out.setdefault("error", None)
+        # token 拿到但站点在 verify 步骤拒收：solved 仍为 true（产物确实拿到了），
+        # 但必须给出可行动的原因，否则只看 solved 的调用方会当成成功。
+        if result.get("verify_success") is False and not out.get("error"):
+            out["error"] = (
+                "target site rejected the token on verify "
+                f"(status={result.get('verify_status')}, codes={result.get('verify_error_codes')})"
+            )
     elif not out.get("error"):
         out["error"] = "no product harvested"
     return out
@@ -448,8 +455,10 @@ def handle_compat_bypass(
     for field in ("verify_url", "page_url"):
         _assert_sub_url(mc_body.get(field), field, check_target)
     for pf in (mc_body.get("post_fetch") or []):
-        _assert_sub_url(pf.get("url") if isinstance(pf, dict) else None,
-                        "post_fetch.url", check_target)
+        if not isinstance(pf, dict) or not pf.get("url"):
+            raise SolveError(ErrorCode.INVALID_REQUEST,
+                             "post_fetch 每一项必须是含 url 的对象", stage="validate")
+        _assert_sub_url(pf["url"], "post_fetch.url", check_target)
 
     # 出口粘性：cookie 类产物（DataDome/PerimeterX/Akamai/CF）**绑出口 IP**，
     # 同一个域必须用同一个出口采集与回放。主链路由代理池保证这一点；

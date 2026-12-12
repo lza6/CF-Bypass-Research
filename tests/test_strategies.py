@@ -164,7 +164,7 @@ def test_backend_nonzero_exit_raises_classified(tmp_path, monkeypatch):
     binp = tmp_path / "challenge"
     binp.write_text("x", encoding="utf-8")
     b = cfb.CfsolveBackend(str(binp), str(_profile(tmp_path)))
-    _patch_run(monkeypatch, stderr="Rejected", code=3)
+    _patch_run(monkeypatch, stderr="Error: POST returned HTTP 403 Forbidden; response saved", code=3)
     with pytest.raises(SolveError) as ei:
         b.solve("https://example.com/", 30)
     assert ei.value.code is ErrorCode.UNSOLVED

@@ -102,6 +102,16 @@ def test_normalize_single_success_predicate(raw, solved):
     assert out["elapsed"] == 1.234
 
 
+def test_normalize_flags_verify_rejection_even_with_token():
+    """token 拿到但站点 verify 拒收：solved 仍为 true，但 error 必须写明原因。"""
+    out = mc._normalize("turnstile_x", {
+        "token": "T", "verify_success": False,
+        "verify_status": 403, "verify_error_codes": ["invalid-input-response"],
+    }, 1.0)
+    assert out["solved"] is True
+    assert "rejected" in (out.get("error") or "")
+
+
 def test_normalize_keeps_type_and_error():
     out = mc._normalize("datadome", {"error": "blocked"}, 0.5)
     assert out["type"] == "datadome" and out["error"] == "blocked"
@@ -541,6 +551,29 @@ def test_http_solve_post_fetch_private_host_blocked(live_service):
     finally:
         s._allow_private_hosts = True
     assert status == 400
+
+
+def test_http_solve_verify_url_and_page_url_private_host_blocked(live_service):
+    """SSRF：verify_url / page_url 与顶层 url 走同一道守卫。"""
+    base, _ = live_service
+    s = svc.Handler.solver
+    s._allow_private_hosts = False
+    try:
+        for field in ("verify_url", "page_url"):
+            status, body = _post(base, {"url": "https://example.com/", "want": "turnstile_x",
+                                        "sitekey": "sk", field: "http://169.254.169.254/latest/"})
+            assert status == 400, f"{field} 未拦截: {body}"
+    finally:
+        s._allow_private_hosts = True
+
+
+def test_http_solve_post_fetch_malformed_is_400(live_service):
+    """post_fetch 元素非对象或缺 url：应在参数校验期 400，而不是执行期 500。"""
+    base, _ = live_service
+    for bad in ("not-a-dict", {"no_url": True}):
+        status, body = _post(base, {"url": "https://example.com/", "want": "hcaptcha",
+                                    "sitekey": "sk", "post_fetch": [bad]})
+        assert status == 400, f"malformed post_fetch 未拦截: {bad} -> {body}"
 
 
 def test_http_solve_main_want_unaffected(live_service):

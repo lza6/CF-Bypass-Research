@@ -210,42 +210,48 @@ class CfsolveBackend:
 
 
 def classify(text: str, code: int) -> SolveError:
-    """把 cfsolve 的错误映射到我们的错误码（对应它 README 的错误表）。
+    """把 cfsolve 的错误映射到我们的错误码。
 
-    输入是 CLI stderr。库把 `src/error.rs` 的 Display 文案交给 anyhow 打印
-    （实测：`evidence/R-3-20261111.json` 的 `Error: page has no .cf-turnstile container`），
-    同名变体也可能以 Debug 形态出现（`Blocked { status: 403 }`）——两类都认。
+    输入是 CLI stderr。判据全部取自 `vendor/cfsolve/src` 里各变体**可达的 Display 文案**
+    （CLI 返回 anyhow::Result，Rust 打印 `Error: {Display}` + cause 链）与证据里的真实
+    stderr（`evidence/R-3-20261111.json`：`page has no .cf-turnstile container`）。
+    变体名（`Rejected { .. }`）不会出现在输出里，不作为判据。
     文本启发式分不清的情形回退 `unsolved` 且不承诺可重试。
     """
     low = (text or "").lower()
 
-    if "not challenged" in low or "notchallenged" in low or "without a challenge page" in low:
+    if "without a challenge page" in low:
         return SolveError(ErrorCode.UNSOLVED, "该页没有 Cloudflare 挑战（NotChallenged）", stage="wait",
                           hint="确认目标确实有盾；纯协议后端只在有挑战时才有意义",
                           retryable=False)
-    if "challenge page" in low and ("clear it" in low or "with a challenge page" in low):
+    if "with a challenge page" in low and "clear it" in low:
         # 必须先于 Blocked：这段文案同时含 "answered http"
         return SolveError(ErrorCode.UNSOLVED, "目标返回的是挑战页而不是 widget（Challenged）", stage="wait",
                           hint="先清挑战：换后端或等待后用 want=clearance 重解；重试同一 widget 请求没有意义",
                           retryable=True)
-    if ("invalid profile" in low or "renders no widget" in low
-            or "no numeric `hardwareconcurrency`" in low):
+    if ("reading fingerprint" in low or "reading stored answers" in low
+            or "no numeric `hardwareconcurrency`" in low or "renders no widget" in low):
         return SolveError(ErrorCode.NOT_CONFIGURED, "cfsolve profile 或参数无效（Config）", stage="admit",
                           hint="重录 profile（capture-proxy）或检查 --cfsolve-profile / --sitekey 参数",
                           retryable=False)
-    if "page has no" in low or "no embedded program" in low or "unsupported" in low:
+    if ("page has no" in low or "no embedded program" in low
+            or "unsupported" in low or "no .cf-turnstile container" in low):
         return SolveError(ErrorCode.UNSOLVED, "cfsolve 不支持这个页面或新版挑战（Unsupported）", stage="wait",
                           hint="升级 cfsolve 或换浏览器后端；同一 profile 重试不会变",
                           retryable=False)
-    if "blocked" in low or "answered http" in low:
+    if "answered http" in low or "blocked" in low:
         return SolveError(ErrorCode.UNSOLVED, "站点直接返回错误页（Blocked），不是挑战", stage="wait",
                           hint="这是 IP/账号级封禁，换出口比换方案有效",
                           retryable=False)
-    if "rejected" in low or "refused the answers" in low:
+    if ("response saved" in low or "without the page" in low
+            or "challenge did not complete" in low):
+        # Rejected 的 Display 就是这几句（session/channel.rs、challenge_page.rs、widget.rs）；
+        # README 规定可重试（换 profile 再解）
         return SolveError(ErrorCode.UNSOLVED, "Cloudflare 拒收这次解答（Rejected）", stage="wait",
                           hint="profile 可能过期：用 capture-proxy 重新录一份",
                           retryable=True)
-    if "network" in low or "connect" in low:
+    if ("timed out" in low or "dns" in low or "tls" in low or "connection" in low
+            or "network" in low or "unexpected eof" in low or "reset by peer" in low):
         return SolveError(ErrorCode.TRANSPORT, f"网络错误：{text[-200:]}", stage="navigate",
                           retryable=True)
     return SolveError(ErrorCode.UNSOLVED, f"cfsolve 失败（exit={code}）：{text[-200:]}", stage="wait",

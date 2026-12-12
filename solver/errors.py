@@ -70,14 +70,15 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
 #: `unsolved` 默认 True——多数是瞬态（超时、挑战升级、出口抖动）；明确的永久失败
 #: （不支持的厂商、sitekey 不匹配、无 widget）在各自 raise 点显式置 False。
 RETRYABLE_BY_CODE: dict[ErrorCode, bool] = {
-    ErrorCode.PAYLOAD_TOO_LARGE: True,   # 减小 body 后可重试
+    ErrorCode.PAYLOAD_TOO_LARGE: True,   # 缩小/拆分请求体后可重试（原样重发仍 413）
     ErrorCode.RATE_LIMITED: True,        # 等令牌桶恢复
     ErrorCode.BUSY: True,                # 准入满，稍后重试
     ErrorCode.BROWSER_UNAVAILABLE: True,  # 浏览器可能被拉起/重启
     ErrorCode.TIMEOUT: True,
     ErrorCode.TRANSPORT: True,           # DNS/连接/TLS 抖动
     ErrorCode.UNSOLVED: True,
-    ErrorCode.INVALID_REQUEST: False,
+    ErrorCode.INVALID_REQUEST: False,    # 参数错：需改正后重新发起，不是"重试"
+    ErrorCode.UNAUTHORIZED: False,
     ErrorCode.UNAUTHORIZED: False,
     ErrorCode.NOT_FOUND: False,
     ErrorCode.METHOD_NOT_ALLOWED: False,
