@@ -16,6 +16,12 @@
   · **headless 模式下 UA 会带 `HeadlessChrome`**（实测本机 Chrome 156 就是这样），
     这本身就是强检测信号 → 生产上应尽量 `headless=False`（服务器上配 xvfb）。
   · 只能拿 cookie 类产物（cf_clearance / aws-waf-token）；一次性 token 需要额外的 JS 取值逻辑，暂不支持。
+  · **CDP 点击的 screen 坐标**：Chromium 的 `Input.dispatchMouseEvent` 会让页面看到的
+    `screenX/screenY` 等于 `clientX/clientY`（chromium 40280325），Turnstile 会检查这个差值。
+    `expect_cloudflare_turnstile()` 正是走这条点击路径，因此 pydoll 在 managed 站上的失败
+    未必是"选择器没找到"。该结论来自参考实现（`D:\参考项目\...\Mr-Groundhog__cf_shield`
+    的 `turnstile_patch/script.js`，其作者实测后给 MouseEvent/PointerEvent 的 screen 坐标
+    加了偏移），本仓库尚未复现；补丁形态需另做同站双臂 A/B 才能采纳。
 """
 
 from __future__ import annotations
