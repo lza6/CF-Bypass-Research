@@ -242,14 +242,32 @@ async def _dispatch(module, type_, body, url, sitekey, proxy, deadline) -> dict:
     action = body.get("action")
 
     if type_ == "turnstile_x":
-        from captchas.turnstile.solve import solve_turnstile
-        r = await solve_turnstile(sitekey, url, action, body.get("cdata"), proxy=proxy)
+        from captchas.turnstile.solve import (
+            solve_and_verify, solve_turnstile, solve_turnstile_realpage)
+        # 三选一，与上游 server.py 同序：verify → real_page → stub。
+        # 只给 verify_url 不给 payload 也走 verify（solver 内部按空 dict 处理），
+        # 免得调用方少一个字段就静默退回 stub 拿一个被站点拒收的 token。
+        if body.get("verify_url"):
+            r = await solve_and_verify(
+                sitekey, body["verify_url"], body.get("verify_payload") or {},
+                action, body.get("cdata"), body.get("page_url"), proxy=proxy)
+        elif real_page:
+            r = await solve_turnstile_realpage(
+                url, sitekey, timeout_s=deadline, pre_actions=pre, post_fetch=post,
+                proxy=proxy)
+        else:
+            r = await solve_turnstile(sitekey, url, action, body.get("cdata"), proxy=proxy)
         return _normalize(type_, r, time.monotonic() - _t0_of(body))
 
     if type_ == "hcaptcha":
-        from captchas.hcaptcha.solve import solve_hcaptcha, solve_hcaptcha_invisible
+        from captchas.hcaptcha.solve import (
+            solve_hcaptcha, solve_hcaptcha_invisible, solve_hcaptcha_realpage)
         if action == "invisible":
             r = await solve_hcaptcha_invisible(sitekey, url, proxy=proxy)
+        elif real_page:
+            r = await solve_hcaptcha_realpage(
+                url, sitekey, timeout_s=deadline, pre_actions=pre, post_fetch=post,
+                proxy=proxy)
         else:
             r = await solve_hcaptcha(sitekey, url, proxy=proxy)
         return _normalize(type_, r, time.monotonic() - _t0_of(body))
@@ -376,6 +394,22 @@ def mark_start(body: dict) -> None:
     body["_t0"] = time.monotonic()
 
 
+def _assert_sub_url(raw, field: str, check_target) -> None:
+    """调用方给的子 URL 也要过 SSRF 守卫。
+
+    `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 一样会在浏览器会话里
+    被 fetch/navigate（`captchas/common/browser.py` 的 `run_post_fetch`）。上游
+    server.py 对每一个都做私网拒绝，嫁接层沿用同一道守卫，否则顶层 url 合法、
+    子 URL 指向云元数据端点照样能打穿。
+    """
+    if not raw:
+        return
+    if not isinstance(raw, str) or not raw.startswith(("http://", "https://")):
+        raise SolveError(ErrorCode.INVALID_REQUEST,
+                         f"{field} 必须是 http(s) 绝对地址", stage="validate")
+    check_target(host_of(raw))
+
+
 def handle_compat_bypass(
     body: dict,
     *,
@@ -411,6 +445,11 @@ def handle_compat_bypass(
                              "url 必须是 http(s) 绝对地址", stage="validate")
         check_target(host_of(url))      # 同主链路的 SSRF 守卫
     validate_request(mc_body)
+    for field in ("verify_url", "page_url"):
+        _assert_sub_url(mc_body.get(field), field, check_target)
+    for pf in (mc_body.get("post_fetch") or []):
+        _assert_sub_url(pf.get("url") if isinstance(pf, dict) else None,
+                        "post_fetch.url", check_target)
 
     # 出口粘性：cookie 类产物（DataDome/PerimeterX/Akamai/CF）**绑出口 IP**，
     # 同一个域必须用同一个出口采集与回放。主链路由代理池保证这一点；

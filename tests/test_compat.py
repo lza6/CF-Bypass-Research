@@ -556,6 +556,7 @@ def test_registry_runs_mc_task(monkeypatch, tmp_path):
     mod = _types.ModuleType("captchas.hcaptcha.solve")
     mod.solve_hcaptcha = fake
     mod.solve_hcaptcha_invisible = fake
+    mod.solve_hcaptcha_realpage = fake
     monkeypatch.setitem(__import__("sys").modules, "captchas.hcaptcha.solve", mod)
     monkeypatch.setattr(mc, "_TIMEOUT_GRACE", 5.0)
 
@@ -707,6 +708,7 @@ def test_mc_path_tolerates_egress_lookup_failure(monkeypatch):
     mod = _types.ModuleType("captchas.hcaptcha.solve")
     mod.solve_hcaptcha = fake
     mod.solve_hcaptcha_invisible = fake
+    mod.solve_hcaptcha_realpage = fake
     monkeypatch.setitem(__import__("sys").modules, "captchas.hcaptcha.solve", mod)
     monkeypatch.setattr(mc, "_TIMEOUT_GRACE", 3.0)
 

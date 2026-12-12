@@ -192,6 +192,7 @@ type solveResp struct {
 	ErrorCode   string  `json:"error_code"`
 	Stage       string  `json:"stage"`
 	Hint        string  `json:"hint"`
+	Retryable   bool    `json:"retryable"`
 	Elapsed     float64 `json:"elapsed"`
 	Clearance
 }
@@ -203,6 +204,8 @@ type APIError struct {
 	Message    string
 	Stage      string
 	Hint       string
+	// Retryable 由服务端给出"重试一次是否可能改变结果"；旧服务端不返回时为 false。
+	Retryable bool
 }
 
 func (e *APIError) Error() string {
@@ -612,11 +615,12 @@ func (c *Client) solve(ctx context.Context, target string, force bool, opts Solv
 			Message:    sr.Error,
 			Stage:      sr.Stage,
 			Hint:       sr.Hint,
+			Retryable:  sr.Retryable,
 		}
 	}
 	if !sr.Ok {
 		// HTTP 200 + ok:false = 求解失败（不是请求失败），语义见 docs/API.md
-		return nil, &APIError{StatusCode: resp.StatusCode, Code: sr.ErrorCode, Message: sr.Error, Stage: sr.Stage, Hint: sr.Hint}
+		return nil, &APIError{StatusCode: resp.StatusCode, Code: sr.ErrorCode, Message: sr.Error, Stage: sr.Stage, Hint: sr.Hint, Retryable: sr.Retryable}
 	}
 	// route=auto/direct：服务端探测后确认目标站没有挑战。这是"无需求解"，不是失败。
 	if !sr.Solved && sr.NoChallenge {

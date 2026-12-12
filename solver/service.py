@@ -1472,6 +1472,7 @@ class Solver:
                     f"Turnstile widget 渲染失败：{widget_error[:160]}",
                     stage="wait",
                     hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
+                    retryable=False,      # sitekey/域名不匹配是配置错，重试不会变
                 )
             return "", "cf-turnstile-response"
 
@@ -1511,6 +1512,7 @@ class Solver:
             raise SolveError(
                 ErrorCode.UNSOLVED, f"reCAPTCHA 执行失败：{widget_error[:160]}", stage="wait",
                 hint="确认 sitekey 与页面匹配；v3 需要站点已启用该 action",
+                retryable=False,      # sitekey/action 不匹配是配置错
             )
         return "", "g-recaptcha-response"
 
@@ -2777,6 +2779,7 @@ class Handler(BaseHTTPRequestHandler):
                         ErrorCode.UNSOLVED,
                         "该站使用的防护本服务不支持（" + decision.reason + "）",
                         stage="detect", hint=decision.hint, extra={"routed_by": routed_by},
+                        retryable=False,      # 能力缺口：重试不会改变结果
                     )
                 if decision.prefer == "multicaptcha" and route_mode == "auto":
                     # v6.1：探测命中万盾厂商 → 自动分发到 captchas/（不经主链路后端）

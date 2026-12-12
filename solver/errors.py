@@ -64,12 +64,38 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.UNSOLVED: 200,
 }
 
+#: 错误码 → 默认是否可重试（具体 raise 点可用 `retryable=` 覆盖）。
+#:
+#: 依据与 cfsolve README 的 `Retry?` 列同源：**重试一次是否可能改变结果**。
+#: `unsolved` 默认 True——多数是瞬态（超时、挑战升级、出口抖动）；明确的永久失败
+#: （不支持的厂商、sitekey 不匹配、无 widget）在各自 raise 点显式置 False。
+RETRYABLE_BY_CODE: dict[ErrorCode, bool] = {
+    ErrorCode.PAYLOAD_TOO_LARGE: True,   # 减小 body 后可重试
+    ErrorCode.RATE_LIMITED: True,        # 等令牌桶恢复
+    ErrorCode.BUSY: True,                # 准入满，稍后重试
+    ErrorCode.BROWSER_UNAVAILABLE: True,  # 浏览器可能被拉起/重启
+    ErrorCode.TIMEOUT: True,
+    ErrorCode.TRANSPORT: True,           # DNS/连接/TLS 抖动
+    ErrorCode.UNSOLVED: True,
+    ErrorCode.INVALID_REQUEST: False,
+    ErrorCode.UNAUTHORIZED: False,
+    ErrorCode.NOT_FOUND: False,
+    ErrorCode.METHOD_NOT_ALLOWED: False,
+    ErrorCode.NOT_CONFIGURED: False,     # 缺依赖/未配置，重试不会变
+    ErrorCode.INTERNAL: False,           # 未预期异常，不承诺重试有效
+}
+
 
 class SolveError(Exception):
-    """带错误码、阶段与可执行提示的异常。
+    """带错误码、阶段、可执行提示与可重试性的异常。
 
     `stage` 取值：`validate`（入参校验）/ `admit`（准入）/ `navigate`（导航）
     / `wait`（等 cookie）/ `solve`（求解整体）/ `internal`。
+
+    `retryable` 回答"重试一次有没有可能改变结果"，默认按错误码推导
+    （`RETRYABLE_BY_CODE`），具体 raise 点可覆盖——永久失败（不支持的厂商、
+    sitekey 不匹配）与瞬态失败（超时、出口抖）共用同一个 `unsolved` 码，
+    只有 raise 点知道是哪种。
     """
 
     def __init__(
@@ -81,6 +107,7 @@ class SolveError(Exception):
         hint: str = "",
         http_status: int | None = None,
         extra: dict | None = None,
+        retryable: bool | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
@@ -89,6 +116,13 @@ class SolveError(Exception):
         self.hint = hint
         self.http_status = http_status if http_status is not None else STATUS_BY_CODE.get(code, 500)
         self.extra: dict = extra or {}
+        self._retryable = retryable
+
+    @property
+    def retryable(self) -> bool:
+        if self._retryable is not None:
+            return self._retryable
+        return RETRYABLE_BY_CODE.get(self.code, False)
 
     def payload(self) -> dict:
         out = {
@@ -97,6 +131,7 @@ class SolveError(Exception):
             "error_code": self.code.value,
             "error": self.message,
             "stage": self.stage,
+            "retryable": self.retryable,
         }
         if self.hint:
             out["hint"] = self.hint

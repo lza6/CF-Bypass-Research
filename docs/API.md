@@ -158,6 +158,11 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
   未安装时该类型报依赖错误，主链路不受影响。
 - `real_page` / `pre_actions` / `post_fetch` 对支持它们的类型（turnstile_x/recaptcha_x/
   hcaptcha/cloudflare_x/awswaf_x/akamai）可用，语义与主链路一致。
+- `turnstile_x` 另支持 `verify_url` + `verify_payload`：同一浏览器会话内解完立即 POST 验证，
+  响应多 `verify_status` / `verify_body` / `verify_error_codes`；给了 `verify_url` 时优先于
+  `real_page` 与 stub 路径。
+- `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 走同一道 SSRF 守卫：
+  非 http(s) 或解析到私网/回环/链路本地地址一律 400。
 
 - **出口粘性（cookie 类必读）**：`cloudflare_x` / `awswaf_x` / `datadome` / `perimeterx` /
   `akamai` 的产物**绑出口 IP**。服务端在调用方未显式给 `proxy` 时，会沿用主链路为该域
@@ -186,6 +191,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
   "error_code": "unsolved",
   "error": "45s 内未取得 cf_clearance（页面标题：'Just a moment...'）",
   "stage": "wait",
+  "retryable": true,
   "hint": "该域可能已升级到 Turnstile 或更严的 managed challenge；也可能是出口 IP 被提分。…"
 }
 ```
@@ -193,8 +199,10 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 **两分法契约（客户端只需看一处）**：
 
 - `2xx` → 读 `ok` / `solved`
-- 非 `2xx` → 读 `error_code` / `error` / `stage` / `hint`
+- 非 `2xx` → 读 `error_code` / `error` / `stage` / `retryable` / `hint`
 - 两者**永不**同时出现
+
+**`retryable`（Unreleased，增量字段）**：服务端对"再试一次有没有可能改变结果"的判断，按错误码默认推导，个别原因单独覆盖。它不是"建议立刻重试"——`rate-limited`/`busy` 为 true 但必须按退避节奏；`unsolved` 默认 true，但**不支持的厂商、sitekey 不匹配**这类永久失败会返回 false。老客户端忽略该字段不受影响。
 
 ### 错误码表
 
@@ -207,7 +215,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | `not-found` | 404 | `admit` | **v6.4 新增**：路径不存在。只在**已鉴权之后**才可能出现 —— 未带 token 时一律 401，不泄露"这个路径存不存在"。可用路径见本文目录 |
 | `method-not-allowed` | 405 | `admit` | **v6.4 新增**：该路径不支持这个方法，响应头带 `Allow`。此前是 501 + `text/html`（与"非 2xx 一律 JSON"的契约冲突，按契约解析的客户端会直接抛错） |
 | `rate-limited` | 429 | `admit` | 同域求解过频；默认 `--rate-per-host 1/30`（同站约 30s 一次），`0` 可关闭。缓存命中不消耗令牌。**桶是进程内的**：N 个 worker 各自一份，实际同站频率约为 N×；需要全局限流时要放在网关/代理池层 |
-| `unsolved` | **200** | `wait` | 浏览器跑完但没拿到 clearance；换站验证服务本身、或该域已升级 |
+| `unsolved` | **200** | `wait` | 浏览器跑完但没拿到 clearance；换站验证服务本身、或该域已升级。**Kasada/不支持厂商与 sitekey 不匹配返回 `retryable:false`**，超时类为 true |
 | `timeout` | 504 | `wait` | 超过预算；调大 `timeout`（≤300）或降并发 |
 | `transport` | 502 | `navigate` | 网络层失败（DNS/连接/TLS） |
 | `browser-unavailable` | 503 | `admit` | 浏览器启动失败/中途断开/正在关闭时排在队列里的任务被清出；看 `/health` 的 `last_error`。语义=稍后重试（区别于 `internal` 500=不要重试） |

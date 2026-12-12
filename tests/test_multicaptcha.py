@@ -227,7 +227,12 @@ def test_dispatch_routes_to_right_solver(monkeypatch, type_, body, modname, fnam
         return dict(ret)
 
     _EXTRA = {
-        "captchas.hcaptcha.solve": ["solve_hcaptcha", "solve_hcaptcha_invisible"],
+        "captchas.turnstile.solve": [
+            "solve_turnstile", "solve_turnstile_realpage", "solve_and_verify",
+        ],
+        "captchas.hcaptcha.solve": [
+            "solve_hcaptcha", "solve_hcaptcha_invisible", "solve_hcaptcha_realpage",
+        ],
         "captchas.recaptcha.solve": [
             "solve_recaptcha_v3", "solve_recaptcha_v3_realpage",
             "solve_recaptcha_invisible", "solve_recaptcha_invisible_realpage",
@@ -241,6 +246,76 @@ def test_dispatch_routes_to_right_solver(monkeypatch, type_, body, modname, fnam
     assert out["type"] == type_
     assert out["solved"] is True
     assert "args" in seen, f"{type_} 没有调到 {modname}.{fname}"
+
+
+def test_turnstile_x_real_page_uses_realpage_solver(monkeypatch):
+    """real_page 必须落到 solve_turnstile_realpage，且 pre/post 原样传入。"""
+    seen = {}
+
+    async def stub(*a, **k):  # pragma: no cover - 不该被调用
+        raise AssertionError("real_page 时不应走 stub 路径")
+
+    async def realpage(*a, **k):
+        seen["args"], seen["kwargs"] = a, k
+        return {"token": "rp"}
+
+    _install_fake(monkeypatch, "captchas.turnstile.solve",
+                  solve_turnstile=stub, solve_turnstile_realpage=realpage,
+                  solve_and_verify=stub)
+    out = _run(mc.solve_async({
+        "type": "turnstile_x", "sitekey": "sk", "url": "https://a.test/",
+        "real_page": True,
+        "pre_actions": [{"type": "click", "selector": "#go"}],
+        "post_fetch": [{"url": "https://a.test/verify"}],
+    }, timeout_s=5))
+    assert out["solved"] is True
+    assert seen["args"][:2] == ("https://a.test/", "sk")
+    assert seen["kwargs"]["pre_actions"] == [{"type": "click", "selector": "#go"}]
+    assert seen["kwargs"]["post_fetch"] == [{"url": "https://a.test/verify"}]
+
+
+def test_turnstile_x_verify_url_uses_solve_and_verify(monkeypatch):
+    """verify_url 存在时必须走 solve_and_verify（同会话解+验），而不是 stub。"""
+    seen = {}
+
+    async def verify(*a, **k):
+        seen["args"] = a
+        return {"token": "t", "verify_status": 200}
+
+    async def other(*a, **k):  # pragma: no cover - 不该被调用
+        raise AssertionError("verify 模式不应走其它分支")
+
+    _install_fake(monkeypatch, "captchas.turnstile.solve",
+                  solve_turnstile=other, solve_turnstile_realpage=other,
+                  solve_and_verify=verify)
+    out = _run(mc.solve_async({
+        "type": "turnstile_x", "sitekey": "sk", "url": "https://a.test/",
+        "verify_url": "https://a.test/verify", "verify_payload": {"a": 1},
+        "page_url": "https://a.test/page",
+    }, timeout_s=5))
+    assert out["solved"] is True
+    assert seen["args"][:2] == ("sk", "https://a.test/verify")
+
+
+def test_hcaptcha_real_page_uses_realpage_solver(monkeypatch):
+    seen = {}
+
+    async def plain(*a, **k):  # pragma: no cover - 不该被调用
+        raise AssertionError("real_page 不应走 stub 路径")
+
+    async def realpage(*a, **k):
+        seen["args"] = a
+        return {"token": "hc"}
+
+    _install_fake(monkeypatch, "captchas.hcaptcha.solve",
+                  solve_hcaptcha=plain, solve_hcaptcha_invisible=plain,
+                  solve_hcaptcha_realpage=realpage)
+    out = _run(mc.solve_async({
+        "type": "hcaptcha", "sitekey": "sk", "url": "https://a.test/",
+        "real_page": True,
+    }, timeout_s=5))
+    assert out["solved"] is True
+    assert seen["args"][0] == "https://a.test/"
 
 
 def test_dispatch_unknown_version_rejected(monkeypatch):
@@ -454,6 +529,20 @@ def test_http_solve_multicaptcha_private_host_blocked(live_service, monkeypatch)
     assert status == 400
 
 
+def test_http_solve_post_fetch_private_host_blocked(live_service):
+    """SSRF：顶层 url 合法、子 URL 指向私网/元数据端点也必须被拒。"""
+    base, _ = live_service
+    s = svc.Handler.solver
+    s._allow_private_hosts = False
+    try:
+        status, body = _post(base, {"url": "https://example.com/", "want": "hcaptcha",
+                                    "sitekey": "sk",
+                                    "post_fetch": [{"url": "http://169.254.169.254/latest/"}]})
+    finally:
+        s._allow_private_hosts = True
+    assert status == 400
+
+
 def test_http_solve_main_want_unaffected(live_service):
     """回归护栏：主链路 want=clearance 仍然走原来的路（routed_by 不应出现 captchas）。"""
     base, _ = live_service
@@ -513,7 +602,8 @@ def test_http_timeout_field_accepted(live_service, monkeypatch):
         return {"token": "t"}
 
     _install_fake(monkeypatch, "captchas.hcaptcha.solve",
-                  solve_hcaptcha=fake, solve_hcaptcha_invisible=fake)
+                  solve_hcaptcha=fake, solve_hcaptcha_invisible=fake,
+                  solve_hcaptcha_realpage=fake)
     status, body = _post(base, {"url": "https://example.com/", "want": "hcaptcha",
                                 "sitekey": "sk", "timeout": 7})
     assert status == 200 and body["solved"] is True

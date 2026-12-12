@@ -75,6 +75,10 @@
             "type": "string",
             "description": "给人看的下一步建议（不是给机器解析的）"
           },
+          "retryable": {
+            "type": "boolean",
+            "description": "重试一次是否可能改变结果（按错误码推导，个别原因覆盖）。rate-limited/busy 为 true 时仍须退避。"
+          },
           "request_id": {
             "type": "string",
             "description": "与响应头 X-Request-Id 相同的值（v6.0 T-79）"
@@ -238,6 +242,10 @@
           "no_challenge": {
             "type": "boolean",
             "description": "route=auto/direct 探测后确认目标站没有挑战；此时 solved=false，调用方直接请求目标站即可"
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "仅 ok:false 时有意义：重试一次是否可能改变结果（与错误响应的同名字段同源）"
           },
           "route": {
             "type": "string",
