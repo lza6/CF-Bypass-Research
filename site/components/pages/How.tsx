@@ -35,8 +35,8 @@ export default function How({ locale }: { locale: Locale }) {
 
       <Section title={d.how.codeTitle} lede={d.how.codeLede} tight>
         <div className="grid grid--2">
-          <CodeBlock code={AUTO} label="route=auto" copyLabel={locale === 'zh' ? '复制' : 'Copy'} copiedLabel={locale === 'zh' ? '已复制' : 'Copied'} />
-          <CodeBlock code={TURNSTILE} label="turnstile" copyLabel={locale === 'zh' ? '复制' : 'Copy'} copiedLabel={locale === 'zh' ? '已复制' : 'Copied'} />
+          <CodeBlock code={AUTO} label="route=auto" copyLabel={locale === 'zh' ? '复制' : 'Copy'} copiedLabel={locale === 'zh' ? '已复制' : 'Copied'} failedLabel={locale === 'zh' ? '复制失败' : 'Copy failed'} />
+          <CodeBlock code={TURNSTILE} label="turnstile" copyLabel={locale === 'zh' ? '复制' : 'Copy'} copiedLabel={locale === 'zh' ? '已复制' : 'Copied'} failedLabel={locale === 'zh' ? '复制失败' : 'Copy failed'} />
         </div>
       </Section>
     </>

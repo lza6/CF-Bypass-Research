@@ -40,7 +40,7 @@ npm run verify:csp     # reject unsafe-inline/eval, missing hashes, external res
 npm run verify:out     # canonical/hreflang/sitemap/robots/JSON-LD/OG/placeholder scan
 npm run verify:site    # Playwright routes, hreflang, JSON-LD, axe, reduced-motion, no-WebGL
 npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-motion, CLS
-node scripts/ui-shots.mjs  # 38 UI screenshots (4 viewports x 2 themes x 3 pages + interactive states) -> ../plans/证据/site-v2/
+node scripts/ui-shots.mjs  # 28 UI screenshots (4 viewports x 2 themes x 3 pages + 4 interactive states) -> ../plans/证据/site-v2/
 npm run test:bundle    # gzip budget gate (initial <=256000 / three <=266240 / css <=25600 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
 npm run lighthouse:mobile  # mobile preset（性能/TBT warn，a11y/BP/SEO error）

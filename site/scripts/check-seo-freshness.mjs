@@ -9,6 +9,13 @@ if (!Number.isFinite(reviewed)) {
 }
 const days = Math.floor((Date.now() - reviewed) / DAY);
 const limit = data.reviewIntervalDays ?? 120;
+// A date written as "today" is parsed at UTC midnight, so any timezone west of
+// UTC makes it look a day ahead. One day of slack keeps that legal while still
+// rejecting genuinely future dates.
+if (days < -1) {
+  console.error(`seo/keywords.json: lastReviewed is in the future (${-days} days ahead); fix the date`);
+  process.exit(1);
+}
 if (!Array.isArray(data.rows) || data.rows.length < 10) {
   console.error('seo/keywords.json: need at least 10 rows');
   process.exit(1);

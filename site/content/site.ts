@@ -304,6 +304,10 @@ const zh: Dict = {
         q: "Turnstile token 和 cf_clearance 有什么区别？",
         a: "Turnstile token 由目标站 sitekey 上下文签发、用于单次表单提交；cf_clearance 是站点级通行 cookie。求解路径按挑战类型选择，实测口径见 /benchmarks。",
       },
+      {
+        q: "这是 ScraperAPI 之类的抓取 API 替代吗？",
+        a: "不是同一层：托管抓取 API 替你抓页面并按次计费；本项目是本地求解器，出口、缓存与调用方都在你手里。对比点是求解链与回放，见 /benchmarks 的实测。",
+      },
     ],
     codeTitle: "在本地跑起来",
     codeLede:
@@ -335,6 +339,10 @@ const zh: Dict = {
       {
         title: "5. 失败模式：写清楚，不藏",
         body: "managed challenge 回放可能是挑战页（udemy 2026-11-04）；新脚本 stage2 未收敛；出口 IP 不匹配会静默 403；可用性站点相关。",
+      },
+      {
+        title: "6. 检测面与替代方案：别和指纹对着干",
+        body: "Cloudflare bot management 不只看 IP：puppeteer / nodriver 这类 CDP 驱动的无头环境常被判为自动化而 403；纯 HTTP 路线按 curl_cffi 的 JA3 指纹与录制快照对齐，Camoufox 兜底真实浏览器指纹。所以先 /detect 看盾的类型和证据，再选路线。",
       },
     ],
     codeTitle: "三个最小调用",
@@ -670,6 +678,10 @@ const en: Dict = {
         q: "How is a Turnstile token different from cf_clearance?",
         a: "A Turnstile token is issued per sitekey context for a single form submission; cf_clearance is a site-wide clearance cookie. The solver path is chosen per challenge class; measurements are in /benchmarks.",
       },
+      {
+        q: "Is this a scraping API alternative like ScraperAPI?",
+        a: "Not the same layer: hosted scraping APIs fetch pages for you and bill per call; this is a local solver where egress, cache, and caller stay with you. The comparison is the solve chain and replay, measured in /benchmarks.",
+      },
     ],
     codeTitle: "Run it locally",
     codeLede:
@@ -701,6 +713,11 @@ const en: Dict = {
       {
         title: "5. Failure modes: written down, not hidden",
         body: "Managed challenge replay can return the challenge page (udemy, 2026-11-04); the new script stage2 has not converged; an egress IP mismatch is a silent 403; availability is site-dependent.",
+      },
+      {
+        title:
+          "6. Detection surface and alternatives: do not fight the fingerprint",
+        body: "Cloudflare bot management does not judge the IP alone: CDP-driven headless stacks (puppeteer, nodriver) are often flagged as automation and get a 403. The pure-HTTP path aligns curl_cffi's JA3 fingerprint with a recorded snapshot, with Camoufox as the real-browser fallback. So call /detect first, read the shield class and its evidence, then pick the path.",
       },
     ],
     codeTitle: "Three minimal calls",

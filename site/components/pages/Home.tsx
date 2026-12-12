@@ -228,12 +228,14 @@ export default function Home({ locale }: { locale: Locale }) {
             label="curl"
             copyLabel={locale === "zh" ? "复制" : "Copy"}
             copiedLabel={locale === "zh" ? "已复制" : "Copied"}
+            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
           />
           <CodeBlock
             code={GO}
             label="Go"
             copyLabel={locale === "zh" ? "复制" : "Copy"}
             copiedLabel={locale === "zh" ? "已复制" : "Copied"}
+            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
           />
         </div>
         <div style={{ marginTop: 16 }}>
@@ -242,6 +244,7 @@ export default function Home({ locale }: { locale: Locale }) {
             label="Python"
             copyLabel={locale === "zh" ? "复制" : "Copy"}
             copiedLabel={locale === "zh" ? "已复制" : "Copied"}
+            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
           />
         </div>
       </Section>

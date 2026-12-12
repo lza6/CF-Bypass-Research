@@ -124,6 +124,7 @@ export default function Styleguide({ locale }: { locale: Locale }) {
             label="TypeScript"
             copyLabel={locale === "zh" ? "复制" : "Copy"}
             copiedLabel={locale === "zh" ? "已复制" : "Copied"}
+            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
           />
         </div>
       </Section>

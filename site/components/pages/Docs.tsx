@@ -15,6 +15,7 @@ export default function Docs({ locale }: { locale: Locale }) {
           label="PowerShell / bash"
           copyLabel={locale === "zh" ? "复制" : "Copy"}
           copiedLabel={locale === "zh" ? "已复制" : "Copied"}
+            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
         />
       </Section>
 
@@ -46,6 +47,14 @@ export default function Docs({ locale }: { locale: Locale }) {
               : "Measured latency per method"}{" "}
             →
           </a>
+        </p>
+      </Section>
+
+      <Section tight>
+        <p>
+          {locale === "zh"
+            ? "cf_clearance 复用：一次求解返回 cookie 与 user_agent；默认 30 分钟内用同一对回放，不启动浏览器。超过窗口后请求触发 403 自愈并重解一次。"
+            : "Reusing cf_clearance: one solve returns the cookie and user_agent; the same pair replays for 30 minutes by default without starting a browser. After the window, a request triggers the 403 self-heal and re-solves once."}
         </p>
       </Section>
 

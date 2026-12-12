@@ -1,36 +1,44 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-12-11T07:10:00Z",
-  "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
-  "overall": "partial",
-  "overall_reason": "四项 P0/P1 复审修复已全部提交（1f8218d：copy 精确断言/aria-live、CDP 门控、ui-shots 守卫、check-bundle 兜底、requirements 读取、菜单 aria-current、styleguide 语言、TableWrap 空名、安全区 top/bottom、gitignore/扫描目录），但 claude -p 复验在本机网络中断下连续 6+ 次失败（ECONNREFUSED / TLS stream EOF / 900s timeout，走 v2rayN 10808 代理亦然），复验轨未关闭。verdict 原文保留为历史 FAIL，不予改写。",
-  "tracks": {
-    "gate": {
-      "status": "passed",
-      "note": "站点门禁链：lint/typecheck/build/CSP/content 12/12/tokens/contrast/seo/bundle/verify:site(14 路由, axe 0)/LHCI 桌面 100x4、移动 91-99",
-      "evidence": ["evidence/site-frontend-2026-12-11.json"]
-    },
-    "ui": {
-      "status": "passed",
-      "note": "30 张截图（6 关键页全页 + 18 首屏 + 4 交互态 + 2 裁剪，q85 JPEG，目录 3.7MB）+ 人眼逐图审阅记录",
-      "evidence": ["evidence/site-ui-acceptance.json"],
-      "screenshots": "plans/证据/site-v2/"
-    },
-    "e2e": {
-      "status": "passed",
-      "note": "Playwright 39 用例（site.spec 25 + viewport.spec 14，含 hasTouch 上下文与 CDP 刘海仿真 top/left/bottom）本地全绿；‘真实调用’轨合并于此（站点零后端，等价物为真浏览器交互断言：复制按钮剪贴板往返/FAQ/主题持久化/滚动态）",
-      "evidence": ["site/tests/e2e/site.spec.ts", "site/tests/e2e/viewport.spec.ts"]
-    },
-    "review": {
-      "status": "partial",
-      "note": "claude -p 独立复审：app/pages/components 三域 PASS（2026-12-11）；tests 域首轮 FAIL 的 6 条已全部修复并提交（1f8218d），复验因 claude API 网络中断未能重跑（保留旧 FAIL 报告为历史，不伪造 PASS）。发布门禁口径：本轨未关闭，overall=partial。",
-      "evidence": [
-        "evidence/code-review-site-app.md",
-        "evidence/code-review-site-pages.md",
-        "evidence/code-review-site-components.md",
-        "evidence/code-review-site-tests.md"
-      ]
-    }
+ "schema_version": 1,
+ "generated_at": "2026-12-12T13:30:00Z",
+ "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
+ "overall": "partial",
+ "overall_reason": "四项 P0/P1 复审修复已全部提交（1f8218d：copy 精确断言/aria-live、CDP 门控、ui-shots 守卫、check-bundle 兜底、requirements 读取、菜单 aria-current、styleguide 语言、TableWrap 空名、安全区 top/bottom、gitignore/扫描目录），但 claude -p 复验在本机网络中断下连续 6+ 次失败（ECONNREFUSED / TLS stream EOF / 900s timeout，走 v2rayN 10808 代理亦然），复验轨未关闭。verdict 原文保留为历史 FAIL，不予改写。",
+ "tracks": {
+  "gate": {
+   "status": "passed",
+   "note": "站点门禁链：lint/typecheck/build/CSP 18 hash/content 12-12（facts 1331 对齐）/tokens 0 硬编码/contrast 双主题/seo 18 行（未来日期双向拒绝）/bundle initial≤256000·three≤266240·css≤25600/verify:site(14 路由, axe 0)/LHCI 桌面 100x4、移动 100x4",
+   "evidence": [
+    "evidence/site-frontend-2026-12-11.json"
+   ]
   },
-  "release_note": "overall 由人工拍板，但 check-acceptance.mjs 机械校验：pointer 必须存活、overall=passed 必须每个 review 报告携带行首 VERDICT: PASS。"
+  "ui": {
+   "status": "passed",
+   "note": "ui-shots 28 张（4 视口 × 双主题 × 3 页 + 4 交互态）+ controls 矩阵截图（matrix-wall-link / matrix-theme-controls）+ 线上 live 2 张；人眼逐图审阅记录见 evidence/site-ui-acceptance.json；数字以脚本实产为准",
+   "evidence": [
+    "evidence/site-ui-acceptance.json"
+   ],
+   "screenshots": "plans/证据/site-v2/"
+  },
+  "e2e": {
+   "status": "passed",
+   "note": "Playwright 46 用例（site.spec 25+3 + viewport.spec 14 + controls.spec 5 按钮级矩阵：墙场景↔表格 aria-current 联动/三内链/复制失败显式提示/关键词承载/skip-link+主题后控件），本地全绿；「真实调用」轨合并于此（站点零后端，等价物=真浏览器交互断言）",
+   "evidence": [
+    "site/tests/e2e/site.spec.ts",
+    "site/tests/e2e/viewport.spec.ts"
+   ]
+  },
+  "review": {
+   "status": "partial",
+   "note": "claude -p 独立复审：app/pages/components/content 四域 PASS；tests 域首轮 FAIL 的 6 条已修复（1f8218d），复验因 claude 子进程模型 API 连接不可达未重跑（2026-12-12 探测：300s/900s timeout 两次，非 diff 大小）。旧 FAIL 报告保留为历史，不伪造 PASS。发布门禁口径：本轨未关闭，overall=partial。",
+   "evidence": [
+    "evidence/code-review-site-app.md",
+    "evidence/code-review-site-pages.md",
+    "evidence/code-review-site-components.md",
+    "evidence/code-review-site-content.md",
+    "evidence/code-review-site-tests.md"
+   ]
+  }
+ },
+ "release_note": "overall 由人工拍板，但 check-acceptance.mjs 机械校验：pointer 必须存活、overall=passed 必须每个 review 报告携带行首 VERDICT: PASS。"
 }

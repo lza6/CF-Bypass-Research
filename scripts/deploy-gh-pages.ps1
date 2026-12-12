@@ -35,6 +35,10 @@ try {
 }
 
 $sha = (git -C $root rev-parse --short HEAD)
+# The export is built from the working tree, so an uncommitted site/ change ships
+# code that HEAD does not contain: mark it or the deploy SHA lies.
+$siteDirty = @(git -C $root status --porcelain -- site).Count -gt 0
+if ($siteDirty) { $sha = "$sha-dirty" }
 $worktree = Join-Path $env:TEMP ('ghp-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 
 # 先在本地拿到最新 gh-pages（首次部署时远程分支不存在）。
