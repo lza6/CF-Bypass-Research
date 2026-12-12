@@ -185,7 +185,8 @@ def make_service():
                 setattr(svc.Handler, key, value)
 
 
-def _post(base: str, payload: dict, *, timeout: float = 30.0) -> tuple[int, dict]:
+def _post(base: str, payload: dict, *, timeout: float = 30.0,
+          headers_out: dict | None = None) -> tuple[int, dict]:
     req = urllib.request.Request(
         base + "/solve", data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {TOKEN}"},
@@ -193,8 +194,12 @@ def _post(base: str, payload: dict, *, timeout: float = 30.0) -> tuple[int, dict
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
+            if headers_out is not None:
+                headers_out.update(dict(r.headers))
             return r.status, json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
+        if headers_out is not None:
+            headers_out.update(dict(e.headers))
         return e.code, json.loads(e.read().decode())
 
 
@@ -325,6 +330,7 @@ def test_router_backend_respects_inflight_gate(make_service):
                                  chain=lambda s: [fake])
 
     results: list[tuple[int, dict]] = []
+    headers_by_status: dict[int, dict] = {}
     results_lock = threading.Lock()
     barrier = threading.Barrier(2)
 
@@ -333,9 +339,11 @@ def test_router_backend_respects_inflight_gate(make_service):
             barrier.wait(timeout=10)      # 让两个请求真正同时在场
         except threading.BrokenBarrierError:
             pass
-        out = _post(base, {"url": HOST, "timeout": 10})
+        hdr: dict = {}
+        out = _post(base, {"url": HOST, "timeout": 10}, headers_out=hdr)
         with results_lock:
             results.append(out)
+            headers_by_status[out[0]] = dict(hdr)
 
     threads = [threading.Thread(target=worker) for _ in range(2)]
     for t in threads:
@@ -354,6 +362,9 @@ def test_router_backend_respects_inflight_gate(make_service):
     assert rejected.get("error_code") == "busy", (
         f"被拒的那个必须是 error_code=busy（429 的契约码）；实际 {rejected.get('error_code')!r}"
     )
+    # busy 是确定性退避（2s）：响应头必须带 Retry-After，客户端不用自猜间隔。
+    assert headers_by_status[429].get("Retry-After") == "2", (
+        f"429 busy 必须带 Retry-After: 2；实际头={headers_by_status[429]}")
     accepted = [body for status, body in results if status == 200][0]
     assert accepted.get("ok") is True and accepted.get("solved") is True, (
         f"被放行的那个必须正常解出；实际 {accepted}"

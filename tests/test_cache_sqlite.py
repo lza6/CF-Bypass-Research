@@ -300,6 +300,8 @@ def test_sqlite_close_and_reconnect(tmp_path):
     svc = cache_mod.SqliteStore(str(tmp_path), TOKEN)
     svc.set("k|default", entry())
     svc.close()
+    leftovers = [q.name for q in tmp_path.iterdir() if q.name.endswith(("-wal", "-shm"))]
+    assert leftovers == [], f"close 必须 checkpoint 掉 WAL，不能残留 {leftovers}"
     svc.close()                      # 幂等：重复 close 不许抛
     assert svc.get("k|default") is not None, "close 之后再用应当自动重连"
 

@@ -36,6 +36,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -692,7 +693,11 @@ class SqliteStore:
         if conn is not None:
             try:
                 # 退出前把 WAL 收回主库：反复重启不留 -wal/-shm 残留。
-                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                # busy=1 表示没截断成功（还有别的连接在读），只记日志不重试。
+                row = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                if row and row[0]:
+                    logging.getLogger("cfsolve.cache").warning(
+                        "wal_checkpoint busy：WAL 未截断（可能仍有其他连接）")
             except Exception:  # noqa: BLE001
                 pass
             try:

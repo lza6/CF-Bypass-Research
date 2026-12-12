@@ -82,6 +82,18 @@
       "type": "smoke",
       "status": "passed",
       "evidence": "服务 5.1s ready；唯一 WARN=未配置 cfsolve（预期环境项）"
+    },
+    {
+      "name": "429 busy 的 Retry-After 头（HTTP 层）",
+      "type": "integration",
+      "status": "passed",
+      "evidence": "tests/test_acceptance_v41.py::test_router_backend_respects_inflight_gate：一轮 200/一轮 429，断言响应头 Retry-After=2"
+    },
+    {
+      "name": "SqliteStore.close 后无 -wal/-shm",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_cache_sqlite.py::test_sqlite_close_and_reconnect：close 后目录无 -wal/-shm，重复 close 幂等，之后可自动重连"
     }
   ],
   "coverage_summary": {
@@ -112,6 +124,7 @@
     "research-doctor 因 D:/参考项目 上游示例二进制未构建而跳过，只影响 stage2 结构断言",
     "doctor 的 WARN=未配置 cfsolve，属环境项，不是代码缺陷",
     "Retry-After 只覆盖有确定退避值的错误码；未知 429 不加头",
-    "本轮改动未打新 tag，属 [Unreleased]"
+    "本轮改动未打新 tag，属 [Unreleased]",
+    "独立复审 1 轮 Request Changes：已修 not-configured 误配 Retry-After、worker 存活时跳过 store.close、checkpoint busy 记日志、run.bat 注释病因修正；复验见 verify5"
   ]
 }

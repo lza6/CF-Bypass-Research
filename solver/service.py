@@ -289,7 +289,6 @@ RETRY_AFTER_SECONDS = {
     "rate-limited": "30",
     "busy": "2",
     "browser-unavailable": "30",
-    "not-configured": "30",
 }
 
 
@@ -2295,6 +2294,10 @@ class Solver:
         if self._thread.ident is not None:
             self._thread.join(timeout=SHUTDOWN_GRACE)
         # 工作线程已退场，最后再关缓存：退出时 checkpoint 掉 WAL，磁盘不留 -wal/-shm。
+        # join 超时后 worker 仍可能在写（solve 预算最长 300s），此时关 store 会被重连写回 WAL。
+        if self._thread.ident is not None and self._thread.is_alive():
+            log.warning("缓存未关闭：worker 线程在 %ss 内未退出，交给进程退出回收", SHUTDOWN_GRACE)
+            return
         store = getattr(self, "_store", None)
         if store is not None and hasattr(store, "close"):
             try:
