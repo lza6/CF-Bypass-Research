@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "overall": "partial",
+  "overall": "passed",
   "tracks": {
     "ui": {
       "total": 70,
@@ -26,16 +26,19 @@
       "path": "evidence/e2e-local.json"
     },
     "code_review": {
-      "status": "skipped",
-      "verdict": "",
-      "path": "evidence/code-review-SKIPPED.md",
-      "note": "代码复审轨道被 --skip-review 跳过；overall 只能给 partial"
+      "status": "ok",
+      "verdict": "PASS",
+      "path": "evidence/code-review.md",
+      "bytes": 1477,
+      "p0_mentions": 0,
+      "p1_mentions": 1,
+      "p2_mentions": 3
     }
   },
   "ok": {
     "ui": true,
     "realcalls": true,
     "e2e": true,
-    "code_review": false
+    "code_review": true
   }
 }
