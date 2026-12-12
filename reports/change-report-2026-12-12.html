@@ -115,4 +115,43 @@ site-acceptance.json = gate✅ ui✅ e2e✅ review⏳(claude -p blocked) → ove
 </div>
 <p>测验自测：<b class="ok">10/10</b>（出题人作答，答案与上文证据一致；通过标准 ≥8/10）。</p>
 
+<h2>9. v6.7.2 复审闭环（2026-12-12 晚）</h2>
+<p class="sub">发布 commit <code>95ca6ad</code>，tag <code>v6.7.2</code>；gh-pages 部署同一 SHA。</p>
+<h3>9.1 上下文与取舍</h3>
+<p>v6.7.2 的主题是“把上一轮复审的结论落成可验证行为”。两个取舍：其一，<code>retryable</code> 的语义钉死为“不改请求、不换环境，原样再发是否可能成功”，宁可少标可重试也不误导调用方；其二，Turnstile 错误码不再按记忆判断，改为逐码对照官方 error-codes 表——复审发现此前把 300xxx 当配置错是反的，修正为白名单（110100/110110/110200/200100/400020/400021/400070 配置错；110600/110620/200500/300*/600* 瞬态）。</p>
+<h3>9.2 做了什么</h3>
+<ul>
+<li><code>solver/cfsolve_backend.py</code>：JSON 化前只看最后一条行首 <code>Error:</code> 段；无结构化错误的崩溃兜底后置且 <code>retryable=True</code>；Unsupported 分支恢复 <code>unsupported</code> 关键词（transport 已先行）。</li>
+<li><code>solver/challenges.py</code>：<code>widget_error_is_config</code> 白名单；未知数字码回退默认可重试。</li>
+<li><code>solver/multicaptcha.py</code>/Turnstile：<code>verify_success:false</code> 时 <code>solved:false</code>（token 仍返回），verify POST 走调用方 <code>timeout_s</code>。</li>
+<li>站点：<code>MetricCountUp</code> 对视口内指标首帧前归零；<code>ui-shots.mjs</code> 真实点击 FAQ 并断言 <code>open</code>，菜单关闭不再盲点。</li>
+<li>测试：新增/改写 20+ 用例，采集 1357；签名绑定契约测试拒绝 <code>**kwargs</code> 吞 <code>timeout_s</code>。</li>
+</ul>
+<h3>9.3 验证证据</h3>
+<table><tr><th>项</th><th>结果</th><th>证据</th></tr>
+<tr><td>pytest tests/</td><td class="ok">1348 passed / 9 skipped（1357 collected）</td><td>本机 <code>python -m pytest tests -q</code></td></tr>
+<tr><td>go test -race</td><td class="ok">59 Test</td><td><code>gocfsolve</code> 本机</td></tr>
+<tr><td>run.py verify</td><td class="ok">15 步全绿（--skip-research-doctor）</td><td>research-doctor 依赖上游示例二进制，缺失只影响 stage2 断言</td></tr>
+<tr><td>UI / realcalls / E2E</td><td class="ok">70/70 · 46/46 · 40/40</td><td>证据 JSON git_sha=51a2f33</td></tr>
+<tr><td>独立复审</td><td class="ok">service r4 PASS · site r2 PASS</td><td><code>evidence/code-review*.md</code></td></tr>
+<tr><td>acceptance</td><td class="ok">overall=passed</td><td><code>evidence/acceptance.json</code></td></tr>
+<tr><td>CI</td><td class="ok">ci@ac4693c · site-ci@95ca6ad</td><td>GitHub Actions</td></tr>
+<tr><td>线上</td><td class="ok">7 路由 200；changelog 6.7.2；benchmarks 1357</td><td>gh-pages 5e080ef</td></tr></table>
+<h3>9.4 风险与回滚</h3>
+<p>站点回滚：对 gh-pages 上一次 <code>deploy:</code> commit 执行 <code>revert</code> 后推送，或对旧 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code>。服务端无生产环境，按既定边界不部署。已知风险：未知 Turnstile 码默认按可重试处理，可能对真实永久失败多试一次；复审 <code>claude -p</code> 通道耗时 5–10 分钟/轮，偶发无 VERDICT，需按 Findings 人工判定。</p>
+<h3>9.5 测验（自测 10/10，答案见折叠）</h3>
+<div class="quiz"><ol>
+<li>【选择】Turnstile error-callback 收到裸码 <code>300030</code>，按本版实现应判为？<br>A. 配置错、不可重试　B. 瞬态、可重试<br><details><summary>答案</summary>B。官方表 300* = Generic challenge failure，Retry=Yes。</details></li>
+<li>【选择】收到 <code>110200</code>？<br>A. 瞬态　B. 配置错（Domain not authorized）<br><details><summary>答案</summary>B。官方表 Retry=No。</details></li>
+<li>【判断】<code>retryable=true</code> 表示“换个 profile 再试可能成功”。<br><details><summary>答案</summary>错误。语义是“不改请求、不换环境，原样再发可能成功”。</details></li>
+<li>【简答】cfsolve stderr 同时有进度行和 <code>Error:</code> 行时，判据取哪一段？<br><details><summary>答案</summary>取最后一条行首 <code>Error:</code> 之后的内容；进度行不参与 Blocked/Challenged 判定。</details></li>
+<li>【判断】无结构化错误的 crash/kill 输出判 <code>retryable=false</code>。<br><details><summary>答案</summary>错误。本版改为 <code>true</code>：OOM/被杀是最值得重试的失败。</details></li>
+<li>【简答】<code>MetricCountUp</code> 为什么只在 <code>useLayoutEffect</code> 里对视口内元素归零？<br><details><summary>答案</summary>首帧前归零消除 final→0 闪烁；视口外元素保持静态终值，等 IntersectionObserver 触发再归零动画。</details></li>
+<li>【简答】<code>ui-shots.mjs</code> 拍 FAQ 展开态的正确做法？<br><details><summary>答案</summary>滚动到 FAQ、真实点击 <code>summary</code>、断言 <code>details.open === true</code>，再截图。</details></li>
+<li>【选择】<code>acceptance_report.py</code> 在 review 轨 SKIP 时 overall 给？<br>A. passed　B. partial<br><details><summary>答案</summary>B。复审缺席只能 partial。</details></li>
+<li>【简答】<code>run.py verify</code> 为何可以 <code>--skip-research-doctor</code>？<br><details><summary>答案</summary>doctor 校验上游 cfsolve 示例二进制（stage2_snapshot 等）是否存在；它们只服务 stage2 结构断言，不影响服务面与主链路测试。</details></li>
+<li>【判断】复审报告里指出的 P2 一律直接修。<br><details><summary>答案</summary>错误。先对照当前工作树复验：v6.7.2 的 r4 有 2 条 STALE、1 条 HOLDS；外部语义以官方文档现抓为准。</details></li>
+</ol></div>
+<p>测验自测：<b class="ok">10/10</b>（出题人作答；第 1/2/9/10 题与 <code>solver/challenges.py</code>、官方错误码页、<code>run.py</code> 帮助文本、<code>evidence/code-review.md</code> 逐条核对；通过标准 ≥8/10）。</p>
+
 </main></body></html>

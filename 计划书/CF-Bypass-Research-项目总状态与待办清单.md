@@ -40,6 +40,20 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | facts 数字同步 | 已完成 | `docs/facts.json` python_tests 1331 与站点 `benchmarks.ts` 对齐（本轮） |
 | 四层沉淀 | ICM ✅；memoir/skill/文档知识库见 W5 | — |
 
+## 0.2 批次登记：v6.7.2 复审闭环（2026-12-12）
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 错误码白名单 | 已发布 | `solver/challenges.py` 按官方 error-codes 表：110100/110110/110200/200100/400020/400021/400070 配置错，110600/110620/200500/300*/600* 瞬态 |
+| cfsolve 结构化判据 | 已发布 | 只看最后行首 `Error:`；崩溃兜底后置且 `retryable=True`；`unsupported` 归位 |
+| 四类验收 | passed | `evidence/acceptance.json`（UI 70/realcalls 46/E2E 40/review PASS，git_sha 51a2f33） |
+| 复审 | PASS | service r4（`evidence/code-review-6.7.2-service-r4.md`）+ site r2；r4 P2 复验 2 STALE + 1 HOLDS（已修） |
+| 发布 | `95ca6ad` / tag `v6.7.2` | Release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.7.2；CI ci@ac4693c、site-ci@95ca6ad |
+| 部署 | gh-pages `5e080ef` | 7 路由 200、changelog 6.7.2、benchmarks 1357 |
+| 分支清理 | 已删 | `feat/solver-v2`（tip 为 master 祖先，确认全合入）本地+远端 |
+
+---
+
 ## 1. 当前基线（2026-11-30 审计实测）
 
 | 项 | 值 | 口径 |

@@ -6,3 +6,4 @@
 
 - 2026-12-12：站点 Vibe-Coding 视觉/SEO 批次上线（OKLCH/动效/3D/关键词）→ 处刑审查发现 D-01..D-05 → 第二轮收口：D-01/D-02/D-03 修复、按钮矩阵 5 用例、后端万盾批次验证收口、部署 gh-pages 1237e37、CI 双绿；复审轨 claude -p 两次 timeout 仍 blocked（partial 如实）。
 - 2026-12-12：计划文档闭环审计（第 10 节）——扫描 15 份（计划书 13 + 根 2），逐份判定：保留 15、归档副本 2（站点四类验收差距审计、计划文档审计-20261211）、删除 0（删除清单空，全部候选均含未闭环/未决策/被引用）。报告：计划书/计划文档审计-20261212.md；manifest：plans/archive/plans-20261212/archive-manifest.md（含 sha256）。
+- 2026-12-12（v6.7.2）：最终复审闭环——service 域 r1–r4、site 域 r1–r2；r4/site-r2 PASS；r4 三条 P2 复验 2 STALE + 1 HOLDS（Turnstile 码方向反了，按官方表重写白名单）；release 95ca6ad，tag/Release v6.7.2，gh-pages 5e080ef，线上 7 路由 200 / changelog 6.7.2 / benchmarks 1357。

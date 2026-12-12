@@ -9,3 +9,4 @@
 - 站点 6.7.0 文案：site/content/site.ts（CTA「查看 API 文档」）、site/data/benchmarks.ts（tests.python 1312）。
 
 - 站点四类验收收口（12-12）：fae91d9（CodeBlock 三态/site.ts 承载段/controls.spec/门禁双向/deploy -dirty 检测）/ 7bd2303（test_ledger §1.5、README、总状态清单 §0.1、美学 §4.5）/ d76119a（后端万盾嫁接 real_page/verify_url/SSRF 守卫 + test_compat fake 修复）/ 133d22a（pydoll CDP 坐标研究注释）/ 7cf3353（docs/站点-四类验收流水线.md）/ 4f520c2（docs 数字同步 1331/3330）/ dac232e（golden retryable）；gh-pages 1237e37。
+- v6.7.2 复审闭环（95ca6ad）：solver/{challenges,cfsolve_backend,multicaptcha}.py + captchas/turnstile/solve.py（错误码白名单/结构化 stderr/verify solved 语义/timeout_s）；tests/{test_challenges,test_cfsolve_errors,test_multicaptcha}.py；site/{components/MetricCountUp.tsx,scripts/ui-shots.mjs,content/site.ts,data/benchmarks.ts}；计数 1357/59 全文档同步；evidence/code-review*.md、acceptance.json、site-v2 28 张截图；tag v6.7.2；删除已合并分支 feat/solver-v2。
