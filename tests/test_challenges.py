@@ -263,13 +263,13 @@ def test_http_clearance_still_default(live_server):
 
 
 @pytest.mark.parametrize(("text", "expected"), [
-    ("ERR:300030", True),            # Turnstile 客户端错误码 = 配置/域类
-    ("ERR:110200", False),           # 未知错误：瞬态，交回默认
+    ("ERR:300030", False),           # 300* generic challenge failure，官方 Retry=Yes
+    ("ERR:110200", True),            # Domain not authorized，官方 Retry=No
     ("110600", False),               # 挑战超时：瞬态
-    ("120000", False),               # token 过期：瞬态
-    ("err: 300030", True),
-    ("300030", True),                # error-callback 直接给裸数字（文档形态）
-    ("Error: 300030", True),
+    ("110100", True),                # Invalid sitekey：配置类
+    ("err: 300030", False),
+    ("300030", False),               # error-callback 直接给裸数字（文档形态）
+    ("Error: 300030", False),
     ("ERR:network timeout", False),  # 文本类可能是网络/超时，交回默认
     ("ERR:Timeout waiting for token", False),
     ("ERR: dns lookup failed for domain example.com", False),  # domain 宽词不吞瞬态

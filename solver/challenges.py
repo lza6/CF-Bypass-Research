@@ -120,13 +120,17 @@ _CONFIG_HINTS = ("sitekey", "site key", "invalid domain", "domain not allowed",
 _TRANSIENT_HINTS = ("dns", "network", "timeout", "timed out", "connection", "tls")
 
 
+#: Turnstile error-callback 中「重试也不会变」的配置类错误码（官方 error-codes 表 Retry=No）。
+_CONFIG_CODES = frozenset({"110100", "110110", "110200", "200100", "400020", "400021", "400070"})
+
+
 def widget_error_is_config(text: str) -> bool:
     """把 Turnstile/reCAPTCHA 的 error-callback 文本判成"配置错"还是"可能是瞬态"。
 
-    Turnstile 的客户端错误码是纯数字（文档形态就是裸数字，也可能带 `ERR:`/`Error:`
-    前缀）：300xxx 是 sitekey/域/参数配置类；1102xx/1105xx/1106xx/1200xx 等是
-    超时/过期/未知错误，可能是瞬态。其余是任意异常文本（可能是网络/超时），
-    只有含配置线索且不含瞬态线索才判配置错。
+    官方 error-codes 表（2026-12 抓取）：110100/110110/110200/200100/400020/400021/400070
+    Retry=No，属 sitekey/域/时钟配置问题；110600/110620/200500 与 300*/600* Retry=Yes，
+    属超时/iframe 加载/通用挑战失败，原样重试有意义。裸数字按白名单判配置错，未知码
+    交回默认（可重试）；其余任意文本只有含配置线索且不含瞬态线索才判配置错。
     返回 True 时调用方应把该次失败标成不可重试。
     """
     low = str(text or "").lower().strip()
@@ -137,7 +141,7 @@ def widget_error_is_config(text: str) -> bool:
             low = low[len(prefix):].strip()
             break
     if low.isdigit():
-        return low.startswith("300")
+        return low in _CONFIG_CODES
     if any(k in low for k in _TRANSIENT_HINTS):
         return False
     return any(k in low for k in _CONFIG_HINTS)
