@@ -124,6 +124,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 ## 发版：v6.7.2（2026-12-12）
 
 - 内容：复审闭环（verify 拒收 solved:false / cfsolve 错误只看最后行首 `Error:`、崩溃兜底后置且可重试、Turnstile 码分流（官方表 Retry=No 的 110100/110110/110200/200100/400020/400021/400070=配置，110600/110620/200500/300*/600*=瞬态）、`retryable` 契约钉死与 Go 字段透传）+ 万盾嫁接层 SSRF/畸形输入/签名绑定用例 + 公开站 count-up 首帧防闪、复制焦点归还、场景映射单一来源、空 stages 兜底。
-- 验证（本机实跑，commit `5209389`）：pytest tests/ **1348 passed / 9 skipped（1357 collected）**；Go `-race` 59 Test 全绿；`run.py verify --skip-research-doctor` 全绿（research-doctor 因 `D:\参考项目` 上游示例二进制未构建而失败，该步只影响 stage2 结构断言）；acceptance tracks **UI 70/70、realcalls 46/46、E2E 40/40**（含真浏览器）；独立复审 service r4 + site r2 双 PASS → `evidence/acceptance.json` overall=**passed**。
+- 验证（本机实跑，commit `51a2f33`）：pytest tests/ **1348 passed / 9 skipped（1357 collected）**；Go `-race` 59 Test 全绿；`run.py verify --skip-research-doctor` 全绿（research-doctor 因 `D:\参考项目` 上游示例二进制未构建而失败，该步只影响 stage2 结构断言）；acceptance tracks **UI 70/70、realcalls 46/46、E2E 40/40**（含真浏览器，证据 JSON 的 git_sha 同为 `51a2f33`）；独立复审 service r4 + site r2 双 PASS → `evidence/acceptance.json` overall=**passed**。CI：`ci`（`51a2f33`）success；`site-ci`（`1390fa2`）success，site/ 自该 SHA 起未改动，路径过滤未触发新跑。
 - 站点：build/CSP/content 12-12/typecheck；ui-shots 28 张 failures=0，Benchmarks 1357/59，FAQ 为真实点击展开；截图 2026-12-12 重拍。
 - 发布：见 tag `v6.7.2` 与 GitHub Release；gh-pages 热更新，线上校验 6.7.2/1357。

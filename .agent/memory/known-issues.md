@@ -11,3 +11,9 @@
 - [站点/复审] claude -p 子进程模型 API 连接层不可达：2026-12-12 两次探测 300s/900s 均 timeout（非 diff 大小）。复审轨 blocked 时 site-acceptance.json 保持 partial、旧 FAIL 不改写；网络恢复后重跑 review_diff.py 补闭合。
 - [站点/时区] keywords.json lastReviewed 写"今天"按 UTC 解析在西半球会成为未来日期；门禁给 1 天容差（days < -1 才拒绝），CI 在 UTC 12-11 跑 12-12 日期属正常。
 - [后端/环境] tests/test_research.py 3 项（doctor×2 + memory-limit）在 HEAD worktree 基线同样失败（uv Python 3.13 环境，Job Object/假工具链路径相关），非回归；待更高版本环境复核。
+
+## 2026-12-12（v6.7.2）
+- [复审通道] claude -p 恢复：service 域 r1–r4 与 site 域 r1–r2 均正常产出（此前“连接层不可达”的记录已过时）；单轮 5–10 分钟，r3 一次输出无 VERDICT，按 Findings 处理。
+- [研究台] `run.py verify` 的 research-doctor 依赖 `D:\参考项目\...\cfsolve\target\release\{stage2_snapshot,vm_snapshot,disassemble,vocabulary,probe_plan}.exe`；上游二进制未构建时该步红，用 `--skip-research-doctor`，只影响 stage2 结构断言。
+- [Camoufox] 二进制已 fetch（156.0.1-beta.36），E2E B06/B07 真浏览器路径可用。
+- [Turnstile 码] 权威口径以官方 error-codes 表为准：Retry=No 的 110100/110110/110200/200100/400020/400021/400070 判配置错；300*/600*/110600/110620/200500 可重试。旧“300xxx=配置”的读法是错的。
