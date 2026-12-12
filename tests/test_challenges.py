@@ -264,7 +264,9 @@ def test_http_clearance_still_default(live_server):
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("ERR:300030", True),            # Turnstile 客户端错误码 = 配置/域类
-    ("ERR:110200", True),
+    ("ERR:110200", False),           # 未知错误：瞬态，交回默认
+    ("110600", False),               # 挑战超时：瞬态
+    ("120000", False),               # token 过期：瞬态
     ("err: 300030", True),
     ("300030", True),                # error-callback 直接给裸数字（文档形态）
     ("Error: 300030", True),

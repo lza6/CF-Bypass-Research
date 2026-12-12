@@ -252,7 +252,7 @@ def classify(text: str, code: int) -> SolveError:
             or "unexpected eof" in low or "reset by peer" in low):
         return SolveError(ErrorCode.TRANSPORT, f"网络错误：{text[-200:]}", stage="navigate",
                           retryable=True)
-    if "page has no" in low or "no embedded program" in low:
+    if "page has no" in low or "no embedded program" in low or "unsupported" in low:
         return SolveError(ErrorCode.UNSOLVED, "cfsolve 不支持这个页面或新版挑战（Unsupported）", stage="wait",
                           hint="升级 cfsolve 或换浏览器后端；同一 profile 重试不会变",
                           retryable=False)
@@ -275,7 +275,7 @@ def classify(text: str, code: int) -> SolveError:
             f"cfsolve 异常退出且无结构化错误（exit={code}）：{text.strip()[-120:]}",
             stage="wait",
             hint="看 stderr 尾部确认是否为崩溃/被杀；这不是目标站的防护结论",
-            retryable=False,
+            retryable=True,
         )
     return SolveError(ErrorCode.UNSOLVED, f"cfsolve 失败（exit={code}）：{text[-200:]}", stage="wait",
                       retryable=False)

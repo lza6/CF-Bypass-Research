@@ -78,6 +78,7 @@ from solver.errors import ErrorCode, SolveError
         ("Error: dns error: failed to lookup address information", ErrorCode.TRANSPORT, True, "网络"),
         # "unsupported" 出现在网络错误里（TLS 协议版本）时必须是瞬态，不是"升级 cfsolve"
         ("Error: tls error: unsupported protocol version", ErrorCode.TRANSPORT, True, "网络"),
+        ("Error: unsupported challenge type", ErrorCode.UNSOLVED, False, "Unsupported"),
         # 无法分类：不承诺可重试
         ("Error: something new", ErrorCode.UNSOLVED, False, "exit="),
         # 有输出但没有行首 Error:（panic/被杀）：进度行不得被当成 Blocked/Challenged
@@ -93,7 +94,7 @@ from solver.errors import ErrorCode, SolveError
             "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
             "running its orchestrator\nFetched the orchestrator; deobfuscating it",
             ErrorCode.UNSOLVED,
-            False,
+            True,
             "无结构化错误",
         ),
     ],

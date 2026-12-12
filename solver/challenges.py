@@ -123,9 +123,10 @@ _TRANSIENT_HINTS = ("dns", "network", "timeout", "timed out", "connection", "tls
 def widget_error_is_config(text: str) -> bool:
     """把 Turnstile/reCAPTCHA 的 error-callback 文本判成"配置错"还是"可能是瞬态"。
 
-    Turnstile 的客户端错误码是纯数字（如 300030；文档形态就是裸数字，也可能带
-    `ERR:`/`Error:` 前缀），全部属于 sitekey/域/参数配置类；其余是任意异常文本
-    （可能是网络/超时），只有含配置线索且不含瞬态线索才判配置错。
+    Turnstile 的客户端错误码是纯数字（文档形态就是裸数字，也可能带 `ERR:`/`Error:`
+    前缀）：300xxx 是 sitekey/域/参数配置类；1102xx/1105xx/1106xx/1200xx 等是
+    超时/过期/未知错误，可能是瞬态。其余是任意异常文本（可能是网络/超时），
+    只有含配置线索且不含瞬态线索才判配置错。
     返回 True 时调用方应把该次失败标成不可重试。
     """
     low = str(text or "").lower().strip()
@@ -136,7 +137,7 @@ def widget_error_is_config(text: str) -> bool:
             low = low[len(prefix):].strip()
             break
     if low.isdigit():
-        return True
+        return low.startswith("300")
     if any(k in low for k in _TRANSIENT_HINTS):
         return False
     return any(k in low for k in _CONFIG_HINTS)

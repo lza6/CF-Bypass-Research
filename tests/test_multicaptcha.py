@@ -139,6 +139,12 @@ def test_verify_dispatch_arguments_bind_to_real_signatures():
     hs = importlib.import_module("captchas.hcaptcha.solve")
     inspect.signature(hs.solve_hcaptcha_realpage).bind(
         "https://page/", "sk", timeout_s=30, pre_actions=None, post_fetch=None, proxy=None)
+    # bind 对 **kwargs 形参永远成功；调用方传了 timeout_s，就必须是显式形参。
+    for fn in (ts.solve_and_verify, ts.solve_turnstile_realpage, hs.solve_hcaptcha_realpage):
+        params = inspect.signature(fn).parameters
+        assert "timeout_s" in params, f"{fn.__name__} 未显式接收 timeout_s"
+        assert not any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()), \
+            f"{fn.__name__} 用 **kwargs 吞掉了 timeout_s"
 
 
 def test_normalize_keeps_type_and_error():

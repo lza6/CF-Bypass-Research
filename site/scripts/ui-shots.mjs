@@ -94,14 +94,18 @@ try {
     }
     await page.click('details.mobile-menu summary');
     await shoot(page, 'interact-360-menu-open.jpg');
-    // 关闭菜单再拍 FAQ：菜单浮层会盖住 FAQ；且必须滚到 FAQ 才拍得到展开态。
-    await page.click('details.mobile-menu summary');
+    // 关闭菜单再拍 FAQ：菜单浮层会盖住 FAQ；用真实点击展开并断言到 open 态。
+    await page.evaluate(() => {
+      document.querySelector('details.mobile-menu')?.removeAttribute('open');
+    });
     const faq = page.locator('.faq details').first();
     if ((await faq.count()) > 0) {
-      await faq.evaluate((d) => {
-        d.open = true;
-      });
       await faq.scrollIntoViewIfNeeded();
+      await faq.locator('summary').click();
+      if (!(await faq.evaluate((d) => d.open))) {
+        console.error('FAQ DID NOT OPEN ON CLICK');
+        failures += 1;
+      }
       await shoot(page, 'interact-360-faq-open.jpg');
     }
     const themeBtn = page.locator('.header-actions button').first();

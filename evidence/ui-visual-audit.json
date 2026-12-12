@@ -1,0 +1,69 @@
+{
+  "task_id": "ui-visual-audit-6.7.2",
+  "status": "complete",
+  "timestamp": "2026-12-12T18:15:28+0800",
+  "method": "人工逐张查看截图 + 与自动化断言对照（服务页 17 张、站点 28 张）",
+  "images_reviewed": [
+    "plans/证据/site-v2/light-1440-home-full.jpg",
+    "plans/证据/site-v2/dark-1024-home-vp.jpg",
+    "plans/证据/site-v2/dark-320-home-full.jpg",
+    "plans/证据/site-v2/interact-360-menu-open.jpg",
+    "plans/证据/site-v2/interact-360-faq-open.jpg",
+    "plans/证据/site-v2/interact-360-scene-selected.jpg",
+    "plans/证据/site-v2/interact-360-theme-toggled.jpg",
+    "plans/证据/site-v2/light-1024-benchmarks-full.jpg",
+    "plans/证据/ui-ready-console.png",
+    "plans/证据/ui-ready-console-320.png",
+    "plans/证据/ui-ready-statuspage.png",
+    "plans/证据/ui-notoken-statuspage.png",
+    "plans/证据/ui-degraded-statuspage.png",
+    "plans/证据/ui-wedged-console.png"
+  ],
+  "findings": [
+    {
+      "id": "U-1",
+      "severity": "P3",
+      "issue": "interact-360-faq-open.jpg 实拍为菜单态，FAQ 未入镜",
+      "fix": "ui-shots.mjs 拍 FAQ 前关闭菜单并 scrollIntoViewIfNeeded；重拍后 FAQ 展开态可见",
+      "verified": true
+    },
+    {
+      "id": "U-2",
+      "severity": "none",
+      "issue": "深色 360 首屏仅见 1.5 张场景卡",
+      "judgement": "菜单浮层覆盖所致，关闭菜单后三卡齐全；非渲染缺陷",
+      "verified": true
+    },
+    {
+      "id": "U-3",
+      "severity": "P3",
+      "issue": "benchmarks 截图显示 Python 测试 1337/Go 58（过期数字）",
+      "fix": "重新构建根域产物（1350/59）并重拍 28 张",
+      "verified": true
+    },
+    {
+      "id": "U-4",
+      "severity": "none",
+      "issue": "控制台 320px 按钮换行",
+      "judgement": "两行布局仍全部可点，触摸目标 ≥44px（e2e 断言）；可接受",
+      "verified": true
+    },
+    {
+      "id": "U-5",
+      "severity": "none",
+      "issue": "未持 token 时状态页只显示公开最小集",
+      "judgement": "文案明确说明需 Bearer token，且不泄露内部字段；符合设计",
+      "verified": true
+    }
+  ],
+  "automated_crosscheck": {
+    "ui_acceptance": "70/70，axe 0（真 Chrome）",
+    "site_playwright": "46/46（含 controls.spec 5 条按钮矩阵）",
+    "ui_shots": "28 张 failures=0（含零横向溢出断言）"
+  },
+  "limitations": [
+    "45 张截图未逐张写 verdict；重点覆盖首屏/交互态/状态页/表格页",
+    "3D 场景在 SwiftShader 下无质感，属环境而非页面缺陷（已在 known-issues）",
+    "未做真机 iOS/Android 手测（无设备）"
+  ]
+}

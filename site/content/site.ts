@@ -442,7 +442,7 @@ const zh: Dict = {
       {
         version: "6.7.2",
         date: "2026-12-12",
-        body: "复审闭环：verify 拒收时 solved:false（token 仍返回）；cfsolve 错误只看最后一条行首 Error:，panic 不再误判 Blocked、TLS unsupported 归 transport；retryable 语义钉死并去重；迁移层补 SSRF/畸形输入与签名绑定用例；站点修 count-up rAF/数字抖动、复制降级归还焦点、场景映射单一来源、空 stages 崩溃。测试 1350 项，E2E 40/40（真浏览器）、UI 70/70、realcalls 46/46。",
+        body: "复审闭环：verify 拒收时 solved:false（token 仍返回）；cfsolve 错误只看最后一条行首 Error:，panic 不再误判 Blocked、TLS unsupported 归 transport；retryable 语义钉死并去重；迁移层补 SSRF/畸形输入与签名绑定用例；站点修 count-up rAF/数字抖动、复制降级归还焦点、场景映射单一来源、空 stages 崩溃。测试 1357 项，E2E 40/40（真浏览器）、UI 70/70、realcalls 46/46。",
       },
       {
         version: "6.7.1",
@@ -830,7 +830,7 @@ const en: Dict = {
       {
         version: "6.7.2",
         date: "2026-12-12",
-        body: "Review closeout: verify rejection now reports solved:false (token still returned); cfsolve errors match only the last Error: line, so panics are not misread as Blocked and TLS 'unsupported protocol' maps to transport; retryable semantics pinned and deduplicated; gateway SSRF/malformed-input and signature-binding tests added; site fixes for count-up rAF and value jitter, copy-fallback focus restore, single-source scene mapping, empty stages. 1350 tests, E2E 40/40 with a real browser, UI 70/70, realcalls 46/46.",
+        body: "Review closeout: verify rejection now reports solved:false (token still returned); cfsolve errors match only the last Error: line, so panics are not misread as Blocked and TLS 'unsupported protocol' maps to transport; retryable semantics pinned and deduplicated; gateway SSRF/malformed-input and signature-binding tests added; site fixes for count-up rAF and value jitter, copy-fallback focus restore, single-source scene mapping, empty stages. 1357 tests, E2E 40/40 with a real browser, UI 70/70, realcalls 46/46.",
       },
       {
         version: "6.7.1",

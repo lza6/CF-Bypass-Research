@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // The static HTML ships the final value so no-JS readers and SEO see the real
 // number; once hydrated, the value rolls from 0 over 600ms when it enters the
@@ -42,6 +42,18 @@ export default function MetricCountUp({
       value.slice(0, start) + num.toFixed(parsed.decimals) + value.slice(end)
     );
   };
+
+  // Zero before the first paint only for metrics already on screen, so the
+  // static final value never flashes before the roll starts; below-fold ones
+  // stay at the final value until their observer fires.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!parsed || !el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) setDisplay(format(0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
