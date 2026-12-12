@@ -69,6 +69,18 @@ capture-proxy --fingerprint profiles/safari-26-ios.json \
               --out ./captures --ca-dir ./proxy-ca
 ```
 
+> 若在**同一台机器上**用 `challenge` 走这份 capture-proxy 抓包（而不是让外部真机走代理），
+> 要给 `challenge` 加 `--trust-ca ./proxy-ca/ca.pem`，否则它会拒收 MITM 签出的证书。
+> 外部真机走代理的流程不需要这个参数。
+
+> 参考参数（`D:\参考项目\...\HitamLegit6777__cfast` 的 `profile_fast.json`）：profile 里的
+> `timeline`（script_fetch 60 / init_start 180 / sent 210）与 `intervals`（initialise 3 / collect 12）
+> 可以整体压缩，得到更快的求解；代价是与真实浏览器时序差得更远，先小样本验证再采用。
+
+> ⚠️ **不要用参考根里的 cfsolve 快照覆盖本仓库的版本**：那份快照不含本项目 fork 的两处补丁
+> （`MAXIMUM_CALL_DEPTH` 的 VM 调用深度上限、`--alphabet/--modulus` 覆盖），覆盖会静默丢修复。
+> 本仓库以 `tools/cfsolve-patches/` + `PATCHES.json` 为准。
+
 然后给你两个值：**代理地址** `192.168.1.2:<PORT>`、**CA 下载地址** `http://proxy.ca/ssl`。
 
 ### 第 2 步：你手机设置代理 + 装 CA（你做）

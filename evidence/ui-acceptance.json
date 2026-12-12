@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T18:30:34",
-  "git_sha": "9e54ec6",
+  "generated_at": "2026-12-12T15:13:26",
+  "git_sha": "862b28b",
   "total": 70,
   "passed": 70,
   "failed": 0,
@@ -424,7 +424,7 @@
       "case": "不可达",
       "name": "不可达/页面加载失败可被捕获",
       "ok": true,
-      "detail": "Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5"
+      "detail": "Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:4"
     }
   ],
   "axe": [

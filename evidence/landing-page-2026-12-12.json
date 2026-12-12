@@ -1,0 +1,27 @@
+{
+  "task_id": "landing-page-2026-12-12",
+  "status": "done",
+  "timestamp": "2026-12-12T03:45:00Z",
+  "scope": "计划书/品牌落地页设计计划指南.md Phase 1：h1 强调词拆分（Cloudflare 过盾）、PipelineStepper、场景等价表并入流水线节",
+  "commands_executed": [
+    { "cmd": "npm run lint", "exit_code": 0 },
+    { "cmd": "npm run typecheck", "exit_code": 0 },
+    { "cmd": "npm run test:content", "exit_code": 0, "note": "12/12；并发会话的 Styleguide 硬编码值已按门禁改为中性样例" },
+    { "cmd": "npm run test:tokens && npm run test:contrast", "exit_code": 0, "note": "35 文件 0 硬编码色；双主题对比度通过" },
+    { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0, "note": "12 可索引 + 2 noindex + 404，OG 1200x630 冻结" },
+    { "cmd": "npm run verify:site", "exit_code": 0, "note": "14 路由 axe 0；reduced-motion/webgl-disabled 均 static" },
+    { "cmd": "npx playwright test tests/e2e/site.spec.ts tests/e2e/viewport.spec.ts", "exit_code": 0, "note": "41/41 通过（含新增 2 条步进器用例）" },
+    { "cmd": "npm run test:bundle", "exit_code": 0, "note": "initial 236,017/256,000；three 241,853/266,240；css 6,593/25,600" },
+    { "cmd": "npm run lighthouse; npm run lighthouse:mobile", "exit_code": 0, "note": "桌面 1.0/1.0（LCP 308–395ms、TBT 0）；移动 0.99–1.0（LCP ≈1.2s）；宿主机 85% 负载时出现过一轮 0.84/2429ms 波动，已复跑确认稳定值" }
+  ],
+  "changed_files": [
+    "site/content/site.ts",
+    "site/components/pages/Home.tsx",
+    "site/components/PipelineStepper.tsx",
+    "site/app/globals.css",
+    "site/tests/e2e/site.spec.ts",
+    "site/components/pages/Styleguide.tsx",
+    "计划书/品牌落地页设计计划指南.md"
+  ],
+  "not_done": ["真机手测", "线上部署（D-1 授权项）"]
+}

@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-12-12",
-  "siteUrl": "https://lza6.github.io/CF-Bypass-Research",
-  "placeholder": false,
+  "siteUrl": "http://localhost:3100",
+  "placeholder": true,
   "indexable": [
     "/",
     "/how-it-works/",
