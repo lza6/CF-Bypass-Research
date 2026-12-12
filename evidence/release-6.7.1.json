@@ -3,7 +3,7 @@
   "status": "complete",
   "timestamp": "2026-12-12T16:05:54+0800",
   "version": "6.7.1",
-  "commit": "31edfe3",
+  "commit": "f8f8872",
   "commands_executed": [
     {
       "cmd": "python -m pytest tests/ -q",
@@ -139,5 +139,14 @@
     "channel": "independent reviewer subagent + claude -p",
     "final": "Request Changes → 全部修复并复验",
     "report": "evidence/code-review-6.7.1-service.md"
-  }
+  },
+  "deploy": {
+    "method": "GitHub Pages gh-pages (static export)",
+    "gh_pages_commit": "d0bf506",
+    "deployed_sha": "f8f8872",
+    "live_checks": "/, /en/, /benchmarks/, /changelog/ 全 200；benchmarks 显示 1337",
+    "rollback": "对 gh-pages 上一 deploy commit git revert 后推送"
+  },
+  "note": "code SHA；tag v6.7.1 指向包含本证据文件的 docs 提交，二者内容一致（仅 docs/证据差异）",
+  "verification_pipeline": "run.py verify 15 步全绿（本机实跑，含覆盖率/ruff/compileall/门禁/E2E/service_report/doctor）"
 }
