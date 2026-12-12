@@ -22,3 +22,6 @@
 11. 部署 SHA 纪律：`deploy-gh-pages.ps1` 对脏 site/ 工作树自动把 SHA 标 `-dirty`——对账/回滚时认这个标记，不要把带 -dirty 的部署 commit 当成对应 HEAD。
 12. 复审网络阻塞：`claude -p` timeout 是**外部依赖不可达**而非代码问题；保持 acceptance=partial、旧 FAIL 不改写、重试原通道，禁止降级冒充 PASS（2026-12-12 实证 300s/900s 两次 timeout）。
 13. 版本线：CHANGELOG 版本号必须等于 docs/facts.json version（validate-docs 硬门禁）；并行批次在途时你的条目只能归 [Unreleased]。
+14. 复审报告逐条对照**当前工作树**复验：`review_diff.py` 偶发基于过期 diff（v6.7.2 r4 引用了已修复的行），每条 P1/P2 先判 HOLDS / STALE / PARTIAL；涉及外部错误码、API 语义的结论以官方文档**现抓**为准（v6.7.2 实证：Turnstile 码表把 300xxx=Retry Yes、110200=Retry No，凭记忆的判断是反的）。
+15. 测试数变动会连锁 README / docs/00-索引 / test_ledger / site/data/benchmarks / site changelog / CHANGELOG：`validate-docs --write` 后一次性全改，再重建站点并重拍 `plans/证据/site-v2`（人工看一页确认数字），否则截图与线上数字过期。
+16. 部署后线上三查：7 条路由 200、`/changelog/` 含新版本号、`/benchmarks/` 含新计数（用 ctx_execute fetch，不引原文进上下文）。
