@@ -6,6 +6,7 @@
 
 - `/solve` 迁移层：`verify_success:false` 时 `solved:false`（token 仍返回便于排障），读 `solved` 的自动化不再提交被站点拒收的 token；verify 分支与另两条路径共用 `timeout_s` 预算（卡住的验证 POST 按调用方 deadline 终止）。
 - `cfsolve_backend.classify()`：只看最后一条行首 `Error:`；无结构化错误的多行输出（panic/被杀）不再把进度行误判成 Blocked/Challenged；`tls error: unsupported protocol` 归 transport 而非"升级 cfsolve"；Config/Rejected 用 vendor 源码真实 Display 文案。
+- Turnstile error-callback 码按官方 error-codes 表分流：110100/110110/110200/200100/400020/400021/400070 为配置错（Retry=No），110600/110620/200500/300*/600* 为瞬态（Retry=Yes），未知数字码交回默认可重试。
 - `retryable`：定义钉死为"原样再发是否可能成功"；Challenged/Blocked/413 与后端契约违规为 false；`RETRYABLE_BY_CODE` 去重并加穷尽性用例。
 - 迁移层补齐 `verify_url/page_url` SSRF 与畸形 `post_fetch` 用例；分发参数用 `inspect.signature.bind` 对真实签名做契约测试（防 kwarg 漂移线上 500）。
 - 公开站组件修复（独立复审 P2）：`MetricCountUp` 取消残留 rAF、按原串拼接数字（消除 "18.43 s" 抖动）、不在挂载时预写 0；`CodeBlock` 降级复制后归还焦点；`SceneLink` 的 benchmark→场景映射从 `WALL_NODES` 派生；`PipelineStepper` 空 stages 不再崩页。
