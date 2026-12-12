@@ -2,4 +2,4 @@
 :HL["/CF-Bypass-Research/_next/static/media/bricolage_grotesque_latin_wght_normal-s.p.1iqnhac4m3hwo.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"(zh)","h":112,"c":"$Q2"}]]
-0:{"b":"joDd-r12FSOp5rQf50ES4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Gc-pySAYcabkGsZe2eYPm","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
