@@ -132,6 +132,7 @@ try:  # 作为包导入（tests / 未来 solver 包）
         READ_TURNSTILE_TOKEN,
         TURNSTILE_SELECTOR,
         ENSURE_RECAPTCHA_JS,
+        widget_error_is_config,
         START_RECAPTCHA,
         READ_RECAPTCHA,
         NOMINAL_TTL,
@@ -221,6 +222,7 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         READ_TURNSTILE_TOKEN,
         TURNSTILE_SELECTOR,
         ENSURE_RECAPTCHA_JS,
+        widget_error_is_config,
         START_RECAPTCHA,
         READ_RECAPTCHA,
         NOMINAL_TTL,
@@ -1467,17 +1469,14 @@ class Solver:
                     return value, "cf-turnstile-response"
                 time.sleep(POLL_INTERVAL)
             if widget_error:
-                # widget_error 是页面 error-callback 的任意文本，也可能是网络/超时类。
-                # 只有能识别为配置错（sitekey/域不匹配）才声明不可重试，其余交给默认值。
-                _wl = str(widget_error).lower()
-                _cfg = any(k in _wl for k in ("sitekey", "site key", "domain", "not allowed",
-                                              "invalid site", "invalid key"))
+                # widget_error 是页面 error-callback 的任意文本；只有数字错误码与
+                # 含 sitekey/域线索的才判配置错，其余交给默认值（可能是网络/超时）。
                 raise SolveError(
                     ErrorCode.UNSOLVED,
                     f"Turnstile widget 渲染失败：{widget_error[:160]}",
                     stage="wait",
                     hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
-                    retryable=False if _cfg else None,
+                    retryable=False if widget_error_is_config(widget_error) else None,
                 )
             return "", "cf-turnstile-response"
 
@@ -1514,13 +1513,10 @@ class Solver:
                 return value, "g-recaptcha-response"
             time.sleep(POLL_INTERVAL)
         if widget_error:
-            _wl = str(widget_error).lower()
-            _cfg = any(k in _wl for k in ("sitekey", "site key", "domain", "not allowed",
-                                          "invalid site", "invalid key"))
             raise SolveError(
                 ErrorCode.UNSOLVED, f"reCAPTCHA 执行失败：{widget_error[:160]}", stage="wait",
                 hint="确认 sitekey 与页面匹配；v3 需要站点已启用该 action",
-                retryable=False if _cfg else None,
+                retryable=False if widget_error_is_config(widget_error) else None,
             )
         return "", "g-recaptcha-response"
 

@@ -103,13 +103,42 @@ def test_normalize_single_success_predicate(raw, solved):
 
 
 def test_normalize_flags_verify_rejection_even_with_token():
-    """token 拿到但站点 verify 拒收：solved 仍为 true，但 error 必须写明原因。"""
+    """token 拿到但站点 verify 拒收：solved 必须为 false（自动化读 solved 会提交死 token）。"""
     out = mc._normalize("turnstile_x", {
         "token": "T", "verify_success": False,
         "verify_status": 403, "verify_error_codes": ["invalid-input-response"],
     }, 1.0)
-    assert out["solved"] is True
+    assert out["solved"] is False
     assert "rejected" in (out.get("error") or "")
+    assert out["token"] == "T"      # 产物仍返回，便于排障
+
+
+def test_verify_dispatch_symbols_exist_on_real_modules():
+    """防未 mock 的 ImportError：分发点用到的三个函数必须真实存在（整套 mock 测试看不见）。"""
+    import importlib
+
+    ts = importlib.import_module("captchas.turnstile.solve")
+    for name in ("solve_and_verify", "solve_turnstile", "solve_turnstile_realpage"):
+        assert hasattr(ts, name), f"captchas.turnstile.solve 缺 {name}"
+    hs = importlib.import_module("captchas.hcaptcha.solve")
+    for name in ("solve_hcaptcha", "solve_hcaptcha_invisible", "solve_hcaptcha_realpage"):
+        assert hasattr(hs, name), f"captchas.hcaptcha.solve 缺 {name}"
+
+
+def test_verify_dispatch_arguments_bind_to_real_signatures():
+    """按分发点的真实调用形状 bind 签名：位置/关键字写错必须在 CI 红，而不是线上 500。"""
+    import importlib
+    import inspect
+
+    ts = importlib.import_module("captchas.turnstile.solve")
+    inspect.signature(ts.solve_and_verify).bind(
+        "sk", "https://site/verify", {}, "act", "cdata", "https://page/",
+        proxy="http://p:1", timeout_s=30.0)
+    inspect.signature(ts.solve_turnstile_realpage).bind(
+        "https://page/", "sk", timeout_s=30, pre_actions=None, post_fetch=None, proxy=None)
+    hs = importlib.import_module("captchas.hcaptcha.solve")
+    inspect.signature(hs.solve_hcaptcha_realpage).bind(
+        "https://page/", "sk", timeout_s=30, pre_actions=None, post_fetch=None, proxy=None)
 
 
 def test_normalize_keeps_type_and_error():

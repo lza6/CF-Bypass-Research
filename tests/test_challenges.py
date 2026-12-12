@@ -260,3 +260,17 @@ def test_http_clearance_still_default(live_server):
     """不带 want 时必须仍是 clearance（向后兼容）。"""
     status, body = _post(live_server, {"url": HOST, "timeout": 10})
     assert status == 200 and body["want"] == "clearance" and body["cf_clearance"]
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("ERR:300030", True),            # Turnstile 客户端错误码 = 配置/域类
+    ("ERR:110200", True),
+    ("err: 300030", True),
+    ("ERR:network timeout", False),  # 文本类可能是网络/超时，交回默认
+    ("ERR:Timeout waiting for token", False),
+    ("sitekey mismatch", True),
+    ("Turnstile error: invalid domain", True),
+    ("", False),
+])
+def test_widget_error_is_config(text, expected):
+    assert ch.widget_error_is_config(text) is expected

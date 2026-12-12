@@ -88,9 +88,11 @@ async def solve_turnstile(sitekey: str, url: str, action: str = None,
 async def solve_and_verify(sitekey: str, verify_url: str,
                            verify_payload: dict = None,
                            action: str = None, cdata: str = None,
-                           page_url: str = None, proxy: str = None) -> dict:
+                           page_url: str = None, proxy: str = None,
+                           timeout_s: float = 30.0) -> dict:
     """Solve via route-intercept, then verify from the same browser session."""
     t0 = time.monotonic()
+    budget_ms = max(5_000, int(float(timeout_s) * 1000))
     async with _solve_lock:
         target = page_url or verify_url
         div = (f'<div class="cf-turnstile" data-sitekey="{sitekey}"'
@@ -105,7 +107,7 @@ async def solve_and_verify(sitekey: str, verify_url: str,
                 await page.route(route_glob(target), lambda r: r.fulfill(
                     body=page_data, status=200))
                 await page.goto(target, wait_until="domcontentloaded",
-                                timeout=30000)
+                                timeout=budget_ms)
                 token = await _get_turnstile_response_route(page)
                 log.info("Route-intercept: token obtained in %.1fs",
                          time.monotonic() - t0)
@@ -114,8 +116,11 @@ async def solve_and_verify(sitekey: str, verify_url: str,
                 payload["token"] = token
                 # Parameterized: verify_url + payload pass as evaluate() args, never
                 # interpolated into JS source (injection-safe).
-                result = await fetch_from_page(
-                    page, verify_url, "POST", json.dumps(payload))
+                # 预算与调用方 timeout 一致：验证 POST 卡住时按 deadline 超时，而不是等外层宽限。
+                result = await asyncio.wait_for(
+                    fetch_from_page(page, verify_url, "POST", json.dumps(payload)),
+                    timeout=float(timeout_s),
+                )
                 codes = _error_codes(result["body"])
                 # Do NOT log the response body — it may carry session tokens/JWTs.
                 log.info("Route-intercept verify: %d codes=%s",

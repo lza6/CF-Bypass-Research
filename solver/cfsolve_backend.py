@@ -229,6 +229,17 @@ def classify(text: str, code: int) -> SolveError:
     starts = [i for i, line in enumerate(lines) if line.lstrip().startswith("error:")]
     if starts:
         low = "\n".join(lines[starts[-1]:])
+    elif len(lines) > 1 and low.strip():
+        # 多行输出却没有行首 Error:：通常是 panic/被外部杀。不能拿进度行当错误行
+        # （进度行含 "answered http … challenge page"，会误判成 Blocked/Challenged）。
+        # 单行文本（如 "Network error: …"）仍走下面的正常映射。
+        return SolveError(
+            ErrorCode.UNSOLVED,
+            f"cfsolve 异常退出且无结构化错误（exit={code}）：{text.strip()[-120:]}",
+            stage="wait",
+            hint="看 stderr 尾部确认是否为崩溃/被杀；这不是目标站的防护结论",
+            retryable=False,
+        )
 
     if "without a challenge page" in low or "no .cf-turnstile container" in low:
         # 后者是真实 stderr（steamdb/udemy/quora 对该 persona 不弹挑战），
@@ -245,7 +256,12 @@ def classify(text: str, code: int) -> SolveError:
         return SolveError(ErrorCode.NOT_CONFIGURED, "cfsolve profile 或参数无效（Config）", stage="admit",
                           hint="重录 profile（capture-proxy）或检查 --cfsolve-profile / --sitekey 参数",
                           retryable=False)
-    if "page has no" in low or "no embedded program" in low or "unsupported" in low:
+    if ("timed out" in low or "timeout" in low or "dns" in low or "tls" in low
+            or "connection" in low or "connect" in low or "network" in low
+            or "unexpected eof" in low or "reset by peer" in low):
+        return SolveError(ErrorCode.TRANSPORT, f"网络错误：{text[-200:]}", stage="navigate",
+                          retryable=True)
+    if "page has no" in low or "no embedded program" in low:
         return SolveError(ErrorCode.UNSOLVED, "cfsolve 不支持这个页面或新版挑战（Unsupported）", stage="wait",
                           hint="升级 cfsolve 或换浏览器后端；同一 profile 重试不会变",
                           retryable=False)
@@ -259,10 +275,6 @@ def classify(text: str, code: int) -> SolveError:
         # README 规定可重试（换 profile 再解）
         return SolveError(ErrorCode.UNSOLVED, "Cloudflare 拒收这次解答（Rejected）", stage="wait",
                           hint="profile 可能过期：用 capture-proxy 重新录一份",
-                          retryable=True)
-    if ("timed out" in low or "dns" in low or "tls" in low or "connection" in low
-            or "network" in low or "unexpected eof" in low or "reset by peer" in low):
-        return SolveError(ErrorCode.TRANSPORT, f"网络错误：{text[-200:]}", stage="navigate",
                           retryable=True)
     return SolveError(ErrorCode.UNSOLVED, f"cfsolve 失败（exit={code}）：{text[-200:]}", stage="wait",
                       retryable=False)

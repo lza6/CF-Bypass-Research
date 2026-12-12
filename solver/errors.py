@@ -81,7 +81,6 @@ RETRYABLE_BY_CODE: dict[ErrorCode, bool] = {
     ErrorCode.UNSOLVED: True,
     ErrorCode.INVALID_REQUEST: False,    # 参数错：改正后是新请求
     ErrorCode.UNAUTHORIZED: False,
-    ErrorCode.UNAUTHORIZED: False,
     ErrorCode.NOT_FOUND: False,
     ErrorCode.METHOD_NOT_ALLOWED: False,
     ErrorCode.NOT_CONFIGURED: False,     # 缺依赖/未配置，重试不会变

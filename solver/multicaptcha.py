@@ -112,6 +112,11 @@ def _normalize(type_: str, result: dict, elapsed: float) -> dict:
     result = dict(result or {})
     solved = bool(result.get("token") or result.get("cf_clearance")
                   or result.get("verify_success") or result.get("success"))
+    # verify 明确失败时不能报 solved：调用方读 solved 就会把被站点拒收的 token 当成功提交。
+    # token 字段仍保留（产物确实拿到了），失败原因由下面的 error 写清。
+    verify_rejected = result.get("verify_success") is False
+    if verify_rejected:
+        solved = False
     out = {"type": type_, "solved": solved, "ok": True, "elapsed": round(elapsed, 3)}
     out.update(result)
     out["solved"] = solved          # 防止 result 里带 solved 覆盖归一结果
@@ -119,15 +124,12 @@ def _normalize(type_: str, result: dict, elapsed: float) -> dict:
     # setdefault 对"键存在但值为 None"无效，所以显式判空。
     if solved:
         out.setdefault("error", None)
-        # token 拿到但站点在 verify 步骤拒收：solved 仍为 true（产物确实拿到了），
-        # 但必须给出可行动的原因，否则只看 solved 的调用方会当成成功。
-        if result.get("verify_success") is False and not out.get("error"):
-            out["error"] = (
-                "target site rejected the token on verify "
-                f"(status={result.get('verify_status')}, codes={result.get('verify_error_codes')})"
-            )
     elif not out.get("error"):
-        out["error"] = "no product harvested"
+        out["error"] = (
+            "target site rejected the token on verify "
+            f"(status={result.get('verify_status')}, codes={result.get('verify_error_codes')})"
+            if verify_rejected else "no product harvested"
+        )
     return out
 
 
@@ -257,7 +259,8 @@ async def _dispatch(module, type_, body, url, sitekey, proxy, deadline) -> dict:
         if body.get("verify_url"):
             r = await solve_and_verify(
                 sitekey, body["verify_url"], body.get("verify_payload") or {},
-                action, body.get("cdata"), body.get("page_url"), proxy=proxy)
+                action, body.get("cdata"), body.get("page_url"), proxy=proxy,
+                timeout_s=deadline)
         elif real_page:
             r = await solve_turnstile_realpage(
                 url, sitekey, timeout_s=deadline, pre_actions=pre, post_fetch=post,

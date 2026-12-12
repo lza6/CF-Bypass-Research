@@ -76,8 +76,18 @@ from solver.errors import ErrorCode, SolveError
         # Network：wreq/io 的内嵌消息（Display 直接透出）
         ("Error: operation timed out", ErrorCode.TRANSPORT, True, "网络"),
         ("Error: dns error: failed to lookup address information", ErrorCode.TRANSPORT, True, "网络"),
+        # "unsupported" 出现在网络错误里（TLS 协议版本）时必须是瞬态，不是"升级 cfsolve"
+        ("Error: tls error: unsupported protocol version", ErrorCode.TRANSPORT, True, "网络"),
         # 无法分类：不承诺可重试
         ("Error: something new", ErrorCode.UNSOLVED, False, "exit="),
+        # 有输出但没有行首 Error:（panic/被杀）：进度行不得被当成 Blocked/Challenged
+        (
+            "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
+            "running its orchestrator\nFetched the orchestrator; deobfuscating it",
+            ErrorCode.UNSOLVED,
+            False,
+            "无结构化错误",
+        ),
     ],
 )
 def test_classify_maps_real_display_text(
@@ -111,3 +121,10 @@ def test_payload_carries_retryable() -> None:
     assert payload["retryable"] is True
     assert payload["error_code"] == "timeout"
     assert payload["stage"] == "wait"
+
+
+def test_retryable_table_covers_every_code() -> None:
+    """新增错误码时必须同步 RETRYABLE_BY_CODE——漏项会静默按 False 处理。"""
+    from solver.errors import RETRYABLE_BY_CODE
+
+    assert set(RETRYABLE_BY_CODE) == set(ErrorCode)
