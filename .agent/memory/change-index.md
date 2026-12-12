@@ -7,3 +7,5 @@
 - v6.7.0 收口（79031b5）：用户 6.7.0 工作树（solver/tests/docs/README/CHANGELOG 等 100 文件）；.agent/skills 八件套；scripts/{deploy-gh-pages,rotate_logs}.ps1；38 文件 EOL 归一化。
 - 复审二轮修复（1f8218d）：scripts/review_diff.py（--base/字节截断/未提交警告）、scripts/{rotate_logs,deploy-gh-pages}.ps1、tests/test_service.py（janitor 跨平台测试）。
 - 站点 6.7.0 文案：site/content/site.ts（CTA「查看 API 文档」）、site/data/benchmarks.ts（tests.python 1312）。
+
+- 站点四类验收收口（12-12）：fae91d9（CodeBlock 三态/site.ts 承载段/controls.spec/门禁双向/deploy -dirty 检测）/ 7bd2303（test_ledger §1.5、README、总状态清单 §0.1、美学 §4.5）/ d76119a（后端万盾嫁接 real_page/verify_url/SSRF 守卫 + test_compat fake 修复）/ 133d22a（pydoll CDP 坐标研究注释）/ 7cf3353（docs/站点-四类验收流水线.md）/ 4f520c2（docs 数字同步 1331/3330）/ dac232e（golden retryable）；gh-pages 1237e37。

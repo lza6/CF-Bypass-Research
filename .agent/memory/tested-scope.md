@@ -12,3 +12,10 @@
 | `pytest tests/test_service.py -k janitor_loop` | 1 passed（2.18s） | 12-11 |
 
 未测范围：真机 iOS/Android；camoufox 真浏览器过盾；CF Pages 生产；GitHub Pages 线上冒烟（部署后补）。
+
+时间：2026-12-12（第二轮）。
+| uv run --with-requirements requirements.txt --with-requirements requirements-dev.txt python -m pytest tests/ -q | 1320 passed / 3 failed（test_research 既存环境）/ 8 skipped，1331 collected | 12-12 |
+| go test -count=1 -race ./...（gocfsolve） | ok 7.07s | 12-12 |
+| site: npx playwright test | 46/46（含 controls 矩阵 5） | 12-12 |
+| site: LHCI 双档 | 桌面 100/98、移动 95/97，LCP 0.4-1.3s，CLS 0 | 12-12 |
+| run.py smoke | 通过：/health ready（browser=None）· /detect example.com→direct · SSRF 守卫 400；exit 0 | 12-12 |

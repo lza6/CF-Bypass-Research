@@ -14,3 +14,6 @@
 
 禁止：删除测试让它绿、放宽断言、在未备份时删数据文件、跳过 CI。
 已知坑：本机全局 NODE_ENV=development 会让站点 build 崩（_global-error useContext）——构建用 NODE_ENV=production；uv shim 拦截 python，用 `C:/Python314/python.exe` 或 `uv run`。
+
+
+补充：gh-pages 部署 commit 的 SHA 若带 `-dirty` 表示内容含未提交改动，回滚时不能用它对账 HEAD；先用 `git diff <deploy-sha> -- site/` 确认差异再决定 revert 目标。

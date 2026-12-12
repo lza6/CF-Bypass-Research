@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-12 — 站点四类验收收口 + 后端万盾批次收口</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-12</h1>
+<div class="sub">站点四类验收收口 + 后端万盾嫁接批次收口 · 仓库 master@dac232e · 线上 https://lza6.github.io/CF-Bypass-Research/（gh-pages 1237e37）</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>上一轮站点 Vibe-Coding 批次上线后，对抗审查发现三个真实缺陷：①新增 6 行 SEO 关键词在页面零承载（空头支票）；②SEO 新鲜度门禁放过未来日期（<code>reviewed -1 days</code> 仍通过）；③GitHub Pages 部署 commit 标注的 SHA 与实际内容不符。同时四类验收缺"按钮级"证据（用户点名"按钮到底能不能按成功"），且有并行后端批次（万盾嫁接层）未验证未提交。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>关键词：补内容承载而非删除词行</td><td>保留 SEO 面；在 how-it-works 增加第 6 节（检测面与替代），事实取自 docs/检测-防护识别.md，不造数字</td></tr>
+<tr><td>复审轨：重试 <code>claude -p</code> 原通道</td><td>子进程模型 API 连接不可达（300s/900s timeout）→ 保持 partial、不降级冒充 PASS</td></tr>
+<tr><td>视差与数字滚动：保留并回写美学计划</td><td>美学计划 §4.5 曾明令不做；线上体验已验收 → 修订计划而非回退功能，消除文档矛盾</td></tr>
+<tr><td>后端批次接手收口</td><td>先在 HEAD worktree 复现失败基线，再判"既存 vs 回归"，只修回归（test_compat fake 接口）</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<ul>
+<li><b>D-01</b>：how 页第 6 节承载 bot management / puppeteer / nodriver / curl_cffi / JA3；docs 补 cf_clearance 复用段；FAQ 每语言 8 条（ScraperAPI 对照）。</li>
+<li><b>D-02</b>：<code>check-seo-freshness.mjs</code> 拒绝未来日期（1 天时区容差）。</li>
+<li><b>D-03</b>：<code>deploy-gh-pages.ps1</code> 脏 <code>site/</code> 自动把部署 SHA 标 <code>-dirty</code>。</li>
+<li><b>复制反馈</b>：<code>CodeBlock</code> 三态（clipboard → execCommand → 失败文案），6 调用点双语。</li>
+<li><b>按钮矩阵</b>：<code>site/tests/e2e/controls.spec.ts</code> 5 用例（墙场景↔表格 aria-current 联动、三内链真实落地、复制失败提示、词表承载、skip-link+主题）。</li>
+<li><b>后端</b>：万盾嫁接层 real_page/verify_url 接线 + 子 URL SSRF 守卫；test_compat fake 补 <code>solve_hcaptcha_realpage</code>；golden 更新 retryable 字段（docs/API.md 同源说明）；docs 数字同步 1331/3330。</li>
+</ul>
+
+<h2>4. 链路图</h2>
+<pre>
+keywords.json(18行) ──断言──► 页面内容(how 第6节/docs/FAQ) ──► 线上 grep ≥1
+check-seo-freshness ──► 未来日期拒绝(1天容差)
+deploy-gh-pages.ps1 ──► build(real origin) ──► CSP ──► gh-pages worktree ──► push ──► Pages
+site-acceptance.json = gate✅ ui✅ e2e✅ review⏳(claude -p blocked) → overall=partial
+</pre>
+
+<h2>5. 验证证据（本机真实执行）</h2>
+<table>
+<tr><th>项</th><th>结果</th></tr>
+<tr><td>站点全链</td><td class="ok">lint/typecheck/build/CSP 18 hash/content 12-12/tokens/contrast/seo/bundle/verify:site axe 0</td></tr>
+<tr><td>Playwright</td><td class="ok">46/46（含 controls 矩阵 5）</td></tr>
+<tr><td>LHCI</td><td class="ok">桌面 100/98–100（LCP 0.4–1.1s）；移动 95–97（LCP 1.2s、CLS 0）</td></tr>
+<tr><td>ui-shots</td><td class="ok">28 张 failures=0</td></tr>
+<tr><td>后端 pytest（标准环境）</td><td class="ok">1320 passed / 3 failed（test_research 既存环境，HEAD 同红）/ 8 skipped = 1331</td></tr>
+<tr><td>Go</td><td class="ok">58 Test -race 全绿（7.07s）</td></tr>
+<tr><td>run.py smoke</td><td class="ok">/health ready、/detect example.com→direct、SSRF 守卫 400</td></tr>
+<tr><td>线上冒烟</td><td class="ok">9 路由 200；how 5 词各 ≥2；docs cf_clearance；FAQ 8；sitemap 2026-12-12；benchmarks 1331；404 正确</td></tr>
+<tr><td>CI</td><td class="ok">ci(dac232e) success；site-ci success</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>部署回滚：revert gh-pages <code>deploy:</code> commit 自动重建，或对上一 SHA 重跑 <code>deploy-gh-pages.ps1</code>。</li>
+<li>代码回滚：<code>git revert &lt;sha&gt;</code>（禁止 force push）；本轮三个站点 commit 互不依赖。</li>
+<li>golden 更新属有意契约变化（新增 retryable 字段，不改变状态码与既有字段）。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>复审轨 <b>blocked</b>：<code>claude -p</code> 连接层 timeout（两次探测），<code>site-acceptance.json</code> overall 保持 partial。</li>
+<li>真机 iOS/Android、真实 GPU 3D 观感、GSC 关键词数据：外部受限。</li>
+<li><code>test_research</code> 3 项为既存环境失败（HEAD worktree 基线同红）。</li>
+</ul>
+
+<h2>8. 测验（自测 10/10，答案见折叠）</h2>
+<div class="quiz">
+<ol>
+<li>【选择】关键词行"修复"的验收标准是什么？<br>A. 词表 JSON 变多 B. 线上页面 curl 到该词 ≥1 C. CHANGELOG 写一句 D. 截图里有按钮<br>
+<details><summary>答案</summary>B。placement 只是声明，必须被页面内容承载且线上可 grep。</details></li>
+<li>【判断】SEO 新鲜度门禁现在会拒绝"lastReviewed 是明天"的输入。（该说法是否整体成立？）<br><details><summary>答案</summary>成立但有 1 天时区容差：<code>days &lt; -1</code> 才拒绝，因为"今天"按 UTC 解析在西半球会显示为未来 1 天。</details></li>
+<li>【选择】部署 commit 的 SHA 后出现 <code>-dirty</code> 意味着？<br>A. git 仓库损坏 B. 构建内容含未提交的 site/ 改动 C. 需要 force push D. CI 失败<br>
+<details><summary>答案</summary>B。回滚对账时不能拿它当 HEAD。</details></li>
+<li>【简答】复制按钮在 clipboard API 不可用时现在的行为？<br><details><summary>答案</summary>降级 <code>document.execCommand('copy')</code>；仍失败则按钮显示失败文案（1.6s 复位），不再静默。</details></li>
+<li>【选择】按钮级矩阵（controls.spec.ts）验证的核心点？<br>A. 按钮存在 B. 点击后状态真实变化且跨组件联动（aria-current/面板/路由） C. 截图漂亮 D. bundle 变小<br>
+<details><summary>答案</summary>B。</details></li>
+<li>【判断】<code>claude -p</code> 复审 timeout 时可以用本地子 Agent 复审替代并把 overall 改成 passed。<br><details><summary>答案</summary>错误。子 Agent 不作验收依据；必须保持 partial、重试原通道。</details></li>
+<li>【简答】后端 pytest 的 3 个 <code>test_research</code> 失败如何判定"非回归"？<br><details><summary>答案</summary>在 HEAD worktree 基线（不含本批改动）用同一命令复跑，同样 3 红 → 环境相关既存失败。</details></li>
+<li>【选择】万盾嫁接批次新增的 SSRF 守卫覆盖哪些入口？<br>A. 仅顶层 url B. 顶层 url + verify_url + page_url + post_fetch[].url C. 仅 post_fetch D. 不覆盖<br>
+<details><summary>答案</summary>B。</details></li>
+<li>【判断】golden 文件在响应体新增字段后可以手工改 JSON 让它绿。<br><details><summary>答案</summary>错误。必须 <code>service_report.py --write</code> 重新生成并在 commit 说明理由，且 docs/API.md 同源说明。</details></li>
+<li>【简答】站点部署热更新的回滚步骤？<br><details><summary>答案</summary>revert gh-pages 上一次 <code>deploy:</code> commit 并推送（Pages 自动重建）；或对旧 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</details></li>
+</ol>
+</div>
+<p>测验自测：<b class="ok">10/10</b>（出题人作答，答案与上文证据一致；通过标准 ≥8/10）。</p>
+
+</main></body></html>

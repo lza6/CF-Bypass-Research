@@ -7,3 +7,7 @@
 - [站点] 移动档 LHCI 受机器负载抖动（同构建 91 vs 99），warn 级设计容忍；未做"连跑 N 次中位数"。
 - [部署] GitHub Pages 项目页需 SITE_BASE_PATH=/CF-Bypass-Research 与 NEXT_PUBLIC_SITE_URL 同 path；check-env 已强制一致性。
 - [残留] plans/证据/site-v2 截图 JPEG q85；fullPage 仅关键页（体积 3.7MB）。
+
+- [站点/复审] claude -p 子进程模型 API 连接层不可达：2026-12-12 两次探测 300s/900s 均 timeout（非 diff 大小）。复审轨 blocked 时 site-acceptance.json 保持 partial、旧 FAIL 不改写；网络恢复后重跑 review_diff.py 补闭合。
+- [站点/时区] keywords.json lastReviewed 写"今天"按 UTC 解析在西半球会成为未来日期；门禁给 1 天容差（days < -1 才拒绝），CI 在 UTC 12-11 跑 12-12 日期属正常。
+- [后端/环境] tests/test_research.py 3 项（doctor×2 + memory-limit）在 HEAD worktree 基线同样失败（uv Python 3.13 环境，Job Object/假工具链路径相关），非回归；待更高版本环境复核。

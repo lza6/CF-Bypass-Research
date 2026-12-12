@@ -15,3 +15,6 @@
 | 复审 | `run.py review` / `review_diff.py --base`（claude -p） | 领域独立审查 |
 
 规则：声称"通过"必须附命令+退出码+输出摘要（`evidence/`）；外部受限项写明做到哪步、缺什么条件、如何降级避免误导；禁止把 Mock 描述为集成通过。
+
+
+站点补充（2026-12-12）：按钮级矩阵 `site/tests/e2e/controls.spec.ts`（场景↔表格 aria-current 联动/上下文内链真实落地/复制失败三态/词表内容互证/skip-link+主题）；全量 e2e 46/46；`keywords.json` 的 placement 只是声明，验收必须 curl 线上逐词 grep ≥1。

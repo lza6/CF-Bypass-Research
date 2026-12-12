@@ -8,3 +8,8 @@
 - 站点：lint/typecheck/build（根域+GitHub Pages 子路径）/CSP 17 文件/E2E 39/39/LHCI 桌面 100×2、移动 98-99/verify:site 14 路由 axe 0。
 - 复审（claude -p，--base 发版 diff）：site app/pages/components + service/tests-core/tests-b/runtime = PASS；scripts/site-tests/core-runtime 循环中（报告路径 evidence/code-review-*.md）。
 - 未验证：真机 iOS/Android（无设备）；Cloudflare Pages 生产部署（无凭证）；camoufox 真浏览器过盾（本机未装，属研究台）。
+
+时间：2026-12-12（第二轮）。
+- 站点：lint/typecheck/build ✓；CSP 18 hash；content 12-12；tokens/contrast/seo ✓；verify:site 14 路由 axe 0；Playwright 46/46（含 controls.spec 5 按钮矩阵）；LHCI 桌面 100/98、移动 95/97（LCP 1.2s、CLS 0）；ui-shots 28 张 failures=0。
+- 后端：标准环境 pytest 1320 passed / 3 failed（test_research 既存环境，HEAD worktree 同红）/ 8 skipped（1331 collected = facts）；Go 58 Test -race 全绿；validate-docs 13 处一致；golden 因 retryable 字段更新（docs/API.md 已同源说明）。
+- 部署：gh-pages 1237e37（自 133d22a，SHA 无 -dirty）；线上 9 路由 200、how 5 词、docs cf_clearance、FAQ 8 条、sitemap lastmod 2026-12-12、benchmarks 1331、404 正确、320px 零溢出。CI：ci(dac232e) success、site-ci success。

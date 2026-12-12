@@ -17,3 +17,8 @@
 10. 部署：站点= `scripts/deploy-gh-pages.ps1`（含 .nojekyll）；服务端无生产环境，按 total 状态清单既定边界不部署。
 
 退出条件：CI 双绿 + acceptance.json passed + tag 存在 + 部署冒烟通过（或明确标注阻塞）。
+
+
+11. 部署 SHA 纪律：`deploy-gh-pages.ps1` 对脏 site/ 工作树自动把 SHA 标 `-dirty`——对账/回滚时认这个标记，不要把带 -dirty 的部署 commit 当成对应 HEAD。
+12. 复审网络阻塞：`claude -p` timeout 是**外部依赖不可达**而非代码问题；保持 acceptance=partial、旧 FAIL 不改写、重试原通道，禁止降级冒充 PASS（2026-12-12 实证 300s/900s 两次 timeout）。
+13. 版本线：CHANGELOG 版本号必须等于 docs/facts.json version（validate-docs 硬门禁）；并行批次在途时你的条目只能归 [Unreleased]。
