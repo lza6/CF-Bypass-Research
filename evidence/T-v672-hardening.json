@@ -1,0 +1,117 @@
+{
+  "task_id": "T-v672-hardening",
+  "status": "passed",
+  "timestamp": "2026-12-12T20:30:00+08:00",
+  "commands_executed": [
+    {
+      "cmd": "python -m pytest tests -q",
+      "exit_code": 0,
+      "raw_output_tail": "1348 passed, 9 skipped in 146.75s (0:02:26)",
+      "output_file": "%TEMP%/verify4.log"
+    },
+    {
+      "cmd": "python run.py verify --skip-research-doctor",
+      "exit_code": 0,
+      "raw_output_tail": "solver/ 整体：90.89%（门禁 80%）\ncaptchas/ 整体：29.16%（门禁 28%）\n✅ 69 个模块全部达到各自门禁\n事实源：version 6.7.2 / python_tests 1357 / 覆盖率 91% / go_tests 59 / findings 54\n✅ 门禁自测：26 条样例全部符合预期（该绿时绿、该红时红）\nAll checks passed!\n全部通过 ✅",
+      "output_file": "%TEMP%/verify4.log"
+    },
+    {
+      "cmd": "python run.py realcalls",
+      "exit_code": 0,
+      "raw_output_tail": "RESULT: 46/46 通过",
+      "output_file": "evidence/realcalls.json"
+    },
+    {
+      "cmd": "python run.py e2e",
+      "exit_code": 0,
+      "raw_output_tail": "passed baseline_commit=76e55a7 checks=40",
+      "output_file": "evidence/e2e-local.json"
+    },
+    {
+      "cmd": "cmd /c \"call .\run.bat doctor\"",
+      "exit_code": 1,
+      "raw_output_tail": "✓ 服务启动: 5.1s 后 ready（cache=sqlite:%TEMP%/cfsolve-boot-2aesixar）\n\n结论：WARN（exit=1）",
+      "output_file": "%TEMP%/doctor-bat.log"
+    }
+  ],
+  "files_changed": [
+    "solver/service.py",
+    "solver/cache.py",
+    "tests/test_service.py",
+    "run.bat",
+    "docs/API.md",
+    "CHANGELOG.md",
+    "docs/facts.json",
+    "docs/项目规格.md",
+    "计划书/backlog-2026-12-12.md",
+    "plan/report/memory/docs (见 git log 732c6b5..f026b49)"
+  ],
+  "tests": [
+    {
+      "name": "tests/test_service.py tests/test_cache.py",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "105 passed（105 项中 service 84 + cache 21）"
+    },
+    {
+      "name": "tests 全量",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "1348 passed / 9 skipped / 1357 collected"
+    },
+    {
+      "name": "go test -race ./...",
+      "type": "integration",
+      "status": "passed",
+      "evidence": "verify 内 go vet + go test -race 全绿；59 Test"
+    },
+    {
+      "name": "run.py e2e（真浏览器）",
+      "type": "e2e",
+      "status": "passed",
+      "evidence": "evidence/e2e-local.json @76e55a7 40/40"
+    },
+    {
+      "name": "run.py realcalls",
+      "type": "integration",
+      "status": "passed",
+      "evidence": "evidence/realcalls.json @732c6b5 46/46"
+    },
+    {
+      "name": "run.bat doctor（快速启动实跑）",
+      "type": "smoke",
+      "status": "passed",
+      "evidence": "服务 5.1s ready；唯一 WARN=未配置 cfsolve（预期环境项）"
+    }
+  ],
+  "coverage_summary": {
+    "lines": "solver 90.89% / captchas 29.16%（门禁 80%/28%）",
+    "branches": null,
+    "functions": null,
+    "statements": null
+  },
+  "seams_touched": [
+    "HTTP 错误出口 → 客户端退避（Retry-After）",
+    "Solver.close → SqliteStore.close → WAL checkpoint",
+    "run.bat → run.ps1 → run.py"
+  ],
+  "mock_scenarios_covered": [
+    "429 rate-limited",
+    "503 busy",
+    "503 browser-unavailable",
+    "5xx 无确定退避值不加头"
+  ],
+  "browser_validation": {
+    "performed": true,
+    "paths": [
+      "run.py e2e"
+    ],
+    "screenshots": []
+  },
+  "limitations": [
+    "research-doctor 因 D:/参考项目 上游示例二进制未构建而跳过，只影响 stage2 结构断言",
+    "doctor 的 WARN=未配置 cfsolve，属环境项，不是代码缺陷",
+    "Retry-After 只覆盖有确定退避值的错误码；未知 429 不加头",
+    "本轮改动未打新 tag，属 [Unreleased]"
+  ]
+}

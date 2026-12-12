@@ -127,3 +127,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 验证（本机实跑，commit `51a2f33`）：pytest tests/ **1348 passed / 9 skipped（1357 collected）**；Go `-race` 59 Test 全绿；`run.py verify --skip-research-doctor` 全绿（research-doctor 因 `D:\参考项目` 上游示例二进制未构建而失败，该步只影响 stage2 结构断言）；acceptance tracks **UI 70/70、realcalls 46/46、E2E 40/40**（含真浏览器，证据 JSON 的 git_sha 同为 `51a2f33`）；独立复审 service r4 + site r2 双 PASS → `evidence/acceptance.json` overall=**passed**。CI：`ci`（`51a2f33`）success；`site-ci`（`1390fa2`）success，site/ 自该 SHA 起未改动，路径过滤未触发新跑。
 - 站点：build/CSP/content 12-12/typecheck；ui-shots 28 张 failures=0，Benchmarks 1357/59，FAQ 为真实点击展开；截图 2026-12-12 重拍。
 - 发布：见 tag `v6.7.2` 与 GitHub Release；gh-pages 热更新，线上校验 6.7.2/1357。
+
+## 技能检查记录（2026-12-12，终局收口轮）
+
+- 本地技能：`.agent/skills/` 9 件套齐全（add-new-api / add-new-feature / release-checklist / incident-rollback / verification-matrix / code-review-checklist / project-audit-sop / high-concurrency-checklist / plan-doc-audit）；本轮用到 release-checklist（第 14–16 条为本次新增）、plan-doc-audit、verification-matrix。
+- 外部技能：未安装 Spec Kit 与 addyosmani/agent-skills；现有项目脚本（run.py/acceptance_report/review_diff）+ 9 件套已覆盖本轮全部需求，未新增安装（避免引入无必要依赖）。
+- 规则文档：读取 `AGENTS`/全局与项目 CLAUDE.md、`.agent/memory/*`、`policy.md`、`test_ledger.md`；`project_specs.md`/`db_structure.md` 不存在，以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md` 为状态源（本轮更新 §0.2）。
+- 记忆判定：已验证范围（v6.7.0/6.7.1 记录）已过时 → 已追加 v6.7.2 与本轮 hardening；剩余未审计区 = 真机 iOS/Android、生产部署（无凭据）。
+
+## 计划文档审计复核（2026-12-12 终局轮）
+
+- 扫描：`计划书/` 14 份 md（含 2 份审计报告）+ 根目录 `参考的结果计划指南.md`、`验证码求解参考的结果计划指南.md`；`plans/archive/plans-20261212/` 已有 2 份归档副本与 manifest（SHA256）。
+- 判定：沿用 2026-12-12 审计结论（保留 15、归档 2、删除 0）。本轮新增/变更的 `backlog-2026-12-12.md`（活动清单，含待拍板 B-12..B-14）不满足“全闭环/全过时”删除条件；`下一步改进指南.md` 仍含未执行的人工/外部项（真机、GSC、托管决策），保留。
+- 本轮删除：0；归档新增：0；回滚：无需（未删除）。审计证据：`计划书/计划文档审计-20261212.md` + `plans/archive/plans-20261212/archive-manifest.md`。
