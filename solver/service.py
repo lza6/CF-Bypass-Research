@@ -282,6 +282,23 @@ EVENT_LOG_MAXLEN = 200
 #: `GET /logs?lines=` 的默认值与硬上限（`lines` 是**调用方可控输入**，必须夹取）。
 DEFAULT_LOG_LINES = 50
 MAX_LOG_LINES = 200
+
+#: 429/503 的确定性退避秒数（RFC 9110 §10.2.3）：与 retryable 契约配套，
+#: 客户端按这个秒数退避，而不是自己猜。
+RETRY_AFTER_SECONDS = {
+    "rate-limited": "30",
+    "busy": "2",
+    "browser-unavailable": "30",
+    "not-configured": "30",
+}
+
+
+def retry_after_header(code: int, payload: dict) -> str | None:
+    """429/503 且错误码有确定退避值时返回 Retry-After 秒数，否则 None。"""
+    if code not in (429, 503):
+        return None
+    code_name = str(payload.get("error_code", "")).strip().lower()
+    return RETRY_AFTER_SECONDS.get(code_name)
 SHUTDOWN_GRACE = 10.0
 
 # ── worker 卡死看门狗（v6.2，参考 camofox-browser 的 new-page-recovery 思路）──
@@ -2277,6 +2294,13 @@ class Solver:
         self._fail_all_queued(SolveError(ErrorCode.BROWSER_UNAVAILABLE, "服务正在关闭", stage="admit"))
         if self._thread.ident is not None:
             self._thread.join(timeout=SHUTDOWN_GRACE)
+        # 工作线程已退场，最后再关缓存：退出时 checkpoint 掉 WAL，磁盘不留 -wal/-shm。
+        store = getattr(self, "_store", None)
+        if store is not None and hasattr(store, "close"):
+            try:
+                store.close()
+            except Exception:  # noqa: BLE001 —— 关闭路径上的清理失败不掩盖真实错误
+                pass
 
 
 # ── HTTP 服务 ──────────────────────────────────────
@@ -2470,7 +2494,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         if request_id:
             self.send_header("X-Request-Id", request_id)
-        for name, value in (headers or {}).items():
+        headers = dict(headers or {})
+        if "Retry-After" not in headers:
+            delay = retry_after_header(code, payload)
+            if delay:
+                headers["Retry-After"] = delay
+        for name, value in headers.items():
             self.send_header(str(name), str(value))
         self.end_headers()
         self._write(body)
@@ -3251,6 +3280,9 @@ class Handler(BaseHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    # socketserver 默认 backlog=5：突发时内核会在 accept 前丢 SYN，应用层背压
+    # （有界队列 + 429）还没机会生效。128 与 Linux 默认 somaxconn 同量级。
+    request_queue_size = 128
     # Windows 上 SO_REUSEADDR 的语义与 POSIX 不同：如果目标端口已被另一个
     # （允许复用的）进程占着，我们会"绑定成功"但请求被对端接走——
     # 表现为"服务起来了、却一直返回别人的响应"，极难排查。

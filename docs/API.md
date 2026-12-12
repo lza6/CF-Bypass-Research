@@ -210,6 +210,8 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 
 **`retryable`（Unreleased，增量字段）**：**不改请求、不换环境，原样再发一次是否可能成功**。需要先按 `hint` 改东西的（缩小请求体、换出口、重录 profile）不算可重试——那不是重试，是修好再发。按错误码默认推导，个别原因单独覆盖；`rate-limited`/`busy` 为 true 但必须按退避节奏；`unsolved` 默认 true，但不支持的厂商、sitekey 不匹配、后端契约违规返回 false。老客户端忽略该字段不受影响。`payload-too-large` 为 false：原样重发仍 413，缩小请求体后是另一次请求。
 
+**`Retry-After`（Unreleased，响应头）**：`429`/`503` 且错误码有确定退避值时返回秒数——`rate-limited` 30、`busy` 2、`browser-unavailable`/`not-configured` 30。客户端按该值退避，不要自行猜间隔；无确定值的错误不带此头。
+
 ### 错误码表
 
 | `error_code` | HTTP | `stage` | 含义与建议动作 |

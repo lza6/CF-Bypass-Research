@@ -691,6 +691,11 @@ class SqliteStore:
             conn, self._conn_obj = self._conn_obj, None
         if conn is not None:
             try:
+                # 退出前把 WAL 收回主库：反复重启不留 -wal/-shm 残留。
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            except Exception:  # noqa: BLE001
+                pass
+            try:
                 conn.close()
             except Exception:  # noqa: BLE001
                 pass
