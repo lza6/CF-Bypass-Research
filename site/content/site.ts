@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.7.0",
+      title: "版本记录 — CF Solver｜6.7.1",
       description:
-        "6.7.0 工作树收口：请求级 proxy 能力矩阵（不再 500）、win-janitor 引号 PID 修复、geoip 单一开关、纯协议部署启动契约与 prewarm 走 router、stealth 默认关闭、ruff 进 verify/CI 第 15 步、Windows CI。",
+        "6.7.1：公开站视觉与 SEO 升级（oklch 色板、分层入场与滚动视差、3D 灯光重配）、万盾嫁接层补齐 real_page/verify_url 与子 URL SSRF 守卫、/solve 错误契约新增 retryable、cfsolve 错误映射补齐 7 类。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.7.1",
+        date: "2026-12-12",
+        body: "公开站视觉与 SEO 升级：oklch 双主题色板、hero 分层入场与滚动视差、FAQ 高度过渡、metrics 滚动计数、3D 场景灯光重配；万盾嫁接层补齐 turnstile_x 的 real_page/verify_url 与 hcaptcha real_page，post_fetch/verify_url 逐条过 SSRF 守卫；/solve 错误契约新增 retryable（永久失败显式 false）；cfsolve 错误映射补齐 Challenged/Config/Unsupported 等 7 类；测试 1331 项。",
+      },
+      {
         version: "6.7.0",
         date: "2026-11-30",
         body: "工作树收口：请求级 proxy 改为后端能力矩阵（Camoufox/pydoll/FlareSolverr 显式 invalid-request，不再 500）；win-janitor 恢复引号 PID 解析；geoip 单一开关（默认开，CF_GEOIP=0 关闭）；纯协议部署零后端启动即拒绝、prewarm 走 router、compat 回归钉死；R-1 stealth 默认关闭（A/B 0/2 vs 2/2）；ruff 进 verify 第 15 步并新增 Windows CI；测试 1312 项。",
@@ -548,9 +553,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.7.0",
+      title: "Changelog — CF Solver | 6.7.1",
       description:
-        "6.7.0 closeout: proxy capability matrix, janitor PID fix, geoip switch, pure-protocol startup contract, stealth off by default, ruff in verify, Windows CI.",
+        "6.7.1: site visual and SEO upgrade, gateway real_page/verify_url wiring with per-URL SSRF guard, retryable in /solve errors, seven-class cfsolve error mapping.",
     },
   },
   nav: {
@@ -817,6 +822,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.7.1",
+        date: "2026-12-12",
+        body: "Public site visual and SEO upgrade: oklch dual-theme palette, staged hero entrance and scroll parallax, FAQ height transition, animated metrics, 3D scene lighting; gateway layer now wires turnstile_x real_page/verify_url and hcaptcha real_page, with per-URL SSRF guard on post_fetch/verify_url; /solve error contract gains retryable (permanent failures set false); cfsolve error mapping covers all seven classes; 1331 tests.",
+      },
       {
         version: "6.7.0",
         date: "2026-11-30",
