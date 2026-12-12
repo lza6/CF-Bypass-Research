@@ -27,6 +27,13 @@
 - `hcaptcha` 接线 `real_page`（stub/invisible 路径不变）。
 - `post_fetch[].url` / `verify_url` / `page_url` 补逐条 SSRF 守卫（`solver/multicaptcha._assert_sub_url`），与顶层 `url` 同一道 `check_target`；此前只有顶层 url 被校验。
 
+### 错误契约与 cfsolve 错误映射
+
+- `/solve` 错误响应新增 `retryable`（按错误码推导、raise 点可覆盖）：`unsupported-provider`、sitekey 不匹配、widget 渲染失败显式 false；超时/网络/限流类 true。Go 客户端读取该字段，旧服务端缺字段时行为不变。
+- `cfsolve_backend.classify()` 覆盖 7 类错误，判据全部取自 `vendor/cfsolve` 源码里真实可达的 Display 文案（Rejected: `response saved`/`without the page`/`challenge did not complete`；Config: `reading fingerprint` 等；Network: `timed out`/`dns`/`tls`），不再依赖不会出现在 stderr 里的变体名。
+- turnstile route 验证路径补 `verify_success`；站点拒收 token 时 `solved:true` 仍成立（token 已拿到），但 `error` 写明 verify 状态与站点错误码。
+- 复审核口：独立 reviewer 判 Request Changes（真实判据缺失、测试用不可达文案）→ 修复并复验；报告 `evidence/code-review-6.7.1-service.md`。
+
 ## [6.7.0] - 2026-11-30
 
 ### 工作树收口与纯协议部署契约

@@ -111,3 +111,12 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 注记：两份历史文档头部加"已归档/被取代"状态注记，指向当前权威文档。
 - 新增技能：`.agent/skills/plan-doc-audit.md`（第 9 件）。
 - 报告：`计划书/计划文档审计-20261212.md`；HTML 报告增 §7.5。
+
+## 发版：v6.7.1（2026-12-12）
+
+- 内容：公开站视觉/SEO 批次 + 万盾嫁接层 real_page/verify_url 接线 + `/solve` 错误契约 `retryable` + cfsolve 错误映射 7 类。
+- 验证（本机实跑）：pytest 1326 passed / 9 skipped；Go `-race` 59 Test 全绿；`run.py verify` 15 步全绿；E2E 40/40；UI 70/70（真 Chrome）；loadtest hot 4,827 QPS / p99 14.46 ms / 0 错；site build + CSP 17/18 + content 12/12 + Playwright 46/46；门禁 selftest 26/26、validate-docs/openapi/findings/doc-commands、repo hygiene 全绿。
+- 独立复审：reviewer 子代理 Request Changes（2 阻塞：真实 Display 判据缺失、测试用不可达文案）→ 已修复并复验，报告 `evidence/code-review-6.7.1-service.md`；`claude -p` 通道两次超时，如实记录。
+- 发布：master `bb1edb8`；CI `ci` + `site-ci` 双绿（见 run 记录）；tag/Release 见 GitHub。
+- 部署：GitHub Pages 由 `scripts/deploy-gh-pages.ps1` 热更新（gh-pages 分支），线上 7 路由 200 且 `/changelog/` 可见 6.7.1；回滚=对 gh-pages 上一次 deploy commit `git revert` 后推送。
+- 待办转出：WP-02（detect 三条信号，缺 Shape/Akamai 样本）、WP-03（pydoll `screenX/Y` A/B，pydoll 无注入点）、WP-04/WP-07 未批准。
