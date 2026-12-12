@@ -115,24 +115,30 @@ __OPTIONS__
 
 
 #: 页面级 widget 错误里能判定为"配置错"的文本线索（sitekey/域不匹配这类）。
-_CONFIG_HINTS = ("sitekey", "site key", "domain", "not allowed", "invalid site", "invalid key")
+_CONFIG_HINTS = ("sitekey", "site key", "invalid domain", "domain not allowed",
+                 "invalid site", "invalid key", "not allowed")
+_TRANSIENT_HINTS = ("dns", "network", "timeout", "timed out", "connection", "tls")
 
 
 def widget_error_is_config(text: str) -> bool:
     """把 Turnstile/reCAPTCHA 的 error-callback 文本判成"配置错"还是"可能是瞬态"。
 
-    Turnstile 的客户端错误码是纯数字（如 300030），全部属于 sitekey/域/参数配置类；
-    其余是任意异常文本（可能是网络/超时），只有含配置线索才判配置错。
+    Turnstile 的客户端错误码是纯数字（如 300030；文档形态就是裸数字，也可能带
+    `ERR:`/`Error:` 前缀），全部属于 sitekey/域/参数配置类；其余是任意异常文本
+    （可能是网络/超时），只有含配置线索且不含瞬态线索才判配置错。
     返回 True 时调用方应把该次失败标成不可重试。
     """
     low = str(text or "").lower().strip()
     if not low:
         return False
-    if low.startswith("err:"):
-        code = low[4:].strip()
-        if code.isdigit():
-            return True
-        low = code
+    for prefix in ("err:", "error:"):
+        if low.startswith(prefix):
+            low = low[len(prefix):].strip()
+            break
+    if low.isdigit():
+        return True
+    if any(k in low for k in _TRANSIENT_HINTS):
+        return False
     return any(k in low for k in _CONFIG_HINTS)
 
 

@@ -81,6 +81,14 @@ from solver.errors import ErrorCode, SolveError
         # 无法分类：不承诺可重试
         ("Error: something new", ErrorCode.UNSOLVED, False, "exit="),
         # 有输出但没有行首 Error:（panic/被杀）：进度行不得被当成 Blocked/Challenged
+        # 多行进度输出 + 无 Error 行：已知标记仍要按具体结论处理，不能一律当崩溃
+        (
+            "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
+            "running its orchestrator\nError: page has no .cf-turnstile container",
+            ErrorCode.UNSOLVED,
+            False,
+            "没有 Cloudflare 挑战",
+        ),
         (
             "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
             "running its orchestrator\nFetched the orchestrator; deobfuscating it",

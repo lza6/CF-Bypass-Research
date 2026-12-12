@@ -221,25 +221,16 @@ def classify(text: str, code: int) -> SolveError:
     low = (text or "").lower()
     # cfsolve 在求解前会往 stderr 打进度行（如
     # "…answered HTTP 403 Forbidden with a challenge page; running its orchestrator"），
-    # 它同样命中 Challenged 的关键字。判据只看最后一条 `Error:` 之后的内容
-    # （Rust 打印 `Error: {Display}` + `Caused by:` 链），没有则退回全文。
-    # 只看最后一条**行首** `Error:` 之后的内容（Rust 打印 `Error: {Display}` + `Caused by:` 链）。
+    # 它同样命中 Challenged 的关键字。判据只看最后一条**行首** `Error:` 之后的内容
+    # （Rust 打印 `Error: {Display}` + `Caused by:` 链）；没有该行时保留全文，
+    # 但进度行不参与 Blocked 判定，最终兜底见函数末尾。
     # 注意不能按 rfind("error:") 切：消息本身可能含 "dns error:" 这类子串。
     lines = low.splitlines()
     starts = [i for i, line in enumerate(lines) if line.lstrip().startswith("error:")]
+    structured = bool(starts)
     if starts:
         low = "\n".join(lines[starts[-1]:])
-    elif len(lines) > 1 and low.strip():
-        # 多行输出却没有行首 Error:：通常是 panic/被外部杀。不能拿进度行当错误行
-        # （进度行含 "answered http … challenge page"，会误判成 Blocked/Challenged）。
-        # 单行文本（如 "Network error: …"）仍走下面的正常映射。
-        return SolveError(
-            ErrorCode.UNSOLVED,
-            f"cfsolve 异常退出且无结构化错误（exit={code}）：{text.strip()[-120:]}",
-            stage="wait",
-            hint="看 stderr 尾部确认是否为崩溃/被杀；这不是目标站的防护结论",
-            retryable=False,
-        )
+    progress = not structured and "running its orchestrator" in low
 
     if "without a challenge page" in low or "no .cf-turnstile container" in low:
         # 后者是真实 stderr（steamdb/udemy/quora 对该 persona 不弹挑战），
@@ -265,7 +256,7 @@ def classify(text: str, code: int) -> SolveError:
         return SolveError(ErrorCode.UNSOLVED, "cfsolve 不支持这个页面或新版挑战（Unsupported）", stage="wait",
                           hint="升级 cfsolve 或换浏览器后端；同一 profile 重试不会变",
                           retryable=False)
-    if "answered http" in low or "blocked" in low:
+    if ("answered http" in low and not progress) or "blocked" in low:
         return SolveError(ErrorCode.UNSOLVED, "站点直接返回错误页（Blocked），不是挑战", stage="wait",
                           hint="这是 IP/账号级封禁，换出口比换方案有效",
                           retryable=False)
@@ -276,5 +267,15 @@ def classify(text: str, code: int) -> SolveError:
         return SolveError(ErrorCode.UNSOLVED, "Cloudflare 拒收这次解答（Rejected）", stage="wait",
                           hint="profile 可能过期：用 capture-proxy 重新录一份",
                           retryable=True)
+    if not structured and len(lines) > 1 and low.strip():
+        # 多行输出、无结构化错误、也没命中任何已知标记：按崩溃/被杀处理，
+        # 不要拿进度行当目标站的防护结论。
+        return SolveError(
+            ErrorCode.UNSOLVED,
+            f"cfsolve 异常退出且无结构化错误（exit={code}）：{text.strip()[-120:]}",
+            stage="wait",
+            hint="看 stderr 尾部确认是否为崩溃/被杀；这不是目标站的防护结论",
+            retryable=False,
+        )
     return SolveError(ErrorCode.UNSOLVED, f"cfsolve 失败（exit={code}）：{text[-200:]}", stage="wait",
                       retryable=False)
