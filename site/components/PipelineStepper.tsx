@@ -17,6 +17,9 @@ export default function PipelineStepper({
 }) {
   const [active, setActive] = useState(0);
 
+  // 空 stages（内容/配置缺失）不能靠 stages[active].name 崩整页。
+  const current = stages[active] ?? stages[0];
+
   return (
     <div className="pipeline">
       <div className="pipeline__row" role="group" aria-label={label}>
@@ -40,7 +43,7 @@ export default function PipelineStepper({
       </div>
       <p className="pipeline__note" aria-live="polite">
         {currentLabel}
-        {stages[active].name}
+        {current?.name ?? ""}
       </p>
       <div className="pipeline__list">
         {stages.map((stage, index) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import SceneShell from "./SceneShell";
+import SceneShell, { WALL_NODES } from "./SceneShell";
 import type { Locale } from "@/content/site";
 
 type SceneLinkState = { selected: string; setSelected: (key: string) => void };
@@ -30,11 +30,13 @@ export function LinkedScene({ locale }: { locale: Locale }) {
   );
 }
 
-const NODE_FOR_BENCHMARK: Record<string, string> = {
-  "solve.cfsolve.same-site": "jsd",
-  "solve.camoufox.same-site": "managed",
-  "turnstile.official": "turnstile",
-};
+// 从 WALL_NODES 派生：benchmark id 与场景节点的映射只有一份，改名不会静默断高亮。
+const NODE_FOR_BENCHMARK: Record<string, string> = Object.fromEntries(
+  WALL_NODES.filter((node) => node.benchmarkId).map((node) => [
+    node.benchmarkId as string,
+    node.key,
+  ]),
+);
 
 export type SceneRow = {
   id: string;

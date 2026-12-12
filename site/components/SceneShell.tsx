@@ -25,7 +25,7 @@ type SceneNode = {
   note?: { zh: string; en: string };
 };
 
-const WALL_NODES: SceneNode[] = [
+export const WALL_NODES: SceneNode[] = [
   { key: "jsd", label: "jsd", benchmarkId: "solve.cfsolve.same-site" },
   { key: "managed", label: "managed", benchmarkId: "solve.camoufox.same-site" },
   { key: "turnstile", label: "turnstile", benchmarkId: "turnstile.official" },

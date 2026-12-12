@@ -20,6 +20,7 @@ export default function CodeBlock({
   const [state, setState] = useState<CopyState>("idle");
 
   function legacyCopy(): boolean {
+    const previous = document.activeElement as HTMLElement | null;
     const textarea = document.createElement("textarea");
     textarea.value = code;
     textarea.setAttribute("readonly", "");
@@ -29,6 +30,8 @@ export default function CodeBlock({
     textarea.select();
     const ok = document.execCommand("copy");
     document.body.removeChild(textarea);
+    // select() 会把焦点抢到 textarea；还回去，键盘用户不会丢失 Tab 位置。
+    previous?.focus?.();
     return ok;
   }
 
