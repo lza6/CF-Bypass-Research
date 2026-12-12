@@ -17,3 +17,4 @@
 - [研究台] `run.py verify` 的 research-doctor 依赖 `D:\参考项目\...\cfsolve\target\release\{stage2_snapshot,vm_snapshot,disassemble,vocabulary,probe_plan}.exe`；上游二进制未构建时该步红，用 `--skip-research-doctor`，只影响 stage2 结构断言。
 - [Camoufox] 二进制已 fetch（156.0.1-beta.36），E2E B06/B07 真浏览器路径可用。
 - [Turnstile 码] 权威口径以官方 error-codes 表为准：Retry=No 的 110100/110110/110200/200100/400020/400021/400070 判配置错；300*/600*/110600/110620/200500 可重试。旧“300xxx=配置”的读法是错的。
+- [v6.7.2+hardening] `Solver.close()` 在 worker 线程 join 超时后跳过 `store.close()`（避免重开连接把 WAL 写回）；此时 WAL 交给进程退出回收，属已知取舍。`Retry-After` 只给 rate-limited/busy/browser-unavailable；not-configured 不可重试不带头。
