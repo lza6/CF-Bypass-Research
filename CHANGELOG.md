@@ -9,6 +9,16 @@
 - 工程：自托管 latin 子集 webfont（Bricolage Grotesque display + IBM Plex Mono，CJK 保持系统栈）；body 噪点纹理 + 48px 网格背景；logo SVG 化；`PipelineStepper` 交互组件；`MetricCountUp` 替代静态数字。
 - 验证：lint/typecheck/build/CSP 17 文件 18 hash/content 12-12/tokens/contrast/seo 新鲜度/bundle initial 239,079·three 243,420·css 7,597 B/verify:site 14 路由 axe 0/Playwright 41/41/LHCI 桌面 100×4·移动 100×4/ui-shots 28 张 failures=0。
 
+### 公开站四类验收缺口收口（2026-12-12 后追加）
+
+- **关键词承载**：how-it-works 第 6 节承载 bot management / puppeteer / nodriver / curl_cffi / JA3；docs 页补 cf_clearance 复用段；FAQ 每语言增至 8 条（ScraperAPI 对照），`keywords.json` 18 行全部有页面落点。
+- **SEO 门禁**：`check-seo-freshness.mjs` 拒绝未来日期（仅有 1 天时区容差），不再出现"reviewed -1 days 仍通过"。
+- **部署可追踪**：`deploy-gh-pages.ps1` 检测 site/ 脏工作树并在部署 SHA 后追加 `-dirty`，不再出现部署 commit 标 clean SHA 而内容含未提交改动。
+- **复制反馈**：`CodeBlock` 改为 clipboard → `execCommand` 降级 → 失败文案三态，6 个调用点双语同步；失败不再静默。
+- **按钮级验收矩阵**：`site/tests/e2e/controls.spec.ts` 5 用例（墙场景↔等价表 aria-current 联动、三处内链真实落地、复制失败显式提示、关键词承载断言、skip-link+主题切换后控件可点）；全量 Playwright **46/46**。
+- **文档对齐**：截图口径统一为脚本实产 28 张；`test_ledger.md` 新增 §1.5 公开站台账；根 README 增公开站节；`benchmarks.tests.python` 1313→1331 与 `docs/facts.json` 对齐。
+- 复审轨：`claude -p` 子进程模型 API 连接不可达（300s/900s 两次 timeout），`site-acceptance.json` overall 保持 partial，旧 FAIL 报告保留不改写。
+
 ### 万盾嫁接层补齐上游契约
 
 - `turnstile_x` 接线 `real_page`（`pre_actions`/`post_fetch` 随之生效）与 `verify_url`+`verify_payload`（同会话解+验，优先于 real_page/stub）；此前三参数被静默丢弃，调用方按文档传 `real_page:true` 会拿到 stub 上下文 token 而被站点拒收。

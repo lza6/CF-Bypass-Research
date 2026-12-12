@@ -23,6 +23,16 @@
 
 ---
 
+## 🌐 公开站（site/）
+
+产品门面，双语静态站（Next.js 16 导出），独立于求解服务本体：
+
+- 线上：<https://lza6.github.io/CF-Bypass-Research/>（GitHub Pages 占位部署；正式域待 D-1 凭证）
+- 本地：`cd site && npm ci && npm run build && npm run preview`
+- 门禁：`lint / typecheck / build / CSP / content / tokens / contrast / seo / bundle / verify:site / Playwright 46 用例 / LHCI 双档 / axe 0`，命令表见 `site/README.md`
+- 验收：四轨汇总 `evidence/site-acceptance.json`；台账见 `test_ledger.md` §1.5；计划文档见 `计划书/`
+- 站点与求解服务无运行时耦合：站上不持任何凭证，也不提供在线求解入口
+
 ## ✅ 最终方案（已实现，已端到端跑通，v5.0.0）
 
 **多后端有序回落链：纯协议 cfsolve → pydoll → Camoufox → FlareSolverr + Go 原生 HTTP 回放。**
@@ -287,7 +297,7 @@ scripts/
   probe_camoufox.py     # Camoufox 过盾实验
   diag_challenge.py     # 挑战页 DOM 诊断：iframe / checkbox / 按钮 / 截图
 captchas/               # 万盾求解器副本（11 厂商；自包含，不追上游，见 captchas/README.md）
-tests/                  # 1313 项 Python 测试（注入假浏览器/假后端，离线）
+tests/                  # 1331 项 Python 测试（注入假浏览器/假后端，离线）
 docs/
   项目规格.md            # ★ 单一事实源：是什么/边界/承诺什么/不承诺什么
   API.md                # ★ 接口契约（参数/响应/错误码表）

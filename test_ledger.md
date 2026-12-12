@@ -7,7 +7,7 @@
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1313** | `python -m pytest tests/ -q` | 1286 passed + 9 skipped（2026-11-30 复跑；G-01..G-09 收口批次） |
+| Python 用例 | **1331** | `python -m pytest tests/ -q` | 1286 passed + 9 skipped（2026-11-30 复跑；G-01..G-09 收口批次） |
 | Python 覆盖率 | **90.42%**（`solver/` 整体；`captchas/` 整体 29.17%，真机实验脚本已按 `_scope_exempts` 剔出分母，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 68 个模块门槛全通过（2026-11-18 复跑） |
 | Go 用例 | **58 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
@@ -18,9 +18,35 @@
 | 容器 E2E | 3 worker + 6 端点 + 滚动 | `docker compose up -d` | 见 `evidence/v47-container.md` |
 | 离线压测 | 3 模式 | `python scripts/loadtest.py` | hot **4929 QPS** / p99 3.43ms / cold 8/8 零拒绝 / share 每轮 1 solve（2026-11-11 复跑） |
 
-## 2. 验收项 → 用例映射
+## 1.5 公开站（site/）台账（2026-12-12）
 
-| 验收项 | 用例 | 文件 | 状态 |
+> 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
+> 最近一次全链实测：2026-12-12（本机 Windows，`SITE_ALLOW_PLACEHOLDER=1` 本地预览构建）。
+
+| 验收项 | 用例/命令 | 文件 | 最近结果 |
+|---|---|---|---|
+| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-12） |
+| 构建 | `SITE_ALLOW_PLACEHOLDER=1 npm run build` | 全站 | 通过，12 可索引 + 2 noindex + 404，OG 冻结 |
+| CSP | `npm run csp && npm run verify:csp` | 13 脚本 / 17 HTML | 通过，18 hash |
+| 内容一致性 | `npm run test:content` | 12 断言 | 12/12（facts 1331 对齐后） |
+| 设计 token | `npm run test:tokens` | 38 文件 | 0 硬编码色 |
+| 对比度 | `npm run test:contrast` | 双主题 | 文本 ≥4.5、focus ≥3 |
+| SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 18 行、未来日期双向拒绝 |
+| 产物/SEO 校验 | `npm run verify:out` | out/ | canonical/hreflang/sitemap/robots/JSON-LD/OG 全过 |
+| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | initial/three/css 均 ≤ 预算 |
+| 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；reduced-motion/无 WebGL 均回落 static |
+| 场景控件 | `scene controls select a node…` 等 4 用例 | `site/tests/e2e/site.spec.ts` | 通过 |
+| 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
+| 按钮级矩阵（W2） | 5 用例：墙场景↔表格 aria-current 联动、三内链真实落地、复制失败显式提示、关键词承载（how 5 词 + docs cf_clearance + FAQ 8 条 + ScraperAPI）、skip-link+主题后控件可点 | `site/tests/e2e/controls.spec.ts` | **5/5 通过**（2026-12-12） |
+| 全量 E2E | `npx playwright test` | 三份 spec | **46/46 通过**（2026-12-12） |
+| Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100×4 / 98–100（LCP 0.4–1.1s、CLS 0） |
+| Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100×4（LCP 1.2s、TBT 40ms） |
+| UI 截图 | `node scripts/ui-shots.mjs` | `plans/证据/site-v2/` | 脚本实产计数见脚本输出；断言 failures=0 |
+| 四轨汇总 | `node scripts/check-acceptance.mjs` | `evidence/site-acceptance.json` | overall 见文件（复审轨状态如实） |
+
+**验收项 → 按钮清单（用户点名的"每个按钮真按成功"）**：场景节点 8 个（wall 3 + pipeline 5）、汉堡 summary + 6 导航链接、主题切换、语言切换、复制按钮 6 个（Home 3 / How 2 / Docs 1 + Styleguide 1）、FAQ 8 条 summary、3 个上下文内链、skip-link——以上全部有 E2E 断言；截图落 `plans/证据/site-v2/`（含 `matrix-*.jpg`）。
+
+## 2. 验收项 → 用例映射| 验收项 | 用例 | 文件 | 状态 |
 |---|---|---|---|
 | **F1 失效自愈**（403 → 重解 → 成功） | `TestDoWith403TriggersRevalidate` | `gocfsolve/revalidate_test.go` | pass |
 | F1 只重解一次（防风暴） | `TestDoWith403RevalidatesOnlyOnce` | 同上 | pass |

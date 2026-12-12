@@ -22,6 +22,24 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 
 ---
 
+## 0.1 批次登记：站点视觉/SEO 收口（2026-12-12）
+
+> 本节为增量登记，不改变正文既有结论；细节见 `计划书/站点全貌盘点与四类深度验收编排-20261212.md`。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 站点 M1–M5 / D1–D3 / S1 / S4 批次（OKLCH、动效、3D、关键词、内链） | 已上线 | main `be089c3`；gh-pages `eb2affa`；线上 9 路由 200 |
+| sitemap lastmod 修复 | 已上线 | `SITE.updatedAt` 2026-12-12，线上实测 |
+| **C3 拍板偏离登记** | 已登记 | 12-11 拍板"发行并入 6.7.0"，而 v6.7.0 已于其后独立发布；站点批次改打 `site-2026-12-12` 标签并在 release notes 说明，未伪造语义版本 |
+| D-01 关键词零承载 | **已修复** | how 页第 6 节承载 bot management/puppeteer/nodriver/curl_cffi/JA3；docs 页补 cf_clearance 复用段；FAQ 增 ScraperAPI 对照（8 条）；e2e `controls.spec` 断言 |
+| D-02 SEO 门禁未来日期 | **已修复** | `check-seo-freshness.mjs` 拒绝 `days < -1`（1 天时区容差） |
+| D-03 部署 SHA 失实 | **已修复** | `deploy-gh-pages.ps1` 脏 site/ 工作树自动标 `-dirty` |
+| D-04 SceneLink 隐性契约 / D-05 hydration 首点 | 已记为已知限制 | 计划文档 §8.6 |
+| W2 按钮级矩阵 | 已完成 | `site/tests/e2e/controls.spec.ts` 5 用例 + e2e 46/46 |
+| W1 复审轨闭合 | **阻塞（外部依赖）** | `claude -p` 子进程模型 API 连接不可达：300s 与 900s 两次 timeout（非 diff 大小）；四域 PASS、tests 域 FAIL 复验未跑，`site-acceptance.json` overall 保持 partial，不伪造 PASS |
+| facts 数字同步 | 已完成 | `docs/facts.json` python_tests 1331 与站点 `benchmarks.ts` 对齐（本轮） |
+| 四层沉淀 | ICM ✅；memoir/skill/文档知识库见 W5 | — |
+
 ## 1. 当前基线（2026-11-30 审计实测）
 
 | 项 | 值 | 口径 |
@@ -199,7 +217,7 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 - `lightpanda-io__browser`（Zig 无头浏览器）：P3 观察，JS 覆盖面与反检测未知，不建议换底座。
 - 纯协议复现类（`CaptchaFoxChallengeSolver`、`CloudFlareInvisibleSolver`）与 cfsolve 同族，无新增工程手段。
 - 付费 API 客户端（`nonecap`/`nopecha`/`cf-turnstile-token`）违反 `policy.md` 红线，排除。
-- **Kasada**（`B00H0O__kasada-solver`，MIT）：唯一可落地形态是"浏览器 mint sidecar"（Node 20 + 真实 Chrome + 隔离 context），像 FlareSolverr 一样做新 `BackendId`——不是纯协议；与零依赖/单进程定位冲突，成本高。立项前先过 SKILL.md 的新增方法判定。
+- **Kasada**（2026-12-12 复核后改写）：形态**两族**——①浏览器 mint sidecar（`B00H0O__kasada-solver`：Node 20 + 有头 Chrome + 隔离 context；自述冷启 8.6s / 热 4.4s、2 并发、`ct` ~30min 且绑出口 IP+UA+cookie）；②V8 realm + 录制对象图的二进制 sidecar（`proofofbots__web-re-toolkit`：运行时**不需要**浏览器，`clients/kasada/src/lib.rs` 声明 `needs_v8:true, needs_chrome:false`，但仓库 61.4k 行 Rust、每浏览器 build 一份 ~600KB profile）。另存在**部署级弱配置**路径（`JWally__dfp-redteam-kasada`：裸 GET `ips.js` 即返回 cleared `ct`，`cd/h` 仅存在性检查）——必须逐站实测，不可外推。本项目已可选装 camoufox/pydoll，"与零依赖冲突"不再是主要理由；真实成本是第二运行时 + 每次 mint 秒级 + 30min TTL + 出口绑定。**触发条件**：出现必须解 Kasada 的真实站点，且弱配置探测失败。**结论：暂不立项，保持记录**；立项前先过 SKILL.md 的新增方法判定，检测侧可加"先探弱配置"的前置步骤。
 - **cfsolve 上游**：2026-11-07 起不收 PR、建议 fork、作者明言数周后停维护（README 本轮实查复核，属实）。
 - `scrapfly/Antibot-Detector`（NPOSL-3.0）与 `captcha-solver`（无 LICENSE）：许可结论已进 `NOTICE`，detect 特征表为自有整理（12e35af）。
 
@@ -265,6 +283,15 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **验证（2026-11-30 本机）**：pytest **1286 passed / 9 skipped**（1295 收集）；`solver/` 覆盖率 **90.33%**（69 模块全过）；Go 58 `Test*` `-race` 全绿；ruff E/F 0；validate-docs 13 处 / openapi 14 操作 / findings 54 / gates.selftest 26/26 / doc-commands / repo-hygiene 全绿。
 - **环境阻塞**：本机 camoufox 二进制未 fetch、cfsolve 未配置 → e2e / service-report 未执行（指南 B-1/B-2）；首次启动尝试下载 GeoIP MMDB 亦会拉长就绪时间。`evidence/e2e-local.json` 保持 v6.6.0 原样。
 - **未实施**：G-10（R-3 真机批次）、G-12（缓存并发实验）、G-14（敏感面拍板）、G-16（stealth 修正）、G-17（站点上线）。
+
+---
+
+## 8. 2026-12-12 参考对标批次（`参考的结果计划指南.md`）
+
+- **已落地**：cfsolve 错误映射补齐（7 类，兼容 Display/Debug/真实 stderr 三种形态）；`/solve` 错误契约新增 `retryable`（含 Go 客户端读取）；`unsolved` 的永久失败点（不支持厂商、sitekey 不匹配）显式 false；录制手册补 `--trust-ca`/时序参考/快照覆盖警告；运维文档补 FlareSolverr ≥3.5.2；§4.3 Kasada 记录按两形态与成本数字改写；规格新增 L13（pydoll `screenX/Y` 缺陷）。
+- **验证**：定向 129 passed；全量 **1320 passed / 9 skipped / 2 failed**（两条 `test_compat` 红灯来自并发会话的 `solver/multicaptcha.py` 改动，非本批）；Go ok；openapi 14 操作一致；doc-commands 18 份通过；ruff 0；`validate-docs` 仅剩版本号一项（CHANGELOG 6.7.1 vs facts 6.7.0，属并发发版批次）。
+- **阻塞**：detect 三条信号（需 Shape/Akamai 真样本）、pydoll 双臂 A/B（需目标站 + Chrome 环境 + 记账预算）。
+- 详见 `参考的结果计划指南.md` §6.6。
 
 ---
 

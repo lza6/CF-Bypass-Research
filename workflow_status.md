@@ -84,8 +84,19 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 2026-12-12 Vibe-Coding 批次部署（main `be089c3`）：`scripts/deploy-gh-pages.ps1` → gh-pages `315dfce`。线上冒烟（实测）：9 路由（首页/en/benchmarks/how-it-works/docs/security/changelog/sitemap.xml/robots.txt）全 200；新 FAQ「cf_clearance 能复用多久」上线可见 = 版本标记确认；CSS 产物含 `details-content` 过渡与 `color-mix(in oklch)`（Tailwind/Lightning CSS 生成 hex + `lab()` 双档，旧浏览器降级 hex）；canonical/hreflang（zh-CN/en）为真实 origin；sitemap 绝对 URL；320px 英文页零横向溢出（线上截图 `live-1024-dark-home.jpg`/`live-320-light-en.jpg` 已更新）。
 - 2026-12-12 sitemap lastmod 修复：`SITE.updatedAt` 2026-11-30 → 2026-12-12（footer「最后更新」与 sitemap lastmod 同步）；二次部署 → gh-pages `eb2affa`，线上 `<lastmod>2026-12-12` 实测生效；不存在的路径返回 404。
 - 2026-12-12 收口：main `ba10848`（be089c3 → 49aef83 → ba10848）；GitHub Actions `ci` 与 `site-ci` 双绿；Release [`site-2026-12-12`](https://github.com/lza6/CF-Bypass-Research/releases/tag/site-2026-12-12)。语义版本号（v6.7.1）未发布：`docs/facts.json` 版本线由并行后端批次持有（6.7.0 → 在途 1331），站点条目在 CHANGELOG `[Unreleased]`，待后端批次收口统一发版。
-- 补充实测：三处新内链真实点击均落到目标页（docs→benchmarks、en/security→en/docs、benchmarks→how-it-works）；首页 FAQ 渲染 7 条。
-- 已知（并行批次）：工作树 `docs/facts.json` 的 `python_tests` 1313→1331（后端在途批次），站点 `site/data/benchmarks.ts` 仍 1313；HEAD 两者一致（CI 绿）。该后端批次提交时须同步 `tests.python` 基准值与 `docs/facts.json`，否则 `test:content` 红。
+- 补充实测：三处新内链真实点击均落到目标页（docs→benchmarks、en/security→en/docs、benchmarks→how-it-works）；首页 FAQ 渲染 7 条。- 已知（并行批次）：工作树 `docs/facts.json` 的 `python_tests` 1313→1331（后端在途批次），站点 `site/data/benchmarks.ts` 仍 1313；HEAD 两者一致（CI 绿）。该后端批次提交时须同步 `tests.python` 基准值与 `docs/facts.json`，否则 `test:content` 红。
+
+## 批次：站点四类深度验收与缺陷收口（2026-12-12 第二轮）
+
+计划源：`计划书/站点全貌盘点与四类深度验收编排-20261212.md`。拍板：复审原通道重试 / 关键词补内容承载 / 保留视差+数字滚动并回写 / 后端批次接手。
+
+- **W3 缺陷修复（全部落地）**：D-01 关键词承载（how 第 6 节承担 bot management/puppeteer/nodriver/curl_cffi/JA3；docs 补 cf_clearance 复用段；FAQ 每语言 7→8 条 ScraperAPI 对照）；D-02 `check-seo-freshness` 拒绝未来日期（1 天时区容差）；D-03 `deploy-gh-pages.ps1` 脏 site/ 标 `-dirty`；CodeBlock 复制三态（clipboard→execCommand→失败文案，6 调用点双语）；`benchmarks.tests.python` 1313→1331 对齐 facts。
+- **W2 按钮级矩阵**：`site/tests/e2e/controls.spec.ts` 5 用例（墙场景↔等价表 `aria-current` 联动、三内链真实落地、复制失败显式提示、关键词承载断言、skip-link+主题切换后控件）；全量 e2e **46/46**（2026-12-12 实测）；`plans/证据/site-v2/matrix-*.jpg`。
+- **C1/C2 文档回写**：美学计划 §4.5 修订（视差+数字滚动保留，附理由）；`site/README` 截图口径 38→28（脚本实产）；`evidence/site-acceptance.json` 更新（gate/ui/e2e note 刷新，overall 保持 partial——复审轨未关闭）。
+- **W4 台账**：`test_ledger.md` §1.5 公开站台账（19 项验收→用例映射+按钮清单）；根 README 公开站节；项目总状态清单 §0.1 批次登记（含 C3 偏离：v6.7.0 先发，站点改打 site-2026-12-12）。
+- **W3.5 后端批次收口（拍板 P-4 接手）**：标准环境 `uv run --with-requirements requirements.txt --with-requirements requirements-dev.txt python -m pytest tests/` → **1320 passed / 3 failed / 8 skipped，1331 collected（=facts.python_tests）**；3 个失败全部是 `tests/test_research.py` 的**既存环境失败**（已用 HEAD worktree 基线复跑证实同样 3 红，与批次无关）；批次引入的 2 个 `test_compat` 失败根因为 fake 模块缺新接口符号（`solve_hcaptcha_realpage`），已按真实接口补齐 fake 修复，88/88 复验通过；`validate-docs` 13 处一致。
+- **W1 复审轨**：`claude -p` 两次探测（300s/900s）均 timeout，连接层不可达，W1 仍 blocked；按拍板不降级、不伪造 PASS，overall 保持 partial。
+- **站点全链验证**：lint/typecheck/build/CSP 18 hash/content 12-12/tokens/contrast/seo 18 行/bundle/verify:site axe 0/e2e 46-46/LHCI 桌面 100×4·98–100（LCP 0.4–1.1s）、移动 95–97（LCP 1.2–1.3s、CLS 0）/ui-shots 28 张 failures=0。
 
 ## 下一步
 
