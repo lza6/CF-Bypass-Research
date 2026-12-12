@@ -31,3 +31,29 @@
 
 - `tests/test_cfsolve_errors.py` 15 passed；`tests/test_multicaptcha.py` 125 passed（含新增 3 条）；`go test ./...` ok（59 Test）。
 - 全量 pytest 与 verify 结果见 `evidence/release-6.7.1.json`。
+
+---
+
+# 独立代码复审 — 第 2 轮（`claude -p` 通道，复验第 1 轮修复前的 diff）
+
+- 通道：`claude -p`（本次成功返回，耗时约 30 分钟）。
+- 结论：**FAIL**，1 个阻塞（新引入误判）+ 3 个中等 + 1 个低。主控逐条回源复核后全部成立。
+
+## 阻塞：Challenged 判据命中进度行
+
+cfsolve 求解前会往 stderr 打进度行 `… answered HTTP 403 Forbidden with a challenge page; running its orchestrator`（实测证据 `plans/证据/r3-stage2-20261110/run1.stderr.txt:1`）。`classify()` 吃整段 stderr，任何"过了挑战页之后才失败"（Rejected、无 cookie、VM 挂死）都会先命中 Challenged 并返回 `retryable=True`。
+修复：只看最后一条**行首** `Error:` 之后的内容（不能用 `rfind("error:")`——消息本身可能含 `dns error:`）；Challenged 改为 `retryable=False`（原样重试必然再拿到挑战页）。新增 3 条生产形态多行 stderr 用例。
+
+## 中等
+
+1. `page has no .cf-turnstile container` 被归 Unsupported，与 `docs/纯协议-cfsolve.md:154` 的结论（"不是失败，是没有可解的挑战"）相反 → 归 NotChallenged。
+2. `service.py` 的 `widget_error` 是页面 error-callback 的任意文本（也承载网络/超时） → 仅当文本可识别为配置错（sitekey/domain/not allowed…）才 `retryable=False`，否则交给默认值。
+3. `retryable` 语义自相矛盾（Challenged hint 说重试无意义却给 True；Blocked hint 说换出口却给 False） → 定义钉死为"**不改请求、不换环境，原样再发是否可能成功**"：Challenged/Blocked/413 均 False，写进 `docs/API.md` 与 `errors.py` 注释。
+
+## 低
+
+后端契约违规三处（`backends.py` 两处 want 不符/缺产物、`service.py` 拒绝写入缓存）漏标永久失败 → 显式 `retryable=False`。
+
+## 复验
+
+`tests/test_cfsolve_errors.py` 17 条（含 3 条多行 stderr）；`tests/test_strategies.py` 通过；全量 pytest 见 `evidence/release-6.7.1.json`。

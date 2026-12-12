@@ -551,6 +551,7 @@ class BackendRouter:
                         ErrorCode.UNSOLVED,
                         f"{backend.name()} 返回 want={out_want}，请求的是 {want}",
                         stage="solve",
+                        retryable=False,   # 后端契约违规，原样重试同一后端必然复现
                     )
                 out["want"] = out_want
             if field and isinstance(out, dict) and not str(out.get(field) or "").strip():
@@ -560,6 +561,7 @@ class BackendRouter:
                     f"{backend.name()} 未产出 {field}（want={want}）",
                     stage="solve",
                     hint="检查后端是否把别的产物冒充成该 want",
+                    retryable=False,   # 同上：契约违规不是瞬态
                 )
         except BaseException:
             gov.end_backend_call(False, time.monotonic() - started, host=host, backend=backend.name())

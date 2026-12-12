@@ -8,7 +8,7 @@
     {
       "cmd": "python -m pytest tests/ -q",
       "exit_code": 0,
-      "result": "1322 passed, 9 skipped (146.75s)"
+      "result": "1328 passed, 9 skipped (142.42s)"
     },
     {
       "cmd": "cd gocfsolve && go test -count=1 -race ./...",
@@ -119,7 +119,8 @@
   "coverage_summary": {
     "solver_percent": 91,
     "gate": ">=80",
-    "source": "verify 第 1 步覆盖率门禁通过"
+    "source": "verify 第 1 步覆盖率门禁通过",
+    "python_tests": 1337
   },
   "browser_validation": {
     "ui": "70/70 real Chrome",
@@ -129,8 +130,14 @@
   "limitations": [
     "WP-02 detect 三条服务端信号未实施：缺 Shape/Akamai 真实样本，未做实验即不写代码",
     "WP-03 pydoll screenX/Y A/B 未执行：pydoll 公开 API 无 addScriptToEvaluateOnNewDocument，补丁无注入点；需 fork 或换后端才可做",
-    "独立复审通道 claude -p 两次超时（30min/15min），改用独立 reviewer 子代理；结论见 evidence/code-review-6.7.1-service.md（若生成）",
+    "两轮独立复审：reviewer 子代理 Request Changes（已修），claude -p 第二轮 Fail（已修）；结论见 evidence/code-review-6.7.1-service.md",
     "生产部署仅 GitHub Pages 静态站；服务端生产部署需凭证（D-1/B-5），未执行",
     "真机求解预算未消耗（0 次）"
-  ]
+  ],
+  "review": {
+    "rounds": 2,
+    "channel": "independent reviewer subagent + claude -p",
+    "final": "Request Changes → 全部修复并复验",
+    "report": "evidence/code-review-6.7.1-service.md"
+  }
 }

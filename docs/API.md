@@ -208,7 +208,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 - 非 `2xx` → 读 `error_code` / `error` / `stage` / `retryable` / `hint`
 - 两者**永不**同时出现
 
-**`retryable`（Unreleased，增量字段）**：服务端对"再试一次有没有可能改变结果"的判断，按错误码默认推导，个别原因单独覆盖。它不是"建议立刻重试"——`rate-limited`/`busy` 为 true 但必须按退避节奏；`unsolved` 默认 true，但**不支持的厂商、sitekey 不匹配**这类永久失败会返回 false。老客户端忽略该字段不受影响。
+**`retryable`（Unreleased，增量字段）**：**不改请求、不换环境，原样再发一次是否可能成功**。需要先按 `hint` 改东西的（缩小请求体、换出口、重录 profile）不算可重试——那不是重试，是修好再发。按错误码默认推导，个别原因单独覆盖；`rate-limited`/`busy` 为 true 但必须按退避节奏；`unsolved` 默认 true，但不支持的厂商、sitekey 不匹配、后端契约违规返回 false。老客户端忽略该字段不受影响。`payload-too-large` 为 false：原样重发仍 413，缩小请求体后是另一次请求。
 
 ### 错误码表
 

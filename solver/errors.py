@@ -66,18 +66,20 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
 
 #: 错误码 → 默认是否可重试（具体 raise 点可用 `retryable=` 覆盖）。
 #:
-#: 依据与 cfsolve README 的 `Retry?` 列同源：**重试一次是否可能改变结果**。
+#: 定义（与 API.md 同一句）：**不改请求、不换环境，原样再发一次是否可能成功**。
+#: 需要先按 hint 改东西的（缩小请求体、换出口、重录 profile）不算在内；
+#: 那不是"重试"，是"修好再发"。
 #: `unsolved` 默认 True——多数是瞬态（超时、挑战升级、出口抖动）；明确的永久失败
-#: （不支持的厂商、sitekey 不匹配、无 widget）在各自 raise 点显式置 False。
+#: （不支持的厂商、sitekey 不匹配、后端契约违规）在各自 raise 点显式置 False。
 RETRYABLE_BY_CODE: dict[ErrorCode, bool] = {
-    ErrorCode.PAYLOAD_TOO_LARGE: True,   # 缩小/拆分请求体后可重试（原样重发仍 413）
+    ErrorCode.PAYLOAD_TOO_LARGE: False,  # 原样重发仍 413；缩小/拆分请求体后是新请求
     ErrorCode.RATE_LIMITED: True,        # 等令牌桶恢复
     ErrorCode.BUSY: True,                # 准入满，稍后重试
     ErrorCode.BROWSER_UNAVAILABLE: True,  # 浏览器可能被拉起/重启
     ErrorCode.TIMEOUT: True,
     ErrorCode.TRANSPORT: True,           # DNS/连接/TLS 抖动
     ErrorCode.UNSOLVED: True,
-    ErrorCode.INVALID_REQUEST: False,    # 参数错：需改正后重新发起，不是"重试"
+    ErrorCode.INVALID_REQUEST: False,    # 参数错：改正后是新请求
     ErrorCode.UNAUTHORIZED: False,
     ErrorCode.UNAUTHORIZED: False,
     ErrorCode.NOT_FOUND: False,

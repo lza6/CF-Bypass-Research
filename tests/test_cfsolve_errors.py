@@ -27,8 +27,24 @@ from solver.errors import ErrorCode, SolveError
         (
             "Error: the page answered HTTP 403 with a challenge page; clear it before solving its widget",
             ErrorCode.UNSOLVED,
-            True,
+            False,
             "挑战页",
+        ),
+        # 生产形态：先打进度行，再打真正的错误行——判据只能看最后一条 Error:
+        (
+            "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
+            "running its orchestrator\nFetched the orchestrator; deobfuscating it\n"
+            "Error: challenge did not complete after the second POST",
+            ErrorCode.UNSOLVED,
+            True,
+            "拒收",
+        ),
+        (
+            "https://www.example.com/ answered HTTP 403 Forbidden with a challenge page; "
+            "running its orchestrator\nError: the clearance form set no cf_clearance cookie",
+            ErrorCode.UNSOLVED,
+            False,
+            "exit=",
         ),
         # Rejected：session/channel.rs
         ("Error: POST returned HTTP 403 Forbidden; response saved", ErrorCode.UNSOLVED, True, "拒收"),
@@ -56,7 +72,7 @@ from solver.errors import ErrorCode, SolveError
             "profile",
         ),
         # Unsupported：证据里的真实 stderr
-        ("Error: page has no .cf-turnstile container", ErrorCode.UNSOLVED, False, "新版"),
+        ("Error: page has no .cf-turnstile container", ErrorCode.UNSOLVED, False, "没有 Cloudflare 挑战"),
         # Network：wreq/io 的内嵌消息（Display 直接透出）
         ("Error: operation timed out", ErrorCode.TRANSPORT, True, "网络"),
         ("Error: dns error: failed to lookup address information", ErrorCode.TRANSPORT, True, "网络"),

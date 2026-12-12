@@ -219,23 +219,33 @@ def classify(text: str, code: int) -> SolveError:
     文本启发式分不清的情形回退 `unsolved` 且不承诺可重试。
     """
     low = (text or "").lower()
+    # cfsolve 在求解前会往 stderr 打进度行（如
+    # "…answered HTTP 403 Forbidden with a challenge page; running its orchestrator"），
+    # 它同样命中 Challenged 的关键字。判据只看最后一条 `Error:` 之后的内容
+    # （Rust 打印 `Error: {Display}` + `Caused by:` 链），没有则退回全文。
+    # 只看最后一条**行首** `Error:` 之后的内容（Rust 打印 `Error: {Display}` + `Caused by:` 链）。
+    # 注意不能按 rfind("error:") 切：消息本身可能含 "dns error:" 这类子串。
+    lines = low.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.lstrip().startswith("error:")]
+    if starts:
+        low = "\n".join(lines[starts[-1]:])
 
-    if "without a challenge page" in low:
+    if "without a challenge page" in low or "no .cf-turnstile container" in low:
+        # 后者是真实 stderr（steamdb/udemy/quora 对该 persona 不弹挑战），
+        # 文档结论是"不是失败，是没有可解的挑战"，不能推成"升级 cfsolve"。
         return SolveError(ErrorCode.UNSOLVED, "该页没有 Cloudflare 挑战（NotChallenged）", stage="wait",
                           hint="确认目标确实有盾；纯协议后端只在有挑战时才有意义",
                           retryable=False)
     if "with a challenge page" in low and "clear it" in low:
-        # 必须先于 Blocked：这段文案同时含 "answered http"
         return SolveError(ErrorCode.UNSOLVED, "目标返回的是挑战页而不是 widget（Challenged）", stage="wait",
                           hint="先清挑战：换后端或等待后用 want=clearance 重解；重试同一 widget 请求没有意义",
-                          retryable=True)
+                          retryable=False)   # 原样重试必然再拿到挑战页；按 hint 清掉后再单独发起
     if ("reading fingerprint" in low or "reading stored answers" in low
             or "no numeric `hardwareconcurrency`" in low or "renders no widget" in low):
         return SolveError(ErrorCode.NOT_CONFIGURED, "cfsolve profile 或参数无效（Config）", stage="admit",
                           hint="重录 profile（capture-proxy）或检查 --cfsolve-profile / --sitekey 参数",
                           retryable=False)
-    if ("page has no" in low or "no embedded program" in low
-            or "unsupported" in low or "no .cf-turnstile container" in low):
+    if "page has no" in low or "no embedded program" in low or "unsupported" in low:
         return SolveError(ErrorCode.UNSOLVED, "cfsolve 不支持这个页面或新版挑战（Unsupported）", stage="wait",
                           hint="升级 cfsolve 或换浏览器后端；同一 profile 重试不会变",
                           retryable=False)

@@ -1467,12 +1467,17 @@ class Solver:
                     return value, "cf-turnstile-response"
                 time.sleep(POLL_INTERVAL)
             if widget_error:
+                # widget_error 是页面 error-callback 的任意文本，也可能是网络/超时类。
+                # 只有能识别为配置错（sitekey/域不匹配）才声明不可重试，其余交给默认值。
+                _wl = str(widget_error).lower()
+                _cfg = any(k in _wl for k in ("sitekey", "site key", "domain", "not allowed",
+                                              "invalid site", "invalid key"))
                 raise SolveError(
                     ErrorCode.UNSOLVED,
                     f"Turnstile widget 渲染失败：{widget_error[:160]}",
                     stage="wait",
                     hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
-                    retryable=False,      # sitekey/域名不匹配是配置错，重试不会变
+                    retryable=False if _cfg else None,
                 )
             return "", "cf-turnstile-response"
 
@@ -1509,10 +1514,13 @@ class Solver:
                 return value, "g-recaptcha-response"
             time.sleep(POLL_INTERVAL)
         if widget_error:
+            _wl = str(widget_error).lower()
+            _cfg = any(k in _wl for k in ("sitekey", "site key", "domain", "not allowed",
+                                          "invalid site", "invalid key"))
             raise SolveError(
                 ErrorCode.UNSOLVED, f"reCAPTCHA 执行失败：{widget_error[:160]}", stage="wait",
                 hint="确认 sitekey 与页面匹配；v3 需要站点已启用该 action",
-                retryable=False,      # sitekey/action 不匹配是配置错
+                retryable=False if _cfg else None,
             )
         return "", "g-recaptcha-response"
 
@@ -1924,6 +1932,7 @@ class Solver:
                 ErrorCode.UNSOLVED,
                 f"后端没有产出 {field}（want={want_value}），拒绝写入缓存",
                 stage="solve",
+                retryable=False,      # 后端契约违规：原样重试同一后端必然复现
             )
         if want_enum in TOKEN_WANTS:
             result["token_field"] = token_field     # 告诉调用方塞进哪个表单字段
