@@ -505,7 +505,7 @@ test/                           15 个单测（fake chrome API）+ e2e（真扩�
 | B-P3-1 文档勘误 | **DONE** | `docs/challenges/turnstile.md` 删矛盾表述、补交互要点与两条踩坑；`docs/项目规格.md` L13；CHANGELOG `[6.8.0]`；版本 6.8.0 五处同步；README/00-索引/test_ledger 数字随实测刷新 | `node scripts/validate-docs.mjs` 13 处一致；`validate-openapi`/`validate-doc-commands`/`check_repo_hygiene` 全绿 |
 | B-P3-2 负结果记录 | 不适用 | 结果为正向（4/4），无需负结果分支 | - |
 
-验证补充（2026-12-13 实测）：`pytest tests/` **1355 passed / 9 skipped / 0 failed**（1364 收集）；覆盖率 `solver/` 90.92%（门禁 80）、`captchas/` 29.16%（门禁 28），69 模块全达标；ruff E/F、compileall、Go `vet`+`test -race`、`validate-docs`（13 处）、`validate-openapi`（14 操作）、`validate-doc-commands`（20 份）、`gates.selftest` 26/26、`check_repo_hygiene` 全绿；HTTP staging E2E（真实 Handler+Solver，`POST /solve` 交互式 key）3.62s solved；热路径压测 5758.6 QPS / p99 2.91ms / 0 错。`run.py verify` 整链唯一的失败点是 research doctor（T-67）缺本机参考二进制（`stage2_snapshot` 等），属环境缺失，已逐项单独执行其余门禁。
+验证补充（2026-12-13 实测）：`pytest tests/` **1359 passed / 9 skipped / 0 failed**（1368 收集）；覆盖率 `solver/` 90.97%（门禁 80）、`captchas/` 29.16%（门禁 28），69 模块全达标；ruff E/F、compileall、Go `vet`+`test -race`、`validate-docs`（13 处）、`validate-openapi`（14 操作）、`validate-doc-commands`（20 份）、`gates.selftest` 26/26、`check_repo_hygiene` 全绿；HTTP staging E2E（真实 Handler+Solver，`POST /solve` 交互式 key）3.62s solved；热路径压测 5758.6 QPS / p99 2.91ms / 0 错。`run.py verify` 整链唯一的失败点是 research doctor（T-67）缺本机参考二进制（`stage2_snapshot` 等），属环境缺失，已逐项单独执行其余门禁。
 
 **实现期间发现并修正的既有问题**：camoufox 下 Playwright `evaluate` 跑在隔离世界，页面脚本写的 `window.__cf_token/__cf_err` 读不到（token 一直靠 DOM 隐藏 input 回退，属于"碰巧能工作"）；交互信号与 token 读取已统一走 DOM。
 
@@ -514,3 +514,18 @@ test/                           15 个单测（fake chrome API）+ e2e（真扩�
 - headed 模式点击坐标：未复测（探针为 headless）。
 - 生产部署：本仓库为自托管服务，工作区内无生产主机/凭证；公开站与本次改动无关，不做热更新。
 - 发版：版本号与 CHANGELOG 已升到 6.8.0，tag / GitHub release 在本地验证与独立审查通过后创建（见最终提交记录）。
+
+
+## 独立审查（reviewer）与修复闭环（2026-12-13）
+
+独立子代理只读审查（不继承实现结论），Verdict：**Request Changes**（无阻塞级）。发现与处置：
+
+| 级别 | 发现 | 处置 | 复验 |
+|---|---|---|---|
+| Required | `locator.bounding_box()` 默认等 30s，与"点不到要便宜失败"冲突，最坏把一次求解拖成长阻塞 | 传 `timeout=500`；FakeLocator 改为缺失时抛异常以覆盖失败分支 | 全量用例 + 修复后真 E2E 5.62s / staging 3.81s |
+| Required | error-callback 仍写 `window.__cf_err`，camoufox 隔离世界读不到 → 配置类错误（如非法 sitekey）永远判不出、不可重试 | 存根页同时写 `<html data-cf-error>`，`READ_TURNSTILE_STATE` 从 DOM 读回；新增配置错误与非法返回两条用例 | 46 条 challenge 用例全绿 |
+| Required | `test_ledger.md` 用例数与"最近结果"自相矛盾 | 以最终复跑为准修正为 1359 passed + 9 skipped（v6.8.0） | `validate-docs` 13 处一致 |
+| Suggestion | 选择器字面量重复 / 探针 None 显示 / 文档"两条要点"措辞 | 全部采纳 | - |
+| Suggestion（未采纳） | 点击失败退避；探针发非 challenge 请求 | timeout=500 后每次失败开销 ≤1s，退避价值低；探针改为文档如实描述出网范围 | 记录在案 |
+
+审查后复跑：`pytest tests/` 1359 passed / 9 skipped；覆盖率 solver 90.97% / captchas 29.16%；`e2e_local` 40/40；ruff/compileall/Go 全绿；`validate-docs` 13 处一致。

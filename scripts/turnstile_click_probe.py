@@ -2,7 +2,8 @@
 
 跑的是生产代码路径：Solver.solve(want=turnstile) → 存根页 route.fulfill →
 渲染官方 widget → （交互式时）点击 checkbox → 轮询 token。目标 URL 的文档请求
-被本地存根页 fulfill，只有 challenges.cloudflare.com 的官方脚本出网。
+被本地存根页 fulfill；出网的是 challenges.cloudflare.com 的官方脚本，以及目标页
+（默认 example.com，保留域名）上少量同源子资源（如 favicon）。
 
 只用 Cloudflare 官方测试 sitekey：
   3x00000000000000000000FF  强制交互（出现 "Verify you are human" 复选框）
@@ -77,7 +78,7 @@ def main() -> int:
         "sitekey": args.sitekey,
         "ok": ok,
         "elapsed_s": round(elapsed, 2),
-        "token_prefix": str(result.get("token", ""))[:16],
+        "token_prefix": str(result.get("token") or "")[:16],
         "token_field": result.get("token_field"),
         "error_code": result.get("error_code"),
         "message": result.get("message"),

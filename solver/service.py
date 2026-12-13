@@ -1474,7 +1474,9 @@ class Solver:
         try:
             box = None
             for selector in TURNSTILE_WIDGET_SELECTORS:
-                box = page.locator(selector).first.bounding_box()
+                # 500ms：真实 Playwright 的 bounding_box 默认等 30s，元素暂时不在时会
+                # 把"点不到"变成一次长阻塞，与"失败要便宜"的设计相反。
+                box = page.locator(selector).first.bounding_box(timeout=500)
                 if box:
                     break
             if not box:

@@ -93,6 +93,31 @@
       "cmd": "python run.py verify",
       "exit_code": 1,
       "raw_output_tail": "研究台 doctor 因本机缺 D:\\参考项目\\...\target\release\\stage2_snapshot.exe 等参考二进制失败，属环境缺失；其后步骤已逐项单独执行"
+    },
+    {
+      "cmd": "python -m pytest tests/ -q --cov=solver --cov=captchas --cov-report=json:coverage.json（复审修复后最终跑）",
+      "exit_code": 0,
+      "raw_output_tail": "1359 passed, 9 skipped in 164.48s"
+    },
+    {
+      "cmd": "node scripts/check-coverage.mjs --coverage-json=coverage.json",
+      "exit_code": 0,
+      "raw_output_tail": "solver 90.97% / captchas 29.16% / 69 modules pass"
+    },
+    {
+      "cmd": "python scripts/e2e_local.py --json-out evidence/e2e-local.json",
+      "exit_code": 0,
+      "raw_output_tail": "40/40 通过，耗时 13.1s"
+    },
+    {
+      "cmd": "python scripts/turnstile_click_probe.py --proxy … --json（修复后复跑）",
+      "exit_code": 0,
+      "raw_output_tail": "ok 5.62s"
+    },
+    {
+      "cmd": "HTTP staging E2E（修复后复跑，3x…FF）",
+      "exit_code": 0,
+      "raw_output_tail": "http=200 ok=true solved=true elapsed=3.81s"
     }
   ],
   "files_changed": [
@@ -153,6 +178,26 @@
       "type": "unit+integration",
       "status": "pass",
       "evidence": "328 passed"
+    },
+    {
+      "name": "test_turnstile_stub_declares_error_bridge",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_state_reader_uses_shared_selector",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_config_error_is_reported_via_dom_bridge",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_tolerates_non_dict_state",
+      "type": "unit",
+      "status": "pass"
     }
   ],
   "real_browser_e2e": {
@@ -199,7 +244,26 @@
     "真实站点（非测试 key）未验证；点击收益只到官方测试 key 级 —— 真机验证需按 policy.md §2 报批",
     "headed 模式下的点击坐标未复测（探针为 headless）",
     "点击坐标依赖官方 65px widget 版式 / #ts 容器结构；CF 改版时表现为点了无 token，按既有 unsolved 语义上报",
-    "python_tests 从 1357 增至 1364（新增 7 条）",
-    "run.py verify 整链未全绿：research doctor（T-67）依赖本机 cfsolve 参考二进制（stage2_snapshot/vm_snapshot/disassemble/vocabulary/probe_plan），本机不存在；该失败与本次改动无关，其余门禁已逐项实测通过"
-  ]
+    "run.py verify 整链未全绿：research doctor（T-67）依赖本机 cfsolve 参考二进制（stage2_snapshot/vm_snapshot/disassemble/vocabulary/probe_plan），本机不存在；该失败与本次改动无关，其余门禁已逐项实测通过",
+    "python_tests 最终 1368 收集（1359 passed / 9 skipped）"
+  ],
+  "independent_review": {
+    "verdict": "Request Changes → 修复后复验通过",
+    "critical": 0,
+    "required_fixed": [
+      "bounding_box 默认 30s 等待 → 传 timeout=500，避免把'点不到'变成长时间阻塞",
+      "error-callback 仍走 window.__cf_err（隔离世界不可见）→ 同步写 <html data-cf-error> 并从 DOM 读回",
+      "test_ledger 结果数与本行用例数不一致 → 按最终复跑 1359 passed + 9 skipped（v6.8.0）修正"
+    ],
+    "suggestions_adopted": [
+      "FakeLocator 缺失时抛异常以覆盖失败分支",
+      "READ_TURNSTILE_STATE 复用 TURNSTILE_SELECTOR",
+      "探针 token None 显示修正",
+      "文档'两条要点'措辞修正"
+    ],
+    "suggestions_skipped": [
+      "点击失败退避（timeout=500 后开销可忽略）",
+      "探针 abort 非 challenge 请求（改为文档如实描述）"
+    ]
+  }
 }

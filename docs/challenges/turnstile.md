@@ -15,7 +15,7 @@ curl -s -X POST http://127.0.0.1:8878/solve -H "Authorization: Bearer $TOKEN"   
 
 把 `token` 塞进目标页面的 `cf-turnstile-response` 字段（或目标站自己的回调）提交。
 
-**实现要点（两条都是真机踩出来的）**
+**实现要点（前两条是早期真机踩出来的，3/4 是 2026-12-13 官方测试 key 实测）**
 1. **必须在目标 origin 下渲染 widget**：token 绑 origin，换个域拿到的交上去会被拒。
    做法是 `route.fulfill` 拦截目标文档 URL、直接返回本地存根页。
 2. **必须显式 `turnstile.render()`**：用 `api.js?render=explicit` 时**不会**自动渲染

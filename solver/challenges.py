@@ -125,7 +125,10 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
         sitekey: __SITEKEY__,
 __OPTIONS__
         callback: function (t) { window.__cf_token = t || ""; },
-        'error-callback': function (e) { window.__cf_err = String(e); }
+        'error-callback': function (e) {
+          window.__cf_err = String(e);
+          document.documentElement.setAttribute('data-cf-error', String(e));
+        }
       });
     } catch (e) { window.__cf_err = String(e); }
   })();
@@ -203,15 +206,15 @@ def build_turnstile_stub(sitekey: str, action: str = "", cdata: str = "") -> str
 #: window"的引擎里可见）；interactive 来自存根页写在 <html> 上的信号，不依赖 window。
 READ_TURNSTILE_STATE = """
 () => {
-  const el = document.querySelector('[name=cf-turnstile-response]');
+  const el = document.querySelector('%s');
   const root = document.documentElement;
   return {
     token: (el && el.value) || window.__cf_token || '',
     interactive: !!root && root.getAttribute('data-cf-interactive') === '1',
-    error: window.__cf_err ? String(window.__cf_err) : ''
+    error: (root && root.getAttribute('data-cf-error')) || (window.__cf_err ? String(window.__cf_err) : '')
   };
 }
-"""
+""" % TURNSTILE_SELECTOR
 
 #: 交互式 widget（"Verify you are human"）的点击策略。实测（2026-12-13）：官方强制交互
 #: 测试 key 3x00000000000000000000FF 下，widget 发 interactiveBegin、点一次 checkbox 立即出

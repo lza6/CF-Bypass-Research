@@ -110,7 +110,9 @@ class FakeLocator:
     def first(self):
         return self
 
-    def bounding_box(self):
+    def bounding_box(self, timeout=None):
+        if self.browser.ts_box is None:
+            raise RuntimeError("Timeout waiting for element (fake)")
         return self.browser.ts_box
 
 
@@ -130,6 +132,9 @@ class FakePage:
     def evaluate(self, expr, arg=None):
         # Turnstile 交互状态读取（DOM 属性桥，camoufox 下 window 变量跨世界不可见）
         if "data-cf-interactive" in expr:
+            raw = getattr(self.ctx.browser, "ts_state_raw", None)
+            if raw is not None:
+                return raw
             state = dict(getattr(self.ctx.browser, "ts_state", None) or {})
             values = getattr(self.ctx.browser, "input_values", {})
             state.setdefault("token", values.get("[name=cf-turnstile-response]", "") or "")
@@ -214,6 +219,7 @@ class FakeBrowser:
         self.evaluate_hook = None
         # Turnstile 交互式点击夹具：DOM 状态、widget 宿主盒子、点击记录
         self.ts_state: dict = {}
+        self.ts_state_raw = None  # 非 dict 的 evaluate 结果（覆盖 isinstance 守卫）
         self.ts_box = None
         self.clicks: list = []
         self.click_hook = None

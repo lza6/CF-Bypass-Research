@@ -376,3 +376,44 @@ def test_turnstile_skips_click_when_bounding_box_missing():
         assert b.clicks == []
     finally:
         s.close()
+
+
+def test_turnstile_stub_declares_error_bridge():
+    # error-callback 也必须走 DOM：camoufox 下 window.__cf_err 跨世界不可见
+    html = ch.build_turnstile_stub("0xAAA")
+    assert "data-cf-error" in html
+
+
+def test_turnstile_state_reader_uses_shared_selector():
+    assert ch.TURNSTILE_SELECTOR in ch.READ_TURNSTILE_STATE
+
+
+def test_turnstile_config_error_is_reported_via_dom_bridge():
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": False, "error": "110100"}
+    b.ts_box = dict(TS_BOX)
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError) as ei:
+            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+        assert ei.value.code is ErrorCode.UNSOLVED
+        assert ei.value.retryable is False, "配置类错误码必须不可重试"
+        assert b.clicks == []
+    finally:
+        s.close()
+
+
+def test_turnstile_tolerates_non_dict_state():
+    b = FakeBrowser()
+    b.ts_state_raw = "not-a-dict"
+    b.ts_box = dict(TS_BOX)
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError) as ei:
+            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+        assert ei.value.code is ErrorCode.UNSOLVED
+        assert b.clicks == []
+    finally:
+        s.close()
