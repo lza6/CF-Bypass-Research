@@ -1,0 +1,78 @@
+import { test, expect } from "@playwright/test";
+
+// Guards the three defects the 2026-12-12 architecture audit found on the live
+// build: hidden SSR content, subpage H1s rendering like body text, and clipped
+// scene labels on narrow static fallbacks.
+
+test.describe("no-JS content visibility", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("capability cards become visible without JavaScript", async ({
+    page,
+  }) => {
+    for (const route of ["/", "/how-it-works/"]) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+      const cards = page.locator(".reveal");
+      const count = await cards.count();
+      expect(count, `${route}: no capability cards rendered`).toBeGreaterThan(
+        0,
+      );
+      // Scroll-driven animation is CSS-only, so no-JS users still reveal the
+      // cards by scrolling; the old motion version kept opacity:0 forever.
+      for (let index = 0; index < count; index += 1) {
+        await cards.nth(index).scrollIntoViewIfNeeded();
+      }
+      await page.waitForTimeout(400);
+      const opacities = await cards.evaluateAll((elements) =>
+        elements.map((element) => getComputedStyle(element).opacity),
+      );
+      expect(
+        opacities.every((value) => Number(value) === 1),
+        `${route}: hidden without JS: ${opacities.join(",")}`,
+      ).toBe(true);
+    }
+  });
+});
+
+test("subpage h1 is larger than body text", async ({ page }) => {
+  await page.goto("/benchmarks/");
+  const sizes = await page.evaluate(() => {
+    const h1 = document.querySelector("main h1");
+    const lede = document.querySelector(".section__head p");
+    const parse = (element: Element | null) =>
+      element ? Number.parseFloat(getComputedStyle(element).fontSize) : null;
+    return { h1: parse(h1), body: parse(lede) };
+  });
+  expect(sizes.h1).not.toBeNull();
+  expect(sizes.body).not.toBeNull();
+  expect(sizes.h1 as number).toBeGreaterThanOrEqual(28);
+  expect(sizes.h1 as number).toBeGreaterThan(sizes.body as number);
+});
+
+test.describe("static scene fallback", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("no visible overlay labels that could clip at 320", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/");
+    const visible = await page.locator(".scene__label").evaluateAll(
+      (elements) =>
+        elements.filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return getComputedStyle(element).display !== "none" && rect.width > 0;
+        }).length,
+    );
+    expect(visible).toBe(0);
+  });
+});
+
+test("metric date is never broken across lines", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const date = page.locator(".metric__note .nowrap").first();
+  await expect(date).toHaveCount(1);
+  const height = await date.evaluate(
+    (element) => element.getBoundingClientRect().height,
+  );
+  expect(height).toBeLessThan(22);
+});
