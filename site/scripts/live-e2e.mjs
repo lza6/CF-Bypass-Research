@@ -124,6 +124,47 @@ try {
     i.h1EmOk = i.h1Em === 'Cloudflare 过盾';
     if (!i.h1EmOk) fail(`h1 em text is ${JSON.stringify(i.h1Em)}`);
 
+    // Sub-path deployments (GitHub Pages project pages) break when a hand-written
+    // href keeps the domain root; verify every nav link carries the prefix and
+    // really lands on a 200 when clicked.
+    const basePath = new URL(BASE).pathname.replace(/\/$/, '');
+    i.navHrefs = await page
+      .locator('.site-nav a')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    i.navPrefixed = i.navHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    if (!i.navPrefixed) fail(`nav hrefs not prefixed: ${JSON.stringify(i.navHrefs)}`);
+    const iconHref = await page.locator('link[rel="icon"]').first().getAttribute('href');
+    i.faviconHref = iconHref;
+    i.faviconPrefixed = !!iconHref && iconHref.startsWith(`${basePath}/`);
+    const faviconResponse = iconHref
+      ? await page.request.get(new URL(iconHref, BASE).toString())
+      : null;
+    i.faviconOk = !!faviconResponse && faviconResponse.status() === 200;
+    if (!i.faviconPrefixed || !i.faviconOk) {
+      fail(`favicon ${JSON.stringify(iconHref)} prefixed=${i.faviconPrefixed} status=${faviconResponse ? faviconResponse.status() : null}`);
+    }
+    i.navClicks = [];
+    for (const href of i.navHrefs) {
+      if (!href) continue;
+      await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+      const link = page.locator(`.site-nav a[href="${href}"]`);
+      if ((await link.count()) === 0) {
+        i.navClicks.push({ href, status: null, ok: false });
+        fail(`nav link disappeared: ${href}`);
+        continue;
+      }
+      const [response] = await Promise.all([
+        page.waitForNavigation({ waitUntil: 'networkidle', timeout: 45_000 }).catch(() => null),
+        link.click(),
+      ]);
+      const status = response ? response.status() : null;
+      const ok = status === 200;
+      i.navClicks.push({ href, status, ok });
+      if (!ok) fail(`nav click ${href}: ${status}`);
+    }
+    i.navOk = i.navClicks.every((entry) => entry.ok);
+    await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+
     const nodes = page.locator('.pipeline__node');
     i.nodeCount = await nodes.count();
     i.initialPressed =

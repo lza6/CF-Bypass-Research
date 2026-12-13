@@ -1,4 +1,5 @@
 import { DICT, PAGES, type Locale } from "@/content/site";
+import { withBasePath } from "@/lib/paths";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import CodeBlock from "@/components/CodeBlock";
@@ -15,7 +16,7 @@ export default function Docs({ locale }: { locale: Locale }) {
           label="PowerShell / bash"
           copyLabel={locale === "zh" ? "复制" : "Copy"}
           copiedLabel={locale === "zh" ? "已复制" : "Copied"}
-            failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
+          failedLabel={locale === "zh" ? "复制失败" : "Copy failed"}
         />
       </Section>
 
@@ -41,7 +42,7 @@ export default function Docs({ locale }: { locale: Locale }) {
           </table>
         </TableWrap>
         <p style={{ marginTop: 12 }}>
-          <a href={PAGES.benchmarks[locale]}>
+          <a href={withBasePath(PAGES.benchmarks[locale])}>
             {locale === "zh"
               ? "各方法的实测延迟数据"
               : "Measured latency per method"}{" "}

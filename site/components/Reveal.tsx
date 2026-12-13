@@ -1,8 +1,8 @@
-'use client';
+import type { ReactNode } from "react";
 
-import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
-
+// Progressive enhancement: the server HTML is fully visible; browsers that
+// support scroll-driven animation reveal the block on entry. No client JS, so a
+// disabled/blocked script can no longer hide the capability cards.
 export default function Reveal({
   children,
   delay = 0,
@@ -12,20 +12,12 @@ export default function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const reduced = useReducedMotion();
-  if (reduced) return <div className={className}>{children}</div>;
-
   return (
-    <LazyMotion features={domAnimation} strict>
-      <m.div
-        className={className}
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.22, delay, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {children}
-      </m.div>
-    </LazyMotion>
+    <div
+      className={className ? `reveal ${className}` : "reveal"}
+      style={{ "--reveal-delay": `${delay}s` } as React.CSSProperties}
+    >
+      {children}
+    </div>
   );
 }

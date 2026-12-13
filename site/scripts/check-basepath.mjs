@@ -1,0 +1,109 @@
+// Gate for sub-path deployments (GitHub Pages project pages). Next's basePath
+// rewrites framework assets but never hand-written <a href>; this script rebuilds
+// with SITE_BASE_PATH, serves the export under that prefix, and follows every
+// internal link from the rendered HTML. A bare /docs/ href fails here.
+// Usage: node scripts/check-basepath.mjs [prefix]
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const PREFIX = (process.argv[2] || '/CF-Bypass-Research').replace(/\/+$/, '');
+const PORT = Number(process.env.BASEPATH_PORT || 3103);
+const BASE = `http://127.0.0.1:${PORT}${PREFIX}/`;
+const PAGES = ['/', '/docs/', '/en/', '/benchmarks/'];
+const failures = [];
+
+function run(command, args, env) {
+  return new Promise((done) => {
+    const child = spawn(command, args, {
+      shell: process.platform === 'win32',
+      env: { ...process.env, ...env },
+      stdio: 'inherit',
+    });
+    child.on('exit', (code) => done(code ?? 1));
+  });
+}
+
+const build = await run('npm', ['run', 'build'], {
+  NODE_ENV: 'production',
+  NEXT_PUBLIC_SITE_URL: `https://ci.cf-solver.dev${PREFIX}`,
+  SITE_BASE_PATH: PREFIX,
+});
+if (build !== 0) {
+  console.error(`check-basepath: build failed (${build})`);
+  process.exit(1);
+}
+
+const server = spawn(process.execPath, ['scripts/serve-static.mjs', String(PORT), 'out', PREFIX], {
+  stdio: 'inherit',
+});
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+let ready = false;
+for (let attempt = 0; attempt < 40; attempt += 1) {
+  try {
+    const probe = await fetch(`http://127.0.0.1:${PORT}${PREFIX}/`);
+    if (probe.status === 200) {
+      ready = true;
+      break;
+    }
+  } catch {}
+  await sleep(250);
+}
+
+const report = {
+  prefix: PREFIX,
+  base: BASE,
+  generatedAt: new Date().toISOString(),
+  pages: [],
+  links: [],
+  failures,
+};
+
+try {
+  if (!ready) {
+    failures.push(`server did not become ready at ${BASE}`);
+    throw new Error('not ready');
+  }
+  const seen = new Set();
+  for (const route of PAGES) {
+    const url = `${BASE}${route.replace(/^\//, '')}`;
+    const response = await fetch(url);
+    const entry = { route, url, status: response.status, links: 0 };
+    report.pages.push(entry);
+    if (response.status !== 200) {
+      failures.push(`${route}: status ${response.status}`);
+      continue;
+    }
+    const html = await response.text();
+    const hrefs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+    for (const href of hrefs) {
+      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      if (href.startsWith(`${PREFIX}/`) || href === PREFIX) {
+        if (seen.has(href)) continue;
+        seen.add(href);
+        const target = `http://127.0.0.1:${PORT}${href}`;
+        const check = await fetch(target);
+        report.links.push({ href, status: check.status });
+        entry.links += 1;
+        if (check.status !== 200) failures.push(`${route} -> ${href}: ${check.status}`);
+        continue;
+      }
+      failures.push(`${route}: unprefixed internal href ${href}`);
+    }
+  }
+} catch (error) {
+  failures.push(String(error.message || error));
+} finally {
+  server.kill();
+}
+
+report.ok = failures.length === 0;
+report.measuredAt = new Date().toISOString();
+const out = fileURLToPath(new URL('../../plans/证据/ui-v1/basepath-check.json', import.meta.url));
+mkdirSync(fileURLToPath(new URL('../../plans/证据/ui-v1', import.meta.url)), { recursive: true });
+writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
+console.log(
+  `basepath-check: pages=${report.pages.length} links=${report.links.length} failures=${failures.length}`
+);
+for (const failure of failures.slice(0, 10)) console.error(`  FAIL ${failure}`);
+process.exit(report.ok ? 0 : 1);

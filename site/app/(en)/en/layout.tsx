@@ -6,13 +6,14 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { DICT, SITE } from "@/content/site";
 import { metadataBase } from "@/lib/metadata";
+import { withBasePath } from "@/lib/paths";
 import { fontDisplay, fontMono } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   metadataBase,
   title: SITE.name,
   description: DICT.en.meta.home.description,
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: withBasePath("/favicon.svg") },
 };
 
 export const viewport: Viewport = {

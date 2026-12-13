@@ -1,4 +1,5 @@
 import { DICT, PAGES, type Locale } from "@/content/site";
+import { withBasePath } from "@/lib/paths";
 import { BENCHMARKS, formatValue, sourceUrl } from "@/data/benchmarks";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
@@ -95,7 +96,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
           </table>
         </TableWrap>
         <p style={{ marginTop: 12 }}>
-          <a href={PAGES.how[locale]}>
+          <a href={withBasePath(PAGES.how[locale])}>
             {locale === "zh" ? "机制与局限说明" : "How it works and its limits"}{" "}
             →
           </a>

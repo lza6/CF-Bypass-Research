@@ -151,6 +151,20 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Scroll-driven reveal; Safari without animation-timeline keeps content static
+   and fully visible (the old motion version shipped opacity:0 in the SSR HTML). */
+.reveal { opacity: 1; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: var(--reveal-delay, 0s);
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
 .hero__eyebrow { animation: rise-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero h1 { animation: rise-in 480ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero__lede { animation: rise-in 480ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -173,6 +187,12 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 .section--tight { padding: 36px 0; }
 .section__head { max-width: 760px; margin-bottom: var(--space-6); }
 .section__head h2 { margin: 0; font-size: clamp(26px, 3vw, 38px); line-height: 1.15; letter-spacing: -0.02em; }
+/* Subpage H1s live inside .section__head; without this rule Tailwind preflight
+   leaves them at inherit (16px/400), visually equal to the lede. */
+.section__head h1 {
+  margin: 0; font-family: var(--font-heading);
+  font-size: clamp(30px, 3.8vw, 44px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 700;
+}
 .section__head p { margin: 12px 0 0; color: var(--muted); }
 
 .grid { display: grid; gap: var(--space-4); }
@@ -209,6 +229,7 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 .metric__value { font-family: var(--font-mono); font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .metric__label { color: var(--ink); font-size: 13px; font-weight: 600; margin-top: 4px; }
 .metric__note { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.nowrap { white-space: nowrap; }
 
 .pipeline { display: grid; gap: 10px; }
 .pipeline__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -248,7 +269,12 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
   position: absolute; left: 0; right: 0; top: 52%; transform: translateY(-50%);
   display: flex; justify-content: space-around; padding: 0 6%; pointer-events: none;
 }
-.scene--static .scene__labels { top: 34%; }
+.scene--static .scene__labels { display: none; }
+@media (max-width: 640px) {
+  /* Narrow static SVG already carries the node names; the overlay would clip
+     against overflow:hidden. */
+  .scene__labels { display: none; }
+}
 .scene__label {
   padding: 4px 8px; border-radius: var(--radius-sm); border: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--ink);

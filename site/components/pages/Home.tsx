@@ -1,4 +1,5 @@
 import { DICT, PAGES, type Locale } from "@/content/site";
+import { withBasePath } from "@/lib/paths";
 import { BENCHMARKS, formatValue } from "@/data/benchmarks";
 import { faqPage, softwareApplication, website } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
@@ -90,7 +91,12 @@ export default function Home({ locale }: { locale: Locale }) {
                     key={metric.benchmarkId}
                     value={formatValue(benchmark, locale)}
                     label={metric.label}
-                    note={`${benchmark.conditions[locale]} · ${benchmark.measuredAt}`}
+                    note={
+                      <>
+                        {benchmark.conditions[locale]} ·{" "}
+                        <span className="nowrap">{benchmark.measuredAt}</span>
+                      </>
+                    }
                   />
                 );
               })}
@@ -196,7 +202,9 @@ export default function Home({ locale }: { locale: Locale }) {
           </table>
         </TableWrap>
         <p style={{ marginTop: 12 }}>
-          <a href={PAGES.benchmarks[locale]}>{d.home.dataCta} →</a>
+          <a href={withBasePath(PAGES.benchmarks[locale])}>
+            {d.home.dataCta} →
+          </a>
         </p>
       </Section>
 

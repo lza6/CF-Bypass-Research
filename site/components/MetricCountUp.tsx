@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 // The static HTML ships the final value so no-JS readers and SEO see the real
 // number; once hydrated, the value rolls from 0 over 600ms when it enters the
@@ -25,7 +31,7 @@ export default function MetricCountUp({
 }: {
   value: string;
   label: string;
-  note: string;
+  note: ReactNode;
 }) {
   const parsed = parse(value);
   const ref = useRef<HTMLDivElement>(null);

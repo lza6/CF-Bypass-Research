@@ -1,4 +1,5 @@
 import { DICT, PAGES, type Locale } from "@/content/site";
+import { withBasePath } from "@/lib/paths";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import { Card, Notice, Section } from "@/components/ui";
@@ -24,7 +25,7 @@ export default function Security({ locale }: { locale: Locale }) {
           <p>{d.footer.trademark}</p>
         </Notice>
         <p style={{ marginTop: 12 }}>
-          <a href={PAGES.docs[locale]}>
+          <a href={withBasePath(PAGES.docs[locale])}>
             {locale === "zh" ? "接入与鉴权文档" : "Integration and auth docs"} →
           </a>
         </p>

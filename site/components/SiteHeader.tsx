@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DICT, NAV_KEYS, PAGES, SITE, type Locale } from "@/content/site";
+import { withBasePath } from "@/lib/paths";
 import ThemeToggle from "@/components/ThemeToggle";
 
 function languageTarget(locale: Locale, pathname: string): string {
@@ -32,7 +33,11 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
       className={`site-header${scrolled ? " site-header--scrolled" : ""}`}
     >
       <div className="container site-header__inner">
-        <a className="brand" href={PAGES.home[locale]} aria-label={SITE.name}>
+        <a
+          className="brand"
+          href={withBasePath(PAGES.home[locale])}
+          aria-label={SITE.name}
+        >
           <svg
             className="brand__mark"
             viewBox="0 0 26 26"
@@ -69,7 +74,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             return (
               <a
                 key={key}
-                href={path}
+                href={withBasePath(path)}
                 aria-current={active ? "page" : undefined}
               >
                 {d.nav[key]}
@@ -81,7 +86,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
         <div className="header-actions">
           <a
             className="icon-button"
-            href={languageTarget(locale, pathname)}
+            href={withBasePath(languageTarget(locale, pathname))}
             hrefLang={other === "zh" ? "zh-CN" : "en"}
             lang={other === "zh" ? "zh-CN" : "en"}
             aria-label={`${other === "zh" ? "中" : "EN"} — ${d.nav.language}`}
@@ -112,7 +117,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
                 return (
                   <a
                     key={key}
-                    href={path}
+                    href={withBasePath(path)}
                     aria-current={pathname === path ? "page" : undefined}
                   >
                     {d.nav[key]}

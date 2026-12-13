@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { withBasePath } from "@/lib/paths";
 
 function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
@@ -91,7 +92,7 @@ export function ButtonLink({
         "btn",
         variant === "primary" ? "btn--primary" : "btn--ghost",
       )}
-      href={href}
+      href={external ? href : withBasePath(href)}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}

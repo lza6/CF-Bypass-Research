@@ -95,6 +95,11 @@ jobs:
           export CHROME_PATH=$(node -e "console.log(require('@playwright/test').chromium.executablePath())")
           npm run lighthouse:mobile
 
+      - name: Base-path deployment check (rebuilds out/ with SITE_BASE_PATH)
+        # GitHub Pages 项目页把仓库根挂在 /CF-Bypass-Research；Next basePath
+        # 不重写手写 <a href>。此步重建后逐条跟随站内链接，裸 /docs/ 即红。
+        run: npm run test:basepath
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -102,6 +107,7 @@ jobs:
           name: site-evidence
           path: |
             plans/证据/ui-v1/site-verify.json
+            plans/证据/ui-v1/basepath-check.json
             site/.lighthouseci/*.report.json
             site/.lighthouseci-mobile/*.report.json
           if-no-files-found: ignore

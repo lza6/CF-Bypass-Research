@@ -6,6 +6,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 
 const PORT = Number(process.argv[2] || 3101);
 const ROOT = resolve(process.argv[3] || 'out');
+const PREFIX = (process.argv[4] || '').replace(/\/+$/, '');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -26,6 +27,17 @@ createServer((request, response) => {
   } catch {
     response.writeHead(400).end();
     return;
+  }
+  if (PREFIX) {
+    if (pathname === PREFIX) {
+      response.writeHead(301, { location: `${PREFIX}/` }).end();
+      return;
+    }
+    if (!pathname.startsWith(`${PREFIX}/`)) {
+      response.writeHead(404).end();
+      return;
+    }
+    pathname = pathname.slice(PREFIX.length);
   }
   let file = normalize(join(ROOT, pathname));
   if (file !== ROOT && !file.startsWith(ROOT + sep)) {

@@ -1,4 +1,4 @@
-# 部署公开站（site/ 静态导出）到 GitHub Pages 项目页。
+﻿# 部署公开站（site/ 静态导出）到 GitHub Pages 项目页。
 # 前置：仓库已在 Pages 设置中指向 gh-pages 分支（首次需 gh api 创建）。
 # 回滚：对 gh-pages 分支 revert 上一次 deploy commit。
 param(

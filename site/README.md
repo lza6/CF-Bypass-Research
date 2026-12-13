@@ -43,6 +43,7 @@ npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-moti
 npm run serve:out      # node static server for out/ (backlog 511; python http.server defaults to 5 and fails at 32 concurrency)
 npm run test:live      # live acceptance against the deployed site: 14 routes axe + 11-viewport matrix + stepper interactions
 npm run test:load      # local static-site load test (6000 requests / 32 concurrency against 127.0.0.1:3101)
+npm run test:basepath  # rebuild with SITE_BASE_PATH, serve under the prefix, follow every internal link
 node scripts/ui-shots.mjs  # 28 UI screenshots (4 viewports x 2 themes x 3 pages + 4 interactive states) -> ../plans/证据/site-v2/
 npm run test:bundle    # gzip budget gate (initial <=256000 / three <=266240 / css <=25600 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
@@ -79,7 +80,7 @@ a local floor, not a capacity claim for the CDN.
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Required for a production build. Canonical/OG/hreflang/sitemap origin, origin only (no path). |
 | `SITE_ALLOW_PLACEHOLDER` | Set to `1` for a local-only build: `NEXT_PUBLIC_SITE_URL` may be unset, canonical uses `http://localhost:3000`, and the footer renders a "local preview" notice. |
-| `SITE_BASE_PATH` | Build-time asset prefix for sub-path hosting. Canonical/hreflang/sitemap still assume an origin-root deployment; a non-empty base path is untested, and `check-env` rejects a path inside `NEXT_PUBLIC_SITE_URL`. |
+| `SITE_BASE_PATH` | Build-time asset and link prefix for sub-path hosting (GitHub Pages project pages). Must match the path inside `NEXT_PUBLIC_SITE_URL`; `check-env` rejects a mismatch. In-site links are prefixed through `lib/paths.ts` (`withBasePath`), and `npm run test:basepath` rebuilds with a prefix and follows every internal link. |
 | `SITE_BASE_URL` | Base URL used by `verify:site` and `test:e2e`. |
 | `CHROME_PATH` | Chromium executable for Playwright/Lighthouse when not installed by the package. |
 

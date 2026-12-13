@@ -1,12 +1,19 @@
 ## [Unreleased]
 
-### 工程与验收
-
-- 公开站新增 `npm run test:live`（对线上产物跑真实浏览器验收：14 路由 axe、13 宽视口矩阵、步进器点击/键盘、主题持久化、reduced-motion）与 `npm run test:load`（本地静态站压测）、`npm run serve:out`（Node 静态预览服务器，backlog 511；python `http.server` 的默认 backlog 5 在 32 并发下会 ECONNREFUSED，已实测）。2026-12-13 部署 `169af91`（gh-pages `e215765`）后验收 `failures=0`；本地压测 6000 请求 / 32 并发 / 0 错误。
-
 ### 修复
 
-- 站点头部语言切换与 GitHub 两个图标按钮的可访问名称按 WCAG 2.5.3 修正为「可见文本 — 说明」（`EN — English` / `GH — GitHub`）；`verify:site` 的 axe 口径补 `wcag21a`，本地与线上均 0 违规。
+- **子路径部署站内链接全 404（线上）**：GitHub Pages 项目页把仓库根挂在 `/CF-Bypass-Research`，Next 的 `basePath` 只重写框架资源与 metadata，不重写手写 `<a href>`。新增 `lib/paths.ts::withBasePath` 统一前缀（header/footer/正文内链/语言切换/ButtonLink/favicon），`check-env` 现允许并要求 `SITE_BASE_PATH` 与 `NEXT_PUBLIC_SITE_URL` 路径一致。
+- **子页 H1 与正文同权**：`.section__head h1` 补标题规则（12 个子页面从 16px/400 恢复为 clamp(30–44px)/700 + 展示字体）。
+- **禁 JS 时能力卡片不可见**：`Reveal` 从 motion 的 SSR `opacity:0` 改为 CSS 滚动驱动动画（`animation-timeline: view()`），无 JS/Safari 均可见，首访 JS 减少约 38.7KB gz。
+- **320px 场景标签被裁**：静态降级与 ≤640 宽度隐藏重复 overlay 标签（信息已在 SVG/下方表格）。
+- **指标日期断行**：日期包 `nowrap`，不再在连字符处拆行。
+- **部署脚本 PS5 解析失败**：`deploy-gh-pages.ps1` 存为 UTF-8 BOM，Windows PowerShell 5.1 与 pwsh 7 均可解析。
+
+### 工程与验收
+
+- 公开站新增 `npm run test:basepath`（子路径构建 + 逐条跟随站内链接）并接入 `site-ci`；`test:live` 新增真实点击 6 个桌面导航 + favicon 前缀/200 断言。
+- 新增 `tests/e2e/robustness.spec.ts`：禁 JS 可见性、子页 H1 层级、静态场景无可见重复标签、指标日期不断行。
+- 公开站新增 `npm run test:live`（对线上产物跑真实浏览器验收：14 路由 axe、13 宽视口矩阵、步进器点击/键盘、主题持久化、reduced-motion）与 `npm run test:load`（本地静态站压测）、`npm run serve:out`（Node 静态预览服务器，backlog 511；python `http.server` 的默认 backlog 5 在 32 并发下会 ECONNREFUSED，已实测）。2026-12-13 部署 `169af91`（gh-pages `e215765`）后验收 `failures=0`；本地压测 6000 请求 / 32 并发 / 0 错误。
 
 ## [6.8.1] - 2026-12-13
 
