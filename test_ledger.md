@@ -39,6 +39,8 @@
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
 | 按钮级矩阵（W2） | 5 用例：墙场景↔表格 aria-current 联动、三内链真实落地、复制失败显式提示、关键词承载（how 5 词 + docs cf_clearance + FAQ 8 条 + ScraperAPI）、skip-link+主题后控件可点 | `site/tests/e2e/controls.spec.ts` | **5/5 通过**（2026-12-12） |
 | 全量 E2E | `npx playwright test` | 三份 spec | **46/46 通过**（2026-12-12） |
+| 线上交互验收 | `npm run test:live`（`-- <baseUrl>` 可覆盖目标） | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、33 组视口、步进器点击/键盘、主题持久化、reduced-motion（2026-12-13，线上 `e3f76e6`），`failures=0` |
+| 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / ≈2.5k RPS / p99 ≈30ms（node 静态服务器，非生产口径） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100×4 / 98–100（LCP 0.4–1.1s、CLS 0） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100×4（LCP 1.2s、TBT 40ms） |
 | UI 截图 | `node scripts/ui-shots.mjs` | `plans/证据/site-v2/` | 脚本实产计数见脚本输出；断言 failures=0 |

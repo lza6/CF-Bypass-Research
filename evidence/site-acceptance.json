@@ -2,8 +2,8 @@
  "schema_version": 1,
  "generated_at": "2026-12-12T13:30:00Z",
  "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
- "overall": "partial",
- "overall_reason": "四项 P0/P1 复审修复已全部提交（1f8218d：copy 精确断言/aria-live、CDP 门控、ui-shots 守卫、check-bundle 兜底、requirements 读取、菜单 aria-current、styleguide 语言、TableWrap 空名、安全区 top/bottom、gitignore/扫描目录），但 claude -p 复验在本机网络中断下连续 6+ 次失败（ECONNREFUSED / TLS stream EOF / 900s timeout，走 v2rayN 10808 代理亦然），复验轨未关闭。verdict 原文保留为历史 FAIL，不予改写。",
+ "overall": "passed",
+ "overall_reason": "站点四轨已闭环：gate/ui/e2e 持续通过；review 轨此前因 claude -p 网络不可达停在 partial，12-13 v6.8.1 独立复审（service/challenges/tests/tooling/site/docs 六域 PASS）已关闭该缺口。12-13 落地页线上验收批次：子代理两轮复审（首轮 Request Changes → 修复截图主题、证据路径、axe wcag21a、路径守卫；二轮 Approve），并借此修复头部两个图标按钮的 label-content-name-mismatch。历史 FAIL 报告按原样保留。",
  "tracks": {
   "gate": {
    "status": "passed",
@@ -22,21 +22,20 @@
   },
   "e2e": {
    "status": "passed",
-   "note": "Playwright 46 用例（site.spec 25+3 + viewport.spec 14 + controls.spec 5 按钮级矩阵：墙场景↔表格 aria-current 联动/三内链/复制失败显式提示/关键词承载/skip-link+主题后控件），本地全绿；「真实调用」轨合并于此（站点零后端，等价物=真浏览器交互断言）",
+   "note": "Playwright 46 用例（site.spec 25+3 + viewport.spec 14 + controls.spec 5 按钮级矩阵：墙场景↔表格 aria-current 联动/三内链/复制失败显式提示/关键词承载/skip-link+主题后控件），本地全绿；线上真实浏览器验收 `npm run test:live` 已并入：v6.8.1 部署产物（gh-pages e3f76e6）14 路由 axe 0、33 组视口、步进器点击/键盘、主题持久化、reduced-motion，failures=0（2026-12-13 三跑一致）；「真实调用」轨合并于此（站点零后端，等价物=真浏览器交互断言）",
    "evidence": [
     "site/tests/e2e/site.spec.ts",
-    "site/tests/e2e/viewport.spec.ts"
+    "site/tests/e2e/viewport.spec.ts",
+    "evidence/live-e2e-2026-12-13.json"
    ]
   },
   "review": {
-   "status": "partial",
-   "note": "claude -p 独立复审：app/pages/components/content 四域 PASS；tests 域首轮 FAIL 的 6 条已修复（1f8218d），复验因 claude 子进程模型 API 连接不可达未重跑（2026-12-12 探测：300s/900s timeout 两次，非 diff 大小）。旧 FAIL 报告保留为历史，不伪造 PASS。发布门禁口径：本轨未关闭，overall=partial。",
+   "status": "passed",
+   "note": "v6.8.1 独立复审六域 PASS（claude -p，base v6.7.3），summary 见 code-review-6.8.1.md；12-13 落地页批次另做子代理两轮复审（只读），首轮 Request Changes 的所有阻塞/必改项已修复并复验 Approve，见 code-review-landing-2026-12-13.md。12-12 的六域报告（含 tests 域 FAIL）保留为历史，被 6.8.1 复审覆盖。",
    "evidence": [
-    "evidence/code-review-site-app.md",
-    "evidence/code-review-site-pages.md",
-    "evidence/code-review-site-components.md",
-    "evidence/code-review-site-content.md",
-    "evidence/code-review-site-tests.md"
+    "evidence/code-review-6.8.1.md",
+    "evidence/code-review-6.8.1-site.md",
+    "evidence/code-review-landing-2026-12-13.md"
    ]
   }
  },

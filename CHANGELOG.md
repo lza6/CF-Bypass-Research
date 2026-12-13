@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### 工程与验收
+
+- 公开站新增 `npm run test:live`（对线上产物跑真实浏览器验收：14 路由 axe、11 视口矩阵、步进器点击/键盘、主题持久化、reduced-motion）与 `npm run test:load`（本地静态站压测）、`npm run serve:out`（Node 静态预览服务器，backlog 511；python `http.server` 的默认 backlog 5 在 32 并发下会 ECONNREFUSED，已实测）。2026-12-13 对 v6.8.1 线上产物（`e3f76e6`）验收 `failures=0`；本地压测 6000 请求 / 32 并发 / 0 错误。
+
 ## [6.8.1] - 2026-12-13
 
 ### 工程与验收

@@ -40,6 +40,9 @@ npm run verify:csp     # reject unsafe-inline/eval, missing hashes, external res
 npm run verify:out     # canonical/hreflang/sitemap/robots/JSON-LD/OG/placeholder scan
 npm run verify:site    # Playwright routes, hreflang, JSON-LD, axe, reduced-motion, no-WebGL
 npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-motion, CLS
+npm run serve:out      # node static server for out/ (backlog 511; python http.server defaults to 5 and fails at 32 concurrency)
+npm run test:live      # live acceptance against the deployed site: 14 routes axe + 11-viewport matrix + stepper interactions
+npm run test:load      # local static-site load test (6000 requests / 32 concurrency against 127.0.0.1:3101)
 node scripts/ui-shots.mjs  # 28 UI screenshots (4 viewports x 2 themes x 3 pages + 4 interactive states) -> ../plans/证据/site-v2/
 npm run test:bundle    # gzip budget gate (initial <=256000 / three <=266240 / css <=25600 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
@@ -63,6 +66,12 @@ canonical URLs.
 `http://127.0.0.1:3100`); Playwright reuses an already-running one. Set
 `CHROME_PATH` to a Chromium binary if Playwright's own browser is not installed.
 `verify:site` writes `../plans/证据/ui-v1/site-verify.json`.
+
+`test:live` targets the deployed GitHub Pages origin by default; override with
+`npm run test:live -- <baseUrl> <jsonOut> <shotDir>`. It writes repo-relative
+paths and exits 1 on any route/interaction/viewport failure. `test:load`
+targets `http://127.0.0.1:3101`, so start `npm run serve:out` first; numbers are
+a local floor, not a capacity claim for the CDN.
 
 ## Environment
 

@@ -201,3 +201,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 状态回填 5 份：backlog（B-6 闭环、B-9/10/11 发布）、性能审计（LHCI/LCP 待验证项关闭）、Turnstile 参考与验证码参考（Next Gate 注记）、根目录参考指南（状态注记）。
 - 报告：`计划书/计划文档审计-20261213.md`；归档副本 sha256 抽查一致（plans/archive/plans-20261212/archive-manifest.md）。
 - 下一轮真删除的前提=引用解耦（需用户拍板，§2.4 第 5 类）。
+
+## 批次：落地页线上验收与压测（2026-12-13）
+
+> 本轮范围：v6.8.1 线上产物（gh-pages `e3f76e6`）的真实浏览器验收 + 本地静态站压测。站点源码无改动；新增三个可复跑脚本（`live-e2e` / `load-test` / `serve-static`），不改变既有门禁。
+
+| 交付 | 状态 | 证据 |
+|---|---|---|
+| 线上交互验收 `npm run test:live`：14 路由 200、零运行时错误、h1 唯一、canonical（styleguide 按 noindex 豁免）、axe（wcag2a/2aa/21aa/22aa）0 违规；首个 h1 强调词实测 `Cloudflare 过盾`；步进器点击第 5 节点 → `Camoufox` 且 `aria-pressed`/`is-active` 同步、键盘 Enter → `Detect`；主题切换刷新后持久化；reduced-motion 无 canvas、过渡归零 | Done | `evidence/live-e2e-2026-12-13.json`（failures=0）；截图 `plans/证据/live-e2e-2026-12-13/`（1024 dark / 320 light，已人眼核对） |
+| 视口矩阵（线上 11 宽 × 3 页 = 33 组）：零横向溢出，容器 = `min(1120, cw-40)`（≤640 为 `cw-28`），≥901 header 64px | Done | 同上 JSON `viewports` |
+| 本地静态站压测 `npm run test:load`：6000 请求 / 32 并发 / 0 错误 / 2,516–2,656 RPS / p50 10–11ms / p99 26–32ms（node 静态服务器、无 gzip，作下限口径，不外推生产） | Done | `evidence/site-loadtest-2026-12-13.json` |
+| 本地预览服务器 `npm run serve:out`（Node，backlog 511；python `http.server` 默认 backlog 5 会在 32 并发下 ECONNREFUSED，已实测记录） | Done | `site/scripts/serve-static.mjs` |
+| 独立复审（reviewer 子代理，只读） | Done | 复审结论见 `reports/landing-page-closeout-2026-12-13.md` §8 |
+| 发布判定：站点产物 SHA 未变（仍为 v6.8.1 / deploy `e3f76e6`），本轮只增验收工具与证据，**不触发重新部署、不新开 tag** | Done | `git log`；v6.8.1 Release 已存在 |

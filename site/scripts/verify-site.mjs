@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.SITE_BASE_URL || 'http://127.0.0.1:3100';
 const OUT = resolve('../plans/证据/ui-v1/site-verify.json');
@@ -20,7 +21,10 @@ const ROUTES = [
   '/en/changelog/',
   '/en/styleguide/',
 ];
-const axeSource = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+const axeSource = readFileSync(
+  fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url)),
+  'utf8'
+);
 
 const report = {
   base: BASE,

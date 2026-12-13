@@ -1,0 +1,256 @@
+// Live acceptance for the deployed public site (post-deploy, real browser).
+// Usage: node scripts/live-e2e.mjs [baseUrl] [jsonOut] [shotDir]
+// Exit code 1 when any route, axe run, interaction or viewport check fails.
+import { chromium } from '@playwright/test';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAW_BASE = process.argv[2] || 'https://lza6.github.io/CF-Bypass-Research';
+const BASE = `${RAW_BASE.replace(/\/$/, '')}/`;
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const TODAY = new Date().toISOString().slice(0, 10);
+const JSON_OUT = process.argv[3]
+  ? resolve(process.argv[3])
+  : fileURLToPath(new URL(`../../evidence/live-e2e-${TODAY}.json`, import.meta.url));
+const SHOT_DIR = process.argv[4]
+  ? resolve(process.argv[4])
+  : fileURLToPath(new URL(`../../plans/证据/live-e2e-${TODAY}`, import.meta.url));
+mkdirSync(SHOT_DIR, { recursive: true });
+mkdirSync(dirname(JSON_OUT), { recursive: true });
+
+const ROUTES = [
+  '/',
+  '/how-it-works/',
+  '/benchmarks/',
+  '/docs/',
+  '/security/',
+  '/changelog/',
+  '/styleguide/',
+  '/en/',
+  '/en/how-it-works/',
+  '/en/benchmarks/',
+  '/en/docs/',
+  '/en/security/',
+  '/en/changelog/',
+  '/en/styleguide/',
+];
+const VIEWPORT_ROUTES = ['/', '/en/', '/benchmarks/'];
+const WIDTHS = [320, 360, 414, 640, 641, 768, 834, 901, 960, 1023, 1024, 1280, 1440];
+
+const url = (path) => `${BASE}${path.replace(/^\//, '')}`;
+
+const report = {
+  base: BASE,
+  generatedAt: new Date().toISOString(),
+  routes: [],
+  axe: [],
+  interactions: {},
+  viewports: [],
+  reducedMotion: null,
+  screenshots: [],
+  failures: [],
+};
+const fail = (message) => {
+  report.failures.push(message);
+  console.error(`FAIL ${message}`);
+};
+
+const axeSource = readFileSync(
+  fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url)),
+  'utf8'
+);
+const browser = await chromium.launch();
+
+const consoleErrors = [];
+try {
+  // 1. Every route: zero runtime errors, one h1, canonical, axe violations.
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  await context.addInitScript({ content: axeSource });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(`console: ${message.text()}`);
+  });
+
+  for (const route of ROUTES) {
+    consoleErrors.length = 0;
+    const entry = { route: url(route), ok: false };
+    try {
+      const response = await page.goto(url(route), { waitUntil: 'networkidle', timeout: 45_000 });
+      entry.status = response ? response.status() : null;
+      const h1 = await page.locator('h1').count();
+      const canonical = await page.locator('link[rel="canonical"]').count();
+      const axe = await page.evaluate(async () => {
+        const result = await window.axe.run(document, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+          },
+        });
+        return result.violations.map((violation) => ({
+          id: violation.id,
+          impact: violation.impact,
+          nodes: violation.nodes.length,
+        }));
+      });
+      const expectedCanonical = route.includes('styleguide') ? 0 : 1;
+      entry.h1 = h1;
+      entry.canonical = canonical;
+      entry.axeViolations = axe;
+      entry.consoleErrors = [...consoleErrors];
+      entry.ok =
+        entry.status === 200 &&
+        h1 === 1 &&
+        canonical === expectedCanonical &&
+        axe.length === 0 &&
+        consoleErrors.length === 0;
+      if (!entry.ok) fail(`${route}: status=${entry.status} h1=${h1} canonical=${canonical}/${expectedCanonical} axe=${JSON.stringify(axe)} errors=${consoleErrors.length}`);
+    } catch (error) {
+      entry.error = String(error.message || error);
+      fail(`${route}: ${entry.error}`);
+    }
+    report.axe.push({ route: entry.route, violations: entry.axeViolations ?? null });
+    report.routes.push(entry);
+  }
+
+  // 2. Landing-page interactions on the deployed artifact.
+  const i = report.interactions;
+  try {
+    await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+    i.h1Em = (await page.locator('h1 em').first().innerText()).trim();
+    i.h1EmOk = i.h1Em === 'Cloudflare 过盾';
+    if (!i.h1EmOk) fail(`h1 em text is ${JSON.stringify(i.h1Em)}`);
+
+    const nodes = page.locator('.pipeline__node');
+    i.nodeCount = await nodes.count();
+    i.initialPressed =
+      (await nodes.first().getAttribute('aria-pressed')) === 'true';
+    await nodes.nth(4).click();
+    i.clickPressed = (await nodes.nth(4).getAttribute('aria-pressed')) === 'true';
+    i.clickActive = (await page.locator('.pipeline__item.is-active strong').innerText()).trim();
+    i.noteText = (await page.locator('.pipeline__note').innerText()).trim();
+    i.clickOk =
+      i.nodeCount === 8 &&
+      i.initialPressed &&
+      i.clickPressed &&
+      i.clickActive === 'Camoufox' &&
+      i.noteText.includes('Camoufox');
+    if (!i.clickOk) fail('stepper click interaction failed');
+
+    await nodes.nth(1).focus();
+    await page.keyboard.press('Enter');
+    i.keyPressed = (await nodes.nth(1).getAttribute('aria-pressed')) === 'true';
+    i.keyActive = (await page.locator('.pipeline__item.is-active strong').innerText()).trim();
+    i.keyOk = i.keyPressed && i.keyActive === 'Detect';
+    if (!i.keyOk) fail('stepper keyboard interaction failed');
+
+    const toggle = page.locator('button.icon-button[aria-pressed]').first();
+    const before = await page.evaluate(() => document.documentElement.dataset.theme);
+    await toggle.click();
+    const after = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.reload({ waitUntil: 'networkidle' });
+    const persisted = await page.evaluate(() => document.documentElement.dataset.theme);
+    i.themeOk = before !== after && persisted === after;
+    if (!i.themeOk) fail(`theme toggle ${before}->${after}, persisted=${persisted}`);
+
+    for (const shot of [
+      { name: 'live-e2e-1024-dark-home.jpg', width: 1024, height: 900, light: false },
+      { name: 'live-e2e-320-light-home.jpg', width: 320, height: 720, light: true },
+    ]) {
+      const theme = shot.light ? 'light' : 'dark';
+      // ThemeScript reads localStorage before prefers-color-scheme, so pin the
+      // stored theme and verify the rendered one instead of trusting emulateMedia.
+      const shotContext = await browser.newContext({
+        viewport: { width: shot.width, height: shot.height },
+        colorScheme: theme,
+      });
+      try {
+        await shotContext.addInitScript((value) => {
+          try {
+            localStorage.setItem('cf-theme', value);
+          } catch {}
+        }, theme);
+        const shotPage = await shotContext.newPage();
+        await shotPage.goto(url('/'), { waitUntil: 'networkidle' });
+        await shotPage.waitForTimeout(1000);
+        const actual = await shotPage.evaluate(() => document.documentElement.dataset.theme);
+        if (actual !== theme) {
+          fail(`screenshot ${shot.name}: theme is ${actual}, expected ${theme}`);
+        } else {
+          const path = resolve(SHOT_DIR, shot.name);
+          await shotPage.screenshot({ path, fullPage: false });
+          report.screenshots.push(relative(REPO_ROOT, path).split('\\').join('/'));
+        }
+      } catch (error) {
+        fail(`screenshot ${shot.name}: ${error.message || error}`);
+      } finally {
+        await shotContext.close();
+      }
+    }
+
+    // 3. Viewport matrix: no horizontal overflow, container width, header height.
+    for (const width of WIDTHS) {
+      for (const route of VIEWPORT_ROUTES) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(url(route), { waitUntil: 'networkidle', timeout: 45_000 });
+        const metrics = await page.evaluate(() => {
+          const doc = document.documentElement;
+          const inner = document.querySelector('.site-header__inner');
+          const cw = doc.clientWidth;
+          return {
+            cw,
+            scrollWidth: doc.scrollWidth,
+            containerWidth: inner ? inner.getBoundingClientRect().width : null,
+            expected: cw <= 640 ? cw - 28 : Math.min(1120, cw - 40),
+            headerHeight: inner ? inner.getBoundingClientRect().height : null,
+          };
+        });
+        const overflow = metrics.scrollWidth > metrics.cw + 1;
+        const containerOk =
+          metrics.containerWidth !== null &&
+          Math.abs(metrics.containerWidth - metrics.expected) <= 1.5;
+        const headerOk = width < 901 || (metrics.headerHeight !== null && Math.abs(metrics.headerHeight - 64) <= 0.5);
+        const ok = !overflow && containerOk && headerOk;
+        report.viewports.push({ width, route: url(route), ...metrics, ok });
+        if (!ok) fail(`viewport ${width} ${route}: overflow=${overflow} container=${metrics.containerWidth}/${metrics.expected} header=${metrics.headerHeight}`);
+      }
+    }
+  } catch (error) {
+    fail(`interactions: ${error.message || error}`);
+  }
+  await context.close();
+
+  // 4. Reduced motion: no canvas, transitions effectively disabled.
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1024, height: 900 },
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+    const canvas = await page.locator('canvas').count();
+    const slow = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .map((element) => parseFloat(getComputedStyle(element).transitionDuration) || 0)
+        .filter((seconds) => seconds > 0.001)
+    );
+    report.reducedMotion = { canvas, slowTransitions: slow.length, ok: canvas === 0 && slow.length === 0 };
+    if (!report.reducedMotion.ok) fail(`reduced-motion: canvas=${canvas} slow=${slow.length}`);
+    await context.close();
+  } catch (error) {
+    fail(`reduced-motion: ${error.message || error}`);
+  }
+} finally {
+  await browser.close();
+}
+
+report.ok = report.failures.length === 0;
+writeFileSync(JSON_OUT, `${JSON.stringify(report, null, 2)}\n`);
+console.log(
+  `live-e2e: routes=${report.routes.length} axe-violations=${report.axe.reduce((n, entry) => n + (entry.violations?.length ?? 0), 0)} viewports=${report.viewports.length} failures=${report.failures.length}`
+);
+console.log(`evidence: ${JSON_OUT}`);
+process.exit(report.ok ? 0 : 1);

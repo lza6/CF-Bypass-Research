@@ -25,7 +25,10 @@
     "test:seo": "node scripts/check-seo-freshness.mjs",
     "test:bundle": "node scripts/check-bundle.mjs",
     "verify:site": "node scripts/verify-site.mjs",
-    "test:acceptance": "node scripts/check-acceptance.mjs"
+    "test:acceptance": "node scripts/check-acceptance.mjs",
+    "serve:out": "node scripts/serve-static.mjs",
+    "test:live": "node scripts/live-e2e.mjs",
+    "test:load": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
