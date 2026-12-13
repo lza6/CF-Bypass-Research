@@ -253,4 +253,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 真机边界 | 本地 Chromium 经 `CLOAKBROWSER_BINARY_PATH` 绕过 license；测试 key 恒通过 ⇒ 只证明机械链路，**stealth/真实挑战成功率仍待专有二进制**（与 R-1 结论一致） | 两文件 `limits` 字段 |
 | 热更新（滚动重启）演练 `scripts/hot_update_drill.py` | **17/17 通过**（55.6s）：排空 `/health` 202→exit 0、新进程先行、滚动期另一 worker 171 请求 0 失败、无 traceback | `evidence/hot-update-2026-12-14.json` |
 
+| 独立复审（只读子代理，2026-12-14） | **Request Changes**：C1 `route=auto` 自动分发是第二条入口，`post_fetch` 子 URL 未过 SSRF 守卫（唯一阻塞）；Required：`post_fetch` 非数组→500、arkose url 契约三方矛盾；另 6 条建议 | 复审全文见本轮对话记录，结论已逐条处置 |
+| 复审修复（C1 + Required） | `validate_sub_urls()` 下沉为两入口共用（旁路 + auto）；`post_fetch` 非数组/元素缺 url、`verify_payload` 非对象、子 URL 空 host 统一 400；arkose 从 `SELF_URL_TYPES` 移除并在 `docs/API.md` 标 url 必填；新增 8 条用例（含 `route=auto` + 私网 `post_fetch` 400 且求解器零调用） | `solver/multicaptcha.py`、`solver/service.py`、`docs/API.md`、`tests/test_multicaptcha.py` |
+| 复审复验 | 第二轮只读复验（修复后） | 见下方复验结论 |
+
 **新增可复跑资产**：`scripts/turnstile_graft_e2e.py`（本地页 + 官方测试 key，走 `handle_compat_bypass` 同一入口；`--json-out` 直接进 evidence）。verify 场景必须给带路径 `page_url` —— `route_glob` 对裸域会改写成 `/**`，把子路径一起拦截，POST 到不了本地端点（本轮实测踩到并写入脚本注释）。

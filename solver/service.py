@@ -152,6 +152,7 @@ try:  # 作为包导入（tests / 未来 solver 包）
         mark_start as mc_mark_start,
         solve_async as mc_solve_async,
         validate_request as mc_validate_request,
+        validate_sub_urls as mc_validate_sub_urls,
     )
 except ImportError:  # 直接以脚本运行：python solver/service.py
     from probe import (  # type: ignore[no-redef]
@@ -244,6 +245,7 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         mark_start as mc_mark_start,
         solve_async as mc_solve_async,
         validate_request as mc_validate_request,
+        validate_sub_urls as mc_validate_sub_urls,
     )
 
 #: 服务端日志（看门狗/致命路径用；HTTP 层用的是 self._log 的事件环形缓冲）
@@ -2897,6 +2899,8 @@ class Handler(BaseHTTPRequestHandler):
                         mc_body["type"] = _mc_type
                         mc_body.setdefault("url", url)
                         mc_validate_request(mc_body)
+                        # 与旁路同一道子 URL 守卫（route=auto 是第二条入口）
+                        mc_validate_sub_urls(mc_body, self.solver._check_target)
                         # 出口粘性同旁路（cookie 绑 IP）：复用主链路为该域粘住的出口
                         _mc_entry = self.solver._entry_for(_host_of(url))
                         if _mc_entry is not None and not mc_body.get("proxy"):

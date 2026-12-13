@@ -60,8 +60,10 @@ CAPTCHA_TYPES: dict[str, str] = {
 
 #: 页面级 cookie 采集类（无 sitekey，产物是 cookie 记录）
 _PAGE_LEVEL = ("cloudflare_x", "awswaf_x", "botguard", "datadome", "perimeterx", "akamai")
-#: 自带规范 URL、调用方可不传 url 的类型
-SELF_URL_TYPES = _SELF_URL = ("botguard", "perimeterx", "aliyun", "arkose")
+#: 自带规范 URL、调用方可不传 url 的类型。
+#: arkose 不在内：FunCaptcha 的 page_url 决定 origin，`solve_arkose` 缺它会直接返回失败，
+#: 所以 url 对它是必填（文档曾把它列为可选，照文档调用只会拿到 200 solved:false）。
+SELF_URL_TYPES = _SELF_URL = ("botguard", "perimeterx", "aliyun")
 
 #: 每类型并发锁：不同类型可并行，同类型串行（与原 server.py 同语义）。
 #:
@@ -156,6 +158,10 @@ def validate_request(body: dict) -> None:
     if type_ == "arkose" and not body.get("public_key"):
         raise SolveError(
             ErrorCode.INVALID_REQUEST, "type=arkose 需要 public_key", stage="validate")
+    payload = body.get("verify_payload")
+    if payload is not None and not isinstance(payload, dict):
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "verify_payload 必须是对象", stage="validate")
 
 
 def _is_unusable_dependency(exc: BaseException) -> bool:
@@ -410,14 +416,42 @@ def _assert_sub_url(raw, field: str, check_target) -> None:
     `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 一样会在浏览器会话里
     被 fetch/navigate（`captchas/common/browser.py` 的 `run_post_fetch`）。上游
     server.py 对每一个都做私网拒绝，嫁接层沿用同一道守卫，否则顶层 url 合法、
-    子 URL 指向云元数据端点照样能打穿。
+    子 URL 指向云元数据端点照样能打穿。空 host（`http://`）显式拒绝，与顶层 url
+    的 `无法解析域名` 对齐 —— 否则 host 会算成空串交给 check_target。
     """
     if not raw:
         return
     if not isinstance(raw, str) or not raw.startswith(("http://", "https://")):
         raise SolveError(ErrorCode.INVALID_REQUEST,
                          f"{field} 必须是 http(s) 绝对地址", stage="validate")
-    check_target(host_of(raw))
+    host = host_of(raw)
+    if not host:
+        raise SolveError(ErrorCode.INVALID_REQUEST,
+                         f"{field} 无法解析域名", stage="validate")
+    check_target(host)
+
+
+def validate_sub_urls(body: dict, check_target) -> None:
+    """子 URL 与形状校验 —— **两条入口共用**（显式 want 的旁路 + route=auto 自动分发）。
+
+    为什么必须共用：守卫最初只装在 `handle_compat_bypass`，而 `service.do_POST` 的
+    `route=auto → prefer=multicaptcha` 是另一条入口，`post_fetch` 会原样进求解器并被
+    浏览器会话 fetch —— 同一能力两个入口只守一个 = 守卫可绕过（独立复审 C1）。
+    形状（数组 / 每项含 url 的对象）也在这里判，非数组值不能让它在执行期炸成 500。
+    """
+    for field in ("verify_url", "page_url"):
+        _assert_sub_url(body.get(field), field, check_target)
+    post = body.get("post_fetch")
+    if post is None:
+        return
+    if not isinstance(post, list):
+        raise SolveError(ErrorCode.INVALID_REQUEST,
+                         "post_fetch 必须是数组", stage="validate")
+    for pf in post:
+        if not isinstance(pf, dict) or not pf.get("url"):
+            raise SolveError(ErrorCode.INVALID_REQUEST,
+                             "post_fetch 每一项必须是含 url 的对象", stage="validate")
+        _assert_sub_url(pf["url"], "post_fetch.url", check_target)
 
 
 def handle_compat_bypass(
@@ -455,13 +489,7 @@ def handle_compat_bypass(
                              "url 必须是 http(s) 绝对地址", stage="validate")
         check_target(host_of(url))      # 同主链路的 SSRF 守卫
     validate_request(mc_body)
-    for field in ("verify_url", "page_url"):
-        _assert_sub_url(mc_body.get(field), field, check_target)
-    for pf in (mc_body.get("post_fetch") or []):
-        if not isinstance(pf, dict) or not pf.get("url"):
-            raise SolveError(ErrorCode.INVALID_REQUEST,
-                             "post_fetch 每一项必须是含 url 的对象", stage="validate")
-        _assert_sub_url(pf["url"], "post_fetch.url", check_target)
+    validate_sub_urls(mc_body, check_target)
 
     # 出口粘性：cookie 类产物（DataDome/PerimeterX/Akamai/CF）**绑出口 IP**，
     # 同一个域必须用同一个出口采集与回放。主链路由代理池保证这一点；

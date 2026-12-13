@@ -66,8 +66,10 @@ def test_widget_types_require_sitekey(type_):
 def test_url_required_except_self_url_types():
     with pytest.raises(SolveError):
         mc.validate_request({"type": "datadome"})
-    # botguard/perimeterx/aliyun/arkose 自带规范 URL
-    mc.validate_request({"type": "arkose", "public_key": "k"})
+    # botguard/perimeterx/aliyun 自带规范 URL；arkose 的 page_url 决定 origin，url 必填
+    with pytest.raises(SolveError):
+        mc.validate_request({"type": "arkose", "public_key": "k"})
+    mc.validate_request({"type": "arkose", "public_key": "k", "url": "https://a.test/"})
     with pytest.raises(SolveError):
         mc.validate_request({"type": "aliyun"})           # aliyun 还要 scene_id+prefix
 
@@ -76,7 +78,7 @@ def test_aliyun_and_arkose_params():
     mc.validate_request({"type": "aliyun", "scene_id": "s", "prefix": "p"})
     with pytest.raises(SolveError):
         mc.validate_request({"type": "aliyun", "scene_id": "s"})
-    mc.validate_request({"type": "arkose", "public_key": "k"})
+    mc.validate_request({"type": "arkose", "public_key": "k", "url": "https://a.test/"})
 
 
 # ── 成功谓词归一 ─────────────────────────────────────
@@ -336,10 +338,33 @@ def test_turnstile_x_verify_url_uses_solve_and_verify(monkeypatch):
     out = _run(mc.solve_async({
         "type": "turnstile_x", "sitekey": "sk", "url": "https://a.test/",
         "verify_url": "https://a.test/verify", "verify_payload": {"a": 1},
-        "page_url": "https://a.test/page",
+        "page_url": "https://a.test/page", "real_page": True,
     }, timeout_s=5))
     assert out["solved"] is True
-    assert seen["args"][:2] == ("sk", "https://a.test/verify")
+    # 优先级契约：verify_url 存在时压过 real_page（文档 API.md 万盾节）
+    assert seen["args"][:3] == ("sk", "https://a.test/verify", {"a": 1})
+
+
+def test_turnstile_x_verify_url_without_payload_still_verifies(monkeypatch):
+    """只给 verify_url 不给 payload：按空 dict 走 verify，不静默退回 stub。"""
+    seen = {}
+
+    async def verify(*a, **k):
+        seen["args"] = a
+        return {"token": "t", "verify_status": 200}
+
+    async def other(*a, **k):  # pragma: no cover - 不该被调用
+        raise AssertionError("verify 模式不应走其它分支")
+
+    _install_fake(monkeypatch, "captchas.turnstile.solve",
+                  solve_turnstile=other, solve_turnstile_realpage=other,
+                  solve_and_verify=verify)
+    out = _run(mc.solve_async({
+        "type": "turnstile_x", "sitekey": "sk", "url": "https://a.test/",
+        "verify_url": "https://a.test/verify",
+    }, timeout_s=5))
+    assert out["solved"] is True
+    assert seen["args"][2] == {}
 
 
 def test_hcaptcha_real_page_uses_realpage_solver(monkeypatch):
@@ -361,6 +386,27 @@ def test_hcaptcha_real_page_uses_realpage_solver(monkeypatch):
     }, timeout_s=5))
     assert out["solved"] is True
     assert seen["args"][0] == "https://a.test/"
+
+
+def test_hcaptcha_invisible_wins_over_real_page(monkeypatch):
+    """action=invisible + real_page：契约是 invisible 优先。"""
+    seen = {}
+
+    async def inv(*a, **k):
+        seen["inv"] = a
+        return {"token": "i"}
+
+    async def other(*a, **k):  # pragma: no cover - 不该被调用
+        raise AssertionError("invisible 优先，不应走其它分支")
+
+    _install_fake(monkeypatch, "captchas.hcaptcha.solve",
+                  solve_hcaptcha=other, solve_hcaptcha_invisible=inv,
+                  solve_hcaptcha_realpage=other)
+    out = _run(mc.solve_async({"type": "hcaptcha", "sitekey": "sk",
+                               "url": "https://a.test/", "action": "invisible",
+                               "real_page": True}, timeout_s=5))
+    assert out["solved"] is True
+    assert seen.get("inv")
 
 
 def test_dispatch_unknown_version_rejected(monkeypatch):
@@ -580,12 +626,66 @@ def test_http_solve_post_fetch_private_host_blocked(live_service):
     s = svc.Handler.solver
     s._allow_private_hosts = False
     try:
-        status, body = _post(base, {"url": "https://example.com/", "want": "hcaptcha",
+        # 顶层用公网字面 IP：不依赖 DNS，离线 CI 也可复现
+        status, body = _post(base, {"url": "https://1.1.1.1/", "want": "hcaptcha",
                                     "sitekey": "sk",
                                     "post_fetch": [{"url": "http://169.254.169.254/latest/"}]})
     finally:
         s._allow_private_hosts = True
     assert status == 400
+
+
+@pytest.mark.parametrize("bad", [
+    5,                                        # 非数组：旧实现 for 循环 TypeError → 500
+    ["http://169.254.169.254/x"],             # 元素非对象
+    [{"url": "ftp://example.com/x"}],         # 非 http(s)
+    [{"method": "POST"}],                     # 缺 url
+])
+def test_http_solve_post_fetch_shape_is_400(live_service, bad):
+    """post_fetch 形状错误必须是 400（文档承诺），不能在执行期炸成 500。"""
+    base, _ = live_service
+    status, body = _post(base, {"url": "https://1.1.1.1/", "want": "hcaptcha",
+                                "sitekey": "sk", "post_fetch": bad})
+    assert status == 400 and body.get("error")
+
+
+def test_http_solve_verify_payload_must_be_object(live_service):
+    base, _ = live_service
+    status, body = _post(base, {"url": "https://1.1.1.1/", "want": "turnstile_x",
+                                "sitekey": "sk", "verify_url": "https://1.1.1.1/v",
+                                "verify_payload": "not-a-dict"})
+    assert status == 400 and body.get("error")
+
+
+def test_http_route_auto_private_post_fetch_blocked(live_service, monkeypatch):
+    """独立复审 C1：route=auto 自动分发是第二条入口，子 URL 守卫必须同样生效。"""
+    base, solver = live_service
+    payload = {
+        "url": "https://1.1.1.1/", "status": 403, "protected": True,
+        "providers": [{"id": "detect-hcaptcha", "name": "hCaptcha"}],
+        "cloudflare_challenge_type": None,
+        "recommendation": {"route": "multicaptcha", "want": "hcaptcha", "reason": "-", "hint": "-"},
+    }
+    monkeypatch.setattr(svc, "probe_protection",
+                        lambda url, timeout=15.0, guard=None, **kw: payload)
+    calls = []
+
+    async def fake(*a, **k):
+        calls.append((a, k))
+        return {"token": "t"}
+
+    _install_fake(monkeypatch, "captchas.hcaptcha.solve",
+                  solve_hcaptcha=fake, solve_hcaptcha_invisible=fake,
+                  solve_hcaptcha_realpage=fake)
+    s = svc.Handler.solver
+    s._allow_private_hosts = False
+    try:
+        status, body = _post(base, {"url": "https://1.1.1.1/", "route": "auto",
+                                    "post_fetch": [{"url": "http://169.254.169.254/latest/"}]})
+    finally:
+        s._allow_private_hosts = True
+    assert status == 400, body
+    assert calls == [], "守卫必须在分发前拒绝，求解器一次都不该被调用"
 
 
 def test_http_solve_verify_url_and_page_url_private_host_blocked(live_service):

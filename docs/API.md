@@ -144,7 +144,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | `perimeterx` | `_px3` cookie | — | 可选 `render_flow`（默认 `outlook_signup`）触发 press-hold 闸门 |
 | `akamai` | `_abck` cookie | `url` | 走 `bmak` 遥测 sensor |
 | `aliyun` | `{sceneId, certifyId, deviceToken, data}` | `scene_id` + `prefix` | 拖动轨迹时序敏感，**强制子进程**执行（实测主线程以外 0/12） |
-| `arkose` | `fc_token` | `public_key` | FunCaptcha 视觉拼图，ONNX 分类；可选 `game_type`（默认 `4`） |
+| `arkose` | `fc_token` | `public_key` + `url` | FunCaptcha 视觉拼图，ONNX 分类；`url` 决定 origin，缺它求解器直接失败；可选 `game_type`（默认 `4`） |
 
 共同契约：
 
@@ -157,7 +157,8 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 - **依赖**：需要 `cloakbrowser`（`pip install cloakbrowser`，自托管反检测 Chromium）。
   未安装时该类型报依赖错误，主链路不受影响。
 - `real_page` / `pre_actions` / `post_fetch` 对支持它们的类型（turnstile_x/recaptcha_x/
-  hcaptcha/cloudflare_x/awswaf_x/akamai）可用，语义与主链路一致。
+  hcaptcha/cloudflare_x/awswaf_x/akamai）可用；`post_fetch` 只在 recaptcha_x 的
+  **v2 real_page** 路径执行（v3/invisible 只接 `pre_actions`）。
 - `turnstile_x` 另支持 `verify_url` + `verify_payload`：同一浏览器会话内解完立即 POST 验证，
   响应多 `verify_status` / `verify_success` / `verify_body` / `verify_error_codes`；给了
   `verify_url` 时优先于 `real_page` 与 stub 路径。**`verify_success:false` 时 `solved:false`**
@@ -167,8 +168,10 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
   `hcaptcha` 是 `action=invisible` → real_page → stub。`pre_actions` / `post_fetch` 只在
   `real_page` 路径生效：走 verify 或 invisible 时传了也会被忽略。
 - `post_fetch` 每项必须是含 `url` 的对象，缺失或非对象一律 400（不会拖到执行期报 500）。
-- `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 走同一道 SSRF 守卫：
-  非 http(s) 或解析到私网/回环/链路本地地址一律 400。
+- `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 走同一道 SSRF 守卫
+  （显式 `want` 与 `route=auto` 自动分发两条入口共用同一实现）：非 http(s)、解析不到
+  域名、或解析到私网/回环/链路本地地址一律 400；`post_fetch` 必须是数组且每项为含
+  `url` 的对象，`verify_payload` 必须是对象。
 
 - **出口粘性（cookie 类必读）**：`cloudflare_x` / `awswaf_x` / `datadome` / `perimeterx` /
   `akamai` 的产物**绑出口 IP**。服务端在调用方未显式给 `proxy` 时，会沿用主链路为该域

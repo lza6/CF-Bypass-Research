@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### 修复
+
+- **子 URL SSRF 守卫漏了第二条入口（独立复审 C1）**：`post_fetch[].url` / `verify_url` / `page_url` 的校验此前只装在显式 `want` 的旁路（`handle_compat_bypass`），`route=auto` 命中万盾厂商自动分发时 `post_fetch` 原样进求解器并被浏览器会话 fetch，守卫可绕过。现下沉为 `multicaptcha.validate_sub_urls()`，两条入口共调。
+- `post_fetch` 非数组/元素缺 `url`、`verify_payload` 非对象、子 URL 空 host（`http://`）不再拖到执行期报 500，统一 400。
+- `arkose` 从自兜底 URL 类型移除：`solve_arkose` 缺 `page_url` 会直接失败，url 对它是必填，`docs/API.md` 同步（此前照文档只传 `public_key` 会得到 200 solved:false）。
+
 ### 验收
 
 - 新增 `scripts/turnstile_graft_e2e.py`：万盾 `turnstile_x` 真机 E2E（本地页 + 官方恒通过测试 key，走 `handle_compat_bypass` 同一入口），覆盖 `real_page`（5.2s 出 token）与 `verify`（5.3s、status 200、本地端点实收注入 token）；`--json-out` 直接进 evidence。边界：本地 Chromium 无 stealth 补丁、测试 key 恒通过，只证明机械链路。
