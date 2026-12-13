@@ -164,3 +164,10 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 四类验收：UI **70/70**、realcalls **46/46**、E2E **40/40**（均 @4de2467 + 工作树）、复审报告见 `evidence/code-review.md`
 - 压测（本地假服务，未打真实站）：hot **4,872.4 QPS / p99 3.51ms / 0 错误**；cold 32 请求 / 0 拒绝 / p99 1.23s；share 4 进程 × 3 轮仅 3 次真实求解（跨进程缓存共享生效）。证据 `evidence/loadtest-6.7.3-*.json`
 - 深度 UI 人眼审：ready / no-token / wedged 三态截图逐图过——错误态给出可执行处置（「请手动重启该 worker」）、受限面板有填写指引、token 仅 sessionStorage 的边界说明完整
+
+### 发版与部署（2026-12-13，v6.7.3）
+
+- 提交 `20718b2` → 推送 master → **CI 双绿**：`ci` run 49044463348 success（Linux py3.11/3.12 + Go + findings + Windows job，含新增的 research 预算护栏步骤）、`site-ci` run 49044463260 success。
+- tag `v6.7.3` + Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.7.3
+- gh-pages 热更新：`5e080ef → 5944306`（deploy: static export 20718b2），回滚点 5e080ef。
+- 线上三查（部署后实抓）：9/9 路由 200（7 页 + sitemap + robots）；`/changelog/` 含 6.7.3 与 Retry-After；`/benchmarks/` 含 1357。live 截图 `plans/证据/site-v2/live-1024-dark-changelog.jpg`、`live-320-light-en.jpg`。
