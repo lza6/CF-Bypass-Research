@@ -283,7 +283,8 @@ docs/cfsolve源码侦察-token提取与profile复用-20261103.md  # ★ token �
 scripts/
   run-pool.ps1          # 多 worker 启动（共享缓存目录 + 可选 prewarm + 卡死自重启监督循环）
   run_limited.py        # ★ Windows Job Object 内存上限运行器（--max-mb N，超限杀进程树）
-  e2e_local.py          # 真进程 E2E（30 断言，离线）
+  e2e_local.py          # 真进程 E2E（40 断言，离线）
+  turnstile_graft_e2e.py # 万盾 turnstile_x 真机 E2E（本地页+官方测试 key；real_page/verify）
   hot_update_drill.py   # 热更新演练（17 断言）
   soak.py               # 长跑采样（--resume 断点续采、--token）
   loadtest.py           # 离线压测三模式（hot/cold/share）

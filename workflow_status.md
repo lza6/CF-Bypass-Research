@@ -236,3 +236,20 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 注记 | 全貌盘点加 W0–W5 执行注记；架构UIUX §13 已回填 | 两文件 diff |
 | 遗留转移 | backlog 新增 B-17..B-23（D-05/真机/200% 字号/新克隆复核/证据脱敏/视觉回归/无障碍模式覆盖面） | backlog 第四轮表 |
 | 支撑验证 | 站点 E2E 连续 3 轮 52/52；test:matrix 6/6；test:basepath 14/27；线上 test:live failures=0；run.py --help 实跑 | 本批次日志 |
+
+## 批次：万盾上游契约收口——真机 E2E、全量门禁、压测（2026-12-14）
+
+> 范围：v6.8.1 树（含 v6.7.1 起的 turnstile_x/hcaptcha real_page 接线、verify_url、子 URL SSRF 守卫）。本轮只做**验证与证据**，求解器与主链路代码零改动；新增一个可复跑脚本。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 全量 pytest（CI 同款命令） | **1369 passed, 8 skipped, exit 0**（207.95s）；覆盖率 91.01%（门禁 80%） | `coverage.json`（gitignore） |
+| 覆盖率门禁 `check-coverage.mjs` | 69 个模块全部达标（solver 91.01% / captchas 29.16%） | 命令输出 exit 0 |
+| 文档数字一致性 `validate-docs.mjs` | 13 处数字与事实源一致（version 6.8.1 / 1377 tests / 91% / go 59 / findings 54） | 命令输出 exit 0 |
+| 接口一致性 `validate-openapi.mjs` | 14 个操作与源码一致，鉴权声明正确，version 一致 | 命令输出 exit 0 |
+| 真进程离线 E2E `scripts/e2e_local.py` | **40/40 通过**（25.9s），含 auth、SSRF、`/metrics`、`/shutdown` 退出码、真浏览器段结构化失败 | `evidence/e2e-local-2026-12-14.json`；`evidence/e2e-local.json` 已刷新 |
+| 真机 E2E `scripts/turnstile_graft_e2e.py`（新增） | **PASS**：real_page 5.2s 出 `XXXX.DUMMY.TOKEN.XXXX`；verify 5.3s、`verify_status=200`、本地端点实收注入 token + payload | `evidence/graft-turnstile-e2e-2026-12-14.json` |
+| 压测 `scripts/loadtest.py` 三模式 | **hot** 60,853 req/10s → 6,084 QPS，p50 1.26ms/p99 2.7ms，0 错误；**cold** 32 并发准入 32/32、32 次求解、p99 1.22s、0 错误；**share** 4 进程 × 5 轮 → solves=5、hits=15、failures=0 | `evidence/loadtest-2026-12-14.json` |
+| 真机边界 | 本地 Chromium 经 `CLOAKBROWSER_BINARY_PATH` 绕过 license；测试 key 恒通过 ⇒ 只证明机械链路，**stealth/真实挑战成功率仍待专有二进制**（与 R-1 结论一致） | 两文件 `limits` 字段 |
+
+**新增可复跑资产**：`scripts/turnstile_graft_e2e.py`（本地页 + 官方测试 key，走 `handle_compat_bypass` 同一入口；`--json-out` 直接进 evidence）。verify 场景必须给带路径 `page_url` —— `route_glob` 对裸域会改写成 `/**`，把子路径一起拦截，POST 到不了本地端点（本轮实测踩到并写入脚本注释）。

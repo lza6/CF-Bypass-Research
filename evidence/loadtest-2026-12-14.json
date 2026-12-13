@@ -1,0 +1,75 @@
+{
+  "task_id": "T-LOADTEST-2026-12-14",
+  "timestamp": "2026-12-14T06:09:43+08:00",
+  "commands": [
+    "python scripts/loadtest.py --mode hot --workers 8 --duration 10 --json",
+    "python scripts/loadtest.py --mode cold --workers 32 --solve-delay 0.2 --json",
+    "python scripts/loadtest.py --mode share --processes 4 --iterations 5 --json"
+  ],
+  "env": "本机 .venv / 本地假目标站与假 /solve，离线，不消耗出口 IP",
+  "modes": {
+    "hot": {
+      "mode": "hot",
+      "workers": 8,
+      "duration_sec": 10.0,
+      "requests": 60853,
+      "errors": 0,
+      "by_status": {},
+      "by_error": {},
+      "qps": 6084.2,
+      "p50_ms": 1.26,
+      "p90_ms": 1.96,
+      "p99_ms": 2.7,
+      "error_ratio": 0.0,
+      "verdict": "PASS",
+      "acceptance": "稳态回放 ≥50 QPS（E2）",
+      "verdict_reasons": []
+    },
+    "cold": {
+      "mode": "cold",
+      "workers": 32,
+      "solve_delay_sec": 0.2,
+      "requests": 32,
+      "accepted": 32,
+      "rejected": 0,
+      "errors": 0,
+      "accepted_ratio": 1.0,
+      "solver_calls": 32,
+      "solves_per_request": 1.0,
+      "wall_sec": 1.22,
+      "p50_ms": 717.76,
+      "p99_ms": 1221.14,
+      "error_ratio": 0.0,
+      "verdict": "PASS",
+      "acceptance": "冷路径不被拒（E1 机制）",
+      "verdict_reasons": []
+    },
+    "share": {
+      "mode": "share",
+      "processes": 4,
+      "iterations": 5,
+      "sequential": {
+        "solves": 5,
+        "hits": 15,
+        "failures": 0,
+        "expected_solves": 5
+      },
+      "burst": {
+        "solves": 5,
+        "hits": 15,
+        "failures": 0,
+        "note": "同时到达同一新域；已有 claims 抢占去重，应当也只解 1 次/轮"
+      },
+      "solves": 5,
+      "error_ratio": 0.0,
+      "verdict": "PASS",
+      "acceptance": "多进程同域只解一次（G2/A3）",
+      "verdict_reasons": []
+    }
+  },
+  "verdict": "PASS",
+  "limits": [
+    "hot 量的是回放路径（连接复用/头组装），不是真实 CF 站吞吐",
+    "cold/share 用可控延迟的假求解，不代表真实浏览器耗时分布"
+  ]
+}
