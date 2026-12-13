@@ -59,7 +59,7 @@
     "resolved": "已提交、重建、test:basepath 对 404 页逐链接 200 断言；打印兜底与四条建议全部采纳",
     "round2": "见复审报告（提交后复验）"
   },
-  "deployment": { "source": "d56782c", "gh_pages": "e0b6429", "previous": "e215765", "post_deploy_verified": true },
+  "deployment": { "source": "09fd3c5", "gh_pages": "26d1004", "previous": ["e0b6429", "e215765"], "post_deploy_verified": true, "not_found_page": "线上 404 页 href 全带 /CF-Bypass-Research 前缀，回首页/EN 均 200" },
   "limitations": [
     "真机 iOS/Android 仍未手测（模拟视口 + CDP 刘海注入代替）",
     "GitHub Pages 忽略 _headers，frame-ancestors/COOP 不可用（B-14）",

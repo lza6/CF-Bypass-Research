@@ -29,7 +29,7 @@
 <body>
 <main>
 <h1>变更报告：站点子路径部署 P0 修复与深层可用性</h1>
-<p class="meta">2026-12-13 · 站点批次 · 源 <code>d56782c</code> / <code>b217aaa</code> · 部署 gh-pages <code>e0b6429</code> · 回滚点 <code>e215765</code>、<code>80f32f8</code></p>
+<p class="meta">2026-12-13 · 站点批次 · 源 <code>09fd3c5</code> / <code>b217aaa</code> · 部署 gh-pages <code>26d1004</code> · 回滚点 <code>e0b6429</code>、<code>e215765</code></p>
 
 <h2>1. 上下文：为什么做这次变更</h2>
 <p>四类验收（门禁/截图/真浏览器交互/E2E/复审）连续全绿，但线上唯一地址 <code>https://lza6.github.io/CF-Bypass-Research/</code> 的<strong>站内导航全部 404</strong>：页面内链接是根绝对路径（<code>/docs/</code>），而站点部署在子路径。四类验收只"直访 URL"，从未"点击导航"。同时 12-12 架构审查已诊断的三项用户可感知缺陷（子页 H1 与正文同权、禁 JS 内容隐藏、320 场景标签裁切）仍未执行。</p>

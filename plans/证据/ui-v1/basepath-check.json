@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-13T12:22:33.786Z",
+  "generatedAt": "2026-12-13T13:07:09.034Z",
   "pages": [
     {
       "route": "/",
@@ -10,22 +10,82 @@
       "links": 19
     },
     {
-      "route": "/docs/",
-      "url": "http://127.0.0.1:3103/CF-Bypass-Research/docs/",
+      "route": "/how-it-works/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/how-it-works/",
       "status": 200,
-      "links": 2
-    },
-    {
-      "route": "/en/",
-      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/",
-      "status": 200,
-      "links": 4
+      "links": 19
     },
     {
       "route": "/benchmarks/",
       "url": "http://127.0.0.1:3103/CF-Bypass-Research/benchmarks/",
       "status": 200,
-      "links": 0
+      "links": 18
+    },
+    {
+      "route": "/docs/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/docs/",
+      "status": 200,
+      "links": 19
+    },
+    {
+      "route": "/security/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/security/",
+      "status": 200,
+      "links": 18
+    },
+    {
+      "route": "/changelog/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/changelog/",
+      "status": 200,
+      "links": 18
+    },
+    {
+      "route": "/styleguide/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/styleguide/",
+      "status": 200,
+      "links": 19
+    },
+    {
+      "route": "/en/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/",
+      "status": 200,
+      "links": 19
+    },
+    {
+      "route": "/en/how-it-works/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/how-it-works/",
+      "status": 200,
+      "links": 19
+    },
+    {
+      "route": "/en/benchmarks/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/benchmarks/",
+      "status": 200,
+      "links": 18
+    },
+    {
+      "route": "/en/docs/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/docs/",
+      "status": 200,
+      "links": 19
+    },
+    {
+      "route": "/en/security/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/security/",
+      "status": 200,
+      "links": 18
+    },
+    {
+      "route": "/en/changelog/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/changelog/",
+      "status": 200,
+      "links": 18
+    },
+    {
+      "route": "/en/styleguide/",
+      "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/styleguide/",
+      "status": 200,
+      "links": 19
     }
   ],
   "links": [
@@ -34,7 +94,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/25ryvraok_xb2.css",
+      "href": "/CF-Bypass-Research/_next/static/chunks/2hrnv3tgxfxnm.css",
       "status": 200
     },
     {
@@ -110,15 +170,15 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/en/docs/",
-      "status": 200
-    },
-    {
       "href": "/CF-Bypass-Research/en/how-it-works/",
       "status": 200
     },
     {
       "href": "/CF-Bypass-Research/en/benchmarks/",
+      "status": 200
+    },
+    {
+      "href": "/CF-Bypass-Research/en/docs/",
       "status": 200
     },
     {
@@ -128,9 +188,34 @@
     {
       "href": "/CF-Bypass-Research/en/changelog/",
       "status": 200
+    },
+    {
+      "href": "/CF-Bypass-Research/en/styleguide/",
+      "status": 200
+    },
+    {
+      "href": "/CF-Bypass-Research/styleguide/",
+      "status": 200
     }
   ],
   "failures": [],
+  "notFound": {
+    "url": "http://127.0.0.1:3103/CF-Bypass-Research/does-not-exist-check/",
+    "status": 404,
+    "hrefs": [
+      "/CF-Bypass-Research/_next/static/chunks/2hrnv3tgxfxnm.css",
+      "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js",
+      "/CF-Bypass-Research/_next/static/chunks/40wec9cq5kuxs.js",
+      "/CF-Bypass-Research/_next/static/chunks/23e6jep2anmtk.js",
+      "/CF-Bypass-Research/_next/static/chunks/2dgomwkxu2e4v.js",
+      "/CF-Bypass-Research/_next/static/chunks/turbopack-31a7019egelp3.js",
+      "/CF-Bypass-Research/_next/static/chunks/3qfy96eoyh-ek.js",
+      "/CF-Bypass-Research/_next/static/chunks/0cz1d0mv5g_q7.js",
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/en/",
+      "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js"
+    ]
+  },
   "ok": true,
-  "measuredAt": "2026-12-13T12:22:33.870Z"
+  "measuredAt": "2026-12-13T13:07:09.196Z"
 }

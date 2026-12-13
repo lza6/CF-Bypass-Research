@@ -41,7 +41,7 @@
 | 全量 E2E | `npx playwright test` | 四份 spec（site/viewport/controls/robustness） | **51/51 通过**（2026-12-13 晚，含 no-JS/H1/场景标签/日期/print 用例） |
 | 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件点击→状态→截图 0 失败（2026-12-13，证据 `evidence/button-matrix-2026-12-13.json`） |
 | 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 27 内链 200、0 裸路径、404 页链接 200（2026-12-13，接入 site-ci） |
-| 线上交互验收 | `npm run test:live`（`-- <baseUrl>` 可覆盖目标） | `site/scripts/live-e2e.mjs` | 14 路由 axe 0（含 wcag21a）、39 组视口、6 导航真实点击 200 + favicon 200、步进器点击/键盘、主题持久化、reduced-motion（2026-12-13 部署 `e0b6429` 后 `failures=0`） |
+| 线上交互验收 | `npm run test:live`（`-- <baseUrl>` 可覆盖目标） | `site/scripts/live-e2e.mjs` | 14 路由 axe 0（含 wcag21a）、39 组视口、6 导航真实点击 200 + favicon 200、步进器点击/键盘、主题持久化、reduced-motion（2026-12-13 部署 `26d1004` 后 `failures=0`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / ≈2.5k RPS / p99 ≈30ms（node 静态服务器，非生产口径） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100×4 / 98–100（LCP 0.4–1.1s、CLS 0） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100×4（LCP 1.2s、TBT 40ms） |

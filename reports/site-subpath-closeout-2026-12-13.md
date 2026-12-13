@@ -90,8 +90,8 @@
 
 ## 9. 部署与回滚
 
-- 部署：`d56782c` → gh-pages `e0b6429`（上一部署 `e215765`，再上 `80f32f8`）。回滚方式：对 gh-pages revert `deploy: static export d56782c` 并推送，或对 `e215765` 重跑脚本。
-- 部署后验证：Pages build success；线上 9 项探测（导航 6 + favicon + en + docs）全 200；test:live 绿。
+- 部署（复审修复后）：`09fd3c5` → gh-pages `26d1004`；此前 `d56782c` → `e0b6429`。回滚：revert gh-pages 的 `deploy: static export 09fd3c5` 并推送，或对 `e0b6429`/`e215765` 重跑脚本。
+- 部署后验证：Pages build success；线上 404 页两个恢复链接实测带前缀且 200；`test:live` 两次部署后均 failures=0。
 - 压测数据见 §7。
 
 ## 10. 提交与发行版
