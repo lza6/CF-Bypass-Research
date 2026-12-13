@@ -469,3 +469,24 @@ def test_turnstile_ignores_zero_size_widget_box():
         assert b.clicks == [], "0 尺寸盒子不得产生点击"
     finally:
         s.close()
+
+
+def test_turnstile_zero_size_first_selector_falls_back():
+    # 复审 P2：首个选择器命中 0 尺寸占位时，必须继续试后备而不是直接放弃
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = dict(TS_BOX)
+    b.ts_zero_selectors = {ch.TURNSTILE_WIDGET_SELECTORS[0]}
+
+    def after_click(x, y):
+        b.ts_state = {"token": "TS-ZERO-FALLBACK", "interactive": True}
+
+    b.click_hook = after_click
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        r = s.solve(HOST, timeout=10, want="turnstile", sitekey="0xAAA")
+        assert r["token"] == "TS-ZERO-FALLBACK"
+        assert len(b.clicks) == 1
+    finally:
+        s.close()

@@ -1477,12 +1477,14 @@ class Solver:
                 # 500ms：真实 Playwright 的 bounding_box 默认等 30s，元素暂时不在时会
                 # 把"点不到"变成一次长阻塞，与"失败要便宜"的设计相反。
                 try:
-                    box = page.locator(selector).first.bounding_box(timeout=500)
+                    candidate = page.locator(selector).first.bounding_box(timeout=500)
                 except Exception:  # noqa: BLE001 —— 单个选择器缺失要继续试后备
                     continue
-                if box:
+                # 0 宽/0 高（休眠 iframe、隐藏占位）不算可点，继续试后备选择器
+                if candidate and candidate.get("width", 0) > 0 and candidate.get("height", 0) > 0:
+                    box = candidate
                     break
-            if not box or not (box.get("width", 0) > 0 and box.get("height", 0) > 0):
+            if not box:
                 return False
             x, y = turnstile_click_point(box)
             page.mouse.click(x, y)
@@ -1509,12 +1511,15 @@ class Solver:
             attempts = 0
             last_attempt = 0.0
             while time.monotonic() < deadline:
+                read_ok = True
                 try:
                     state = page.evaluate(READ_TURNSTILE_STATE)
                 except Exception:  # noqa: BLE001 —— 页面/全局还没就绪是正常过程
                     state = {}
+                    read_ok = False
                 if not isinstance(state, dict):
                     state = {}
+                    read_ok = False
                 value = str(state.get("token") or "")
                 # token 是成功事实，优先于（可能陈旧的）error：旧读取器契约也是
                 # "有 token 就返回 token，ERR: 只在无 token 时出现"。
@@ -1532,7 +1537,9 @@ class Solver:
                             hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
                             retryable=False,
                         )
-                else:
+                elif read_ok:
+                    # 只有"成功读到且明确没有 error"才清空上次错误；读取失败
+                    # 属于状态未知，保留最后一次已知错误用于最终报错。
                     widget_error = ""
                 # 交互式 widget：widget 自己说"要人点"才点，最多两次；点不出来就交给纯等待，
                 # 不把"点了没反应"升级成求解失败。
