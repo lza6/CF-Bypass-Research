@@ -84,7 +84,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             href={languageTarget(locale, pathname)}
             hrefLang={other === "zh" ? "zh-CN" : "en"}
             lang={other === "zh" ? "zh-CN" : "en"}
-            aria-label={d.nav.language}
+            aria-label={`${other === "zh" ? "中" : "EN"} — ${d.nav.language}`}
             title={d.nav.language}
           >
             {other === "zh" ? "中" : "EN"}
@@ -95,7 +95,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             href={SITE.repo}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={d.nav.github}
+            aria-label={`GH — ${d.nav.github}`}
             title={d.nav.github}
           >
             GH
