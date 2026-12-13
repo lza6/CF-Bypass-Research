@@ -1476,7 +1476,10 @@ class Solver:
             for selector in TURNSTILE_WIDGET_SELECTORS:
                 # 500ms：真实 Playwright 的 bounding_box 默认等 30s，元素暂时不在时会
                 # 把"点不到"变成一次长阻塞，与"失败要便宜"的设计相反。
-                box = page.locator(selector).first.bounding_box(timeout=500)
+                try:
+                    box = page.locator(selector).first.bounding_box(timeout=500)
+                except Exception:  # noqa: BLE001 —— 单个选择器缺失要继续试后备
+                    continue
                 if box:
                     break
             if not box:
@@ -1503,7 +1506,7 @@ class Solver:
 
         if want is Want.TURNSTILE:
             widget_error = ""
-            clicks = 0
+            attempts = 0
             last_attempt = 0.0
             while time.monotonic() < deadline:
                 try:
@@ -1532,14 +1535,14 @@ class Solver:
                 if turnstile_should_click(
                     token=value,
                     interactive=bool(state.get("interactive")),
-                    clicks=clicks,
+                    clicks=attempts,
                     since_click=time.monotonic() - last_attempt,
                 ):
-                    # 失败尝试也记时：否则选择器一直不命中时，每轮 poll 都重扫
-                    # （2×500ms）把轮询节奏拖垮，与"失败要便宜"相反。
+                    # 失败尝试也计数并记时：选择器一直不命中时既不能无限重扫
+                    # （每次 2×500ms），也不能把轮询节奏拖垮——两次尝试后交给纯等待。
+                    attempts += 1
                     last_attempt = time.monotonic()
-                    if self._click_turnstile(page):
-                        clicks += 1
+                    self._click_turnstile(page)
                 time.sleep(POLL_INTERVAL)
             if widget_error:
                 # widget_error 是页面 error-callback 的任意文本；只有数字错误码与

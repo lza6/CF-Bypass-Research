@@ -419,3 +419,24 @@ def test_turnstile_tolerates_non_dict_state():
         assert b.clicks == []
     finally:
         s.close()
+
+
+def test_turnstile_click_falls_back_to_second_selector():
+    # 复审 P1：首个选择器超时不得吞掉后备选择器
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = dict(TS_BOX)
+    b.ts_missing_selectors = {ch.TURNSTILE_WIDGET_SELECTORS[0]}
+
+    def after_click(x, y):
+        b.ts_state = {"token": "TS-FALLBACK", "interactive": True}
+
+    b.click_hook = after_click
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        r = s.solve(HOST, timeout=10, want="turnstile", sitekey="0xAAA")
+        assert r["token"] == "TS-FALLBACK"
+        assert len(b.clicks) == 1, "后备选择器必须被尝试"
+    finally:
+        s.close()

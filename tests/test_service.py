@@ -111,7 +111,8 @@ class FakeLocator:
         return self
 
     def bounding_box(self, timeout=None):
-        if self.browser.ts_box is None:
+        missing = getattr(self.browser, "ts_missing_selectors", set())
+        if self.browser.ts_box is None or self.selector in missing:
             raise RuntimeError("Timeout waiting for element (fake)")
         return self.browser.ts_box
 
@@ -221,6 +222,7 @@ class FakeBrowser:
         self.ts_state: dict = {}
         self.ts_state_raw = None  # 非 dict 的 evaluate 结果（覆盖 isinstance 守卫）
         self.ts_box = None
+        self.ts_missing_selectors: set = set()  # 指定选择器"缺失"，验证后备路径
         self.clicks: list = []
         self.click_hook = None
 
