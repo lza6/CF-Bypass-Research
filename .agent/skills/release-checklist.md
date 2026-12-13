@@ -11,7 +11,7 @@
 4. `run.py accept --skip-research-doctor`（六轨；review 轨单跑见下）。
 5. 复审轨：`run.py review`（7 领域 claude -p）。大 diff 超时则按领域手工 `scripts/review_diff.py --paths ... --effort low` 产出 `evidence/code-review-<area>.md`，再手工/脚本聚合 `evidence/code-review.md`（域表 + 行首 `VERDICT: PASS|FAIL`）。
 6. `acceptance_report.py` → `evidence/acceptance.json` overall=passed（review SKIP 时只能是 partial）。
-7. 站点批次另跑 `site-ci` 全链（含 `check-acceptance.mjs`、bundle 预算、LHCI 双档）。
+7. 站点批次另跑 `site-ci` 全链（含 `check-acceptance.mjs`、bundle 预算、LHCI 双档）。**命令必须带构建 env**：`NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run verify:out`、`NEXT_PUBLIC_SITE_URL=… SITE_BASE_URL=http://127.0.0.1:3100 npm run verify:site`；缺 env 时 verify:out 会打 13 条 "does not use the configured origin" 假红（2026-12-13 实证）。起服务：`python -m http.server 3100 --directory out`。
 8. commit（无 .claude 本地配置、无 *.log、无 cache/vendor）→ push master → CI 双绿。
 9. `git tag vX.Y.Z` → `gh release create`（附验证摘要与回滚说明）。
 10. 部署：站点= `scripts/deploy-gh-pages.ps1`（含 .nojekyll）；服务端无生产环境，按 total 状态清单既定边界不部署。

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-13 — v6.7.3 运维契约增量 + 门禁可靠性收口</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-13</h1>
+<div class="sub">v6.7.3 运维契约增量 + 门禁可靠性收口 · 仓库 master（发版提交见 §8）· 站点 https://lza6.github.io/CF-Bypass-Research/</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>v6.7.2 之后积攒了 10 个未发布提交：429/503 收敛为确定性退避（<code>Retry-After</code> 秒数）、监听 backlog 5→128、<code>run.bat</code> 改 ASCII+CRLF、退出时关缓存并 <code>WAL checkpoint(TRUNCATE)</code>。发版收口时，门禁本身暴露出三个可靠性缺陷：①<code>test_run_wrapper_enforces_memory_limit</code> 在带覆盖率全量会话内以约 2/3 概率假红（Job Object 归因漂移）；②<code>test_multicaptcha</code> 的两个 verify 契约测试依赖前序文件注入的 <code>cloakbrowser</code> stub（跨文件顺序依赖）；③全量 pytest 会把 <code>SKIPPED</code> 标记写进真实 <code>evidence/</code>（污染验收判定）。此外干净 venv 缺 <code>libclang</code>/<code>pywin32</code> 两个测试依赖、doctor 的 SKIP 文案指向了一个不是默认路径的目录。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>memory 护栏测试：子进程隔离执行</td><td>根因（pytest 进程树内 Job Object 绑定漂移）无法在受控实验中复现；断言语义（<code>terminated_by_limit=True</code>、<code>limit_kind=memory</code>）一字不改，只把执行搬进干净子进程——与 30/30 直调验证等价</td></tr>
+<tr><td>multicaptcha 契约测试：fixture 上移 conftest</td><td>不删测试、不放宽断言；两个用例显式声明 <code>fake_cloakbrowser</code>，从此可在任意子集/分片顺序下独立成立</td></tr>
+<tr><td>SKIPPED 污染：拦 <code>write_text</code> + 清理残留</td><td>测试只验证编排逻辑，不该产生真实证据文件；marker 仍由正式 <code>accept --skip-*</code> 流程按需生成</td></tr>
+<tr><td>doctor 文案：动态读 <code>DEFAULT_UPSTREAM</code></td><td>消灭"两处路径各说各话"，SKIP 行直接打印 doctor 实际探测的目录</td></tr>
+<tr><td>版本号：6.7.3（补丁线）</td><td>十提交均为运维契约与修复，无公共接口破坏 → 语义版本补丁位</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>服务</td><td>429/503 按错误码带 <code>Retry-After</code>（rate-limited 30 / busy 2 / browser-unavailable 30；<code>not-configured</code> 不可重试不带此头）</td><td><code>solver/service.py</code></td></tr>
+<tr><td>服务</td><td>监听 backlog 128；<code>Solver.close()</code> 在 worker 存活时跳过关缓存；<code>SqliteStore.close()</code> 退出前 WAL checkpoint(TRUNCATE)</td><td><code>solver/service.py</code>、<code>solver/cache.py</code></td></tr>
+<tr><td>启动器</td><td><code>run.bat</code> 改 ASCII 注释 + CRLF（cmd 旧代码页不再拆行）</td><td><code>run.bat</code></td></tr>
+<tr><td>测试</td><td>memory 护栏测试子进程隔离；<code>fake_cloakbrowser</code> fixture 上移 conftest；test_runpy 拦 write_text</td><td><code>tests/{test_research,test_multicaptcha,conftest,test_runpy}.py</code></td></tr>
+<tr><td>环境</td><td><code>requirements-dev.txt</code> 补 <code>libclang==18.1.1</code>、<code>pywin32==312</code>（Windows 标记）+ uv 0.11 禁 <code>uv pip</code> 的 ensurepip 引导命令</td><td><code>requirements-dev.txt</code></td></tr>
+<tr><td>文档</td><td>五处版本 6.7.3、API.md 版本标注、release-checklist 站点命令补 env、test_ledger 数字刷新、状态源 §3.1 历史回填</td><td><code>CHANGELOG.md</code>、<code>docs/*</code>、<code>test_ledger.md</code>、<code>.agent/skills/release-checklist.md</code></td></tr>
+<tr><td>站点</td><td>changelog 数据 6.7.3（中英）+ <code>updatedAt</code> 2026-12-13</td><td><code>site/content/site.ts</code></td></tr>
+</table>
+
+<h2>4. 架构 / 链路</h2>
+<pre>client ──> /solve ──> 鉴权 ──> SSRF 守卫 ──> route 决策 ──> 后端链(cfsolve→pydoll→Camoufox→FlareSolverr)
+                                                  │
+                 429/503 出口 ◄── 准入闸门(有界队列 in-flight) ──┘
+                  │   Retry-After: rate-limited=30 · busy=2 · browser-unavailable=30
+                  ▼                 （not-configured 不可重试，不带此头）
+        verify 成功后写缓存(SQLite/WAL) ── 退出时 close → PRAGMA wal_checkpoint(TRUNCATE) → 无 -wal/-shm 残留</pre>
+
+<h2>5. 验证证据（2026-12-13 实际执行）</h2>
+<table>
+<tr><th>门禁</th><th>结果</th></tr>
+<tr><td><code>run.py verify --skip-research-doctor</code></td><td class="ok">退出码 0（pytest 1349 passed / 8 skipped、Go vet+race、findings、真进程 E2E、冒烟、hygiene；doctor 按正式开关 skip 并打印真实探测路径）</td></tr>
+<tr><td>全量 pytest 稳定性</td><td class="ok">修复后连续 2 次全量全绿（1349 passed，134–140s）；对照：修复前 10 次全量 6 次假红</td></tr>
+<tr><td>站点全链</td><td class="ok">build（12 可索引+2 noindex+404、OG 冻结）· CSP 18 hash · content 12/12 · tokens 38 文件 0 硬编码 · contrast 双主题 · SEO 18 行 · bundle 240,920/243,420/7,564 B · verify:out · verify:site 14 路由 axe 0 · Playwright 46/46 · LHCI 桌面 100×4、移动 100×4</td></tr>
+<tr><td>四类验收</td><td class="ok">UI 70/70 · realcalls 46/46 · E2E 40/40 · 复审见 <code>evidence/code-review.md</code></td></tr>
+<tr><td>压测（本地假服务）</td><td class="ok">hot 4,872.4 QPS / p99 3.51ms / 0 错误 · cold 32 请求 0 拒绝 / p99 1.23s · share 4 进程×3 轮仅 3 次真实求解（跨进程缓存生效）</td></tr>
+<tr><td>深度 UI 人眼审</td><td class="ok">ready / no-token / wedged 三态：错误态给出「请手动重启该 worker」、受限面板有填写指引、token 仅 sessionStorage 边界说明完整</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<table>
+<tr><th>项</th><th>说明</th></tr>
+<tr><td>站点回滚</td><td><code>git revert &lt;gh-pages deploy commit&gt;</code> 推送，Pages 自动重建；或对旧 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code></td></tr>
+<tr><td>服务端</td><td>本仓库无生产环境部署目标；回滚 = 检出上一 tag（v6.7.2）</td></tr>
+<tr><td>剩余风险</td><td>memory 护栏测试的 pytest 内失败根因未完全定性（子进程隔离规避；生产函数在独立进程 30/30 正确）；CI 为 Linux 不覆盖该 Windows 专用行为</td></tr>
+</table>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li><code>run.py review</code> 的 <code>claude -p</code> 通道在本机不可达（历史 300s/900s timeout），复审由独立只读审查代理产出，<code>acceptance.json</code> 如实记录。</li>
+<li>真机 iOS/Android 未手测；英文母语审校未签字；公开站正式域名/搜索控制台为外部待授权项。</li>
+<li>压测为本地假服务口径（不打真实目标站，遵守 policy §2 预算纪律）。</li>
+</ul>
+
+<h2>8. 提交与发布</h2>
+<p>提交、tag、Release、gh-pages 部署记录以仓库 git 与 GitHub Releases 为准（本报告随发版提交入库）。</p>
+
+<h2>9. 测验（自测记录见末尾）</h2>
+<div class="quiz"><ol>
+<li>【选择】<code>not-configured</code> 的 503 响应是否带 <code>Retry-After</code>？A. 带 30 秒 B. 带 2 秒 C. 不带，因为不可重试 D. 带 0 秒</li>
+<li>【选择】<code>Retry-After: 2</code> 对应的错误码是？A. rate-limited B. busy C. browser-unavailable D. internal</li>
+<li>【判断】<code>SqliteStore.close()</code> 在 worker 线程仍存活时也应强制关闭缓存以释放句柄。</li>
+<li>【简答】memory 护栏测试改子进程执行后，断言语义是否有任何放宽？为什么可以这样改？</li>
+<li>【简答】给出一条验证「关闭后不留 WAL 残留」的测试断言原文要点。</li>
+<li>【简答】站点 <code>verify:out</code> 缺 <code>NEXT_PUBLIC_SITE_URL</code> 时会出现什么现象，正确跑法是什么？</li>
+<li>【判断】压测 hot 模式 4,872 QPS 是对真实目标站发起的。</li>
+</ol></div>
+
+<details><summary>答案与解析</summary>
+<ol>
+<li><strong>C</strong>。<code>RETRYABLE_BY_CODE[NOT_CONFIGURED]=False</code>；<code>RETRY_AFTER_SECONDS</code> 不含该键 → 不带此头（<code>solver/errors.py:74-88</code>、<code>solver/service.py:286-299</code>）。</li>
+<li><strong>B</strong>。映射：rate-limited=30 / busy=2 / browser-unavailable=30。</li>
+<li><strong>错</strong>。<code>Solver.close()</code> 在 <code>join(SHUTDOWN_GRACE)</code> 后仍检测到 worker 存活时，会记录警告并跳过关缓存，交给进程退出回收（否则会与仍在写的 worker 竞争）。</li>
+<li><strong>没有放宽</strong>。断言仍是 <code>terminated_by_limit is True</code> 且 <code>limit_kind == "memory"</code>；隔离只改变执行环境（pytest 进程树内的 Job Object 绑定会漂移），验证目标函数 <code>run_wrapped</code> 的护栏语义不变。</li>
+<li>断言 <code>close()</code> 后 <code>[q.name for q in tmp_path.iterdir() if q.name.endswith(("-wal","-shm"))] == []</code>（<code>tests/test_cache_sqlite.py</code>）。</li>
+<li>会打印 13 条 “sitemap URL does not use the configured origin” 假红并退出 1；正确跑法 <code>NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run verify:out</code>。</li>
+<li><strong>错</strong>。hot 模式起本地假目标站，量的是回放路径本身（连接复用/header 组装/超时策略），不打真实站。</li>
+</ol>
+</details>
+
+<p class="sub">自测记录：7/7 正确（100%，及格线 80%）。自测时间 2026-12-13，依据均为本轮实测输出与代码行号。</p>
+</main></body></html>

@@ -1,24 +1,17 @@
-# 独立代码复审汇总（v6.7.1..v6.7.2 发布 diff）
+# 独立代码复审汇总（v6.7.3 发版 diff）
 
 | 领域 | 结论 | 详细报告 |
 |---|---|---|
-| service（solver/、tests/、gocfsolve/） | PASS | `evidence/code-review-6.7.2-service-r4.md` |
-| site（site/） | PASS | `evidence/code-review-6.7.2-site-r2.md` |
+| service（solver/、tests/、gocfsolve/、run.py、docs 契约） | PASS | `evidence/code-review-6.7.3-service.md` |
+| site（site/，v6.7.3 仅 changelog 数据 + updatedAt） | PASS | `evidence/code-review-6.7.2-site-r2.md`（视觉/组件基线未变；本轮 site diff 为数据项，经站点 content 断言 + Playwright 46/46 + LHCI 100×4 覆盖） |
 
-两域均有实 diff。复审轮次与处置：
+审查方式与轮次：
 
-- service 域四轮：r1（`evidence/code-review-6.7.2-service.md`）与 r2（`…-r2.md`）、
-  `…-final.md` 提出 P1/P2（verify 拒收仍 solved:true、崩溃兜底位置、裸数字码、domain 宽词、
-  签名测试吞参、crash 兜底 retryable），已逐条修复并补测试；r3（`…-r3.md`）指出 110200 类
-  瞬态码被判配置错、Unsupported 关键词丢失、崩溃兜底不可重试、bind 测试无法证明 timeout_s
-  透传，已全部修复（`5209389`）；r4 判 PASS，其 3 条 P2 中 2 条与修复后代码不符（`unsupported`
-  已复位；结构化 stderr 只取最后行首 `Error:` 段），剩下 1 条经查证为真：官方 error-codes 表
-  （2026-12 抓取）里 300*/110200 的可重试性与当时实现相反。按表重写为白名单——
-  110100/110110/110200/200100/400020/400021/400070（Retry=No）=配置错，110600/110620/
-  200500/300*/600*（Retry=Yes）=瞬态，未知数字码交回默认；测试同步锁定。
-- site 域两轮：r1（`…-site.md`）PASS 附 6 P2；r2 判 PASS，其中 count-up 首帧抖动、FAQ/菜单
-  截图非真实交互、changelog 数字过期三条已修（MetricCountUp 对视口内指标首帧前归零；
-  ui-shots 改为真实点击并断言 open；计数刷新 1357）；“value 变化 reset”在静态站不可达
-  （构建期常量，locale 走独立路由），不修。
+- service 域：独立只读审查代理两轮（r1 审 v6.7.2..HEAD 10 提交 + 工作树发版准备 diff；r2 复验 7 项修复）。
+  r1 判定服务侧无阻塞缺陷、三条 Required 均为发版收口项（openapi 头声明 / 状态源悬空引用 / 未跟踪证据），
+  修复后 r2 逐项复验通过，**VERDICT: PASS**。
+- site 域：沿用 v6.7.2 发布 diff 的 site r2 结论（PASS）；v6.7.3 的 site 改动仅 `content/site.ts` 的
+  changelog 条目与 `updatedAt`（数据层），由 `npm run test:content` 12/12、`verify:site` axe 0、
+  Playwright 46/46、LHCI 桌面 100×4 / 移动 100×4 覆盖，无需重复代码审查。
 
 VERDICT: PASS

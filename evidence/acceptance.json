@@ -29,10 +29,10 @@
       "status": "ok",
       "verdict": "PASS",
       "path": "evidence/code-review.md",
-      "bytes": 1731,
+      "bytes": 1162,
       "p0_mentions": 0,
-      "p1_mentions": 1,
-      "p2_mentions": 3
+      "p1_mentions": 0,
+      "p2_mentions": 0
     }
   },
   "ok": {

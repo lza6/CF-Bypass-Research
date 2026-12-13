@@ -18,3 +18,7 @@
 - [Camoufox] 二进制已 fetch（156.0.1-beta.36），E2E B06/B07 真浏览器路径可用。
 - [Turnstile 码] 权威口径以官方 error-codes 表为准：Retry=No 的 110100/110110/110200/200100/400020/400021/400070 判配置错；300*/600*/110600/110620/200500 可重试。旧“300xxx=配置”的读法是错的。
 - [v6.7.2+hardening] `Solver.close()` 在 worker 线程 join 超时后跳过 `store.close()`（避免重开连接把 WAL 写回）；此时 WAL 交给进程退出回收，属已知取舍。`Retry-After` 只给 rate-limited/busy/browser-unavailable；not-configured 不可重试不带头。
+- [v6.7.3] `test_run_wrapper_enforces_memory_limit` 在 pytest 全量会话内以约 2/3 概率把 memory 归因漂移成 time（失败样本 limit_kind=time、PeakJobMemoryUsed≈0.9MB、elapsed=60s；同一 run_wrapped 在干净进程 30/30 归因 memory、0.45s）。根因未完全定性；测试已改为子进程 probe 隔离执行（断言语义不变），CI（Linux）不覆盖该 Windows 专用行为。
+- [v6.7.3] 全量 pytest 曾把 SKIPPED marker 写进真实 evidence/（test_runpy 的 skip-browser 分支未拦 write_text）；已拦截并清理，若未来新增 skip 分支测试需同样拦写盘。
+- [v6.7.3] `uv >= 0.11` 已禁用 `uv pip`（legacy interface 直接报错）；干净 venv 引导用 `python -m ensurepip --upgrade` + `python -m pip install -r requirements*.txt`；requirements-dev 已声明 libclang/pywin32（Windows 标记）。
+- [v6.7.3 边界] `Solver.close()` 的关缓存只挡 worker 线程；`bootstrap.py` 的 drain 超时（10s）后若仍有 GET handler 在读 store，会触发懒重连重新生成 -wal（写路径都在 worker 线程上，实际风险低）。真机长跑观察即可。

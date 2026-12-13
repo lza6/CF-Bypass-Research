@@ -414,7 +414,8 @@ def test_inflight_limit_rejects_fast(solver_with_ok_browser):
         assert ei.value.http_status == 429
         # 429/503 带确定退避秒数；其他出口保持无头。
         assert service.retry_after_header(429, {"error_code": "rate-limited"}) == "30"
-        assert service.retry_after_header(503, {"error_code": "busy"}) == "2"
+        assert service.retry_after_header(429, {"error_code": "busy"}) == "2"
+        assert service.retry_after_header(503, {"error_code": "browser-unavailable"}) == "30"
         assert service.retry_after_header(400, {"error_code": "rate-limited"}) is None
         assert service.retry_after_header(503, {"error_code": "unsolved"}) is None
         assert service.Server.request_queue_size == 128

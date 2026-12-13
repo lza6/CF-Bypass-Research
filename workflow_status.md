@@ -140,3 +140,27 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 扫描：`计划书/` 14 份 md（含 2 份审计报告）+ 根目录 `参考的结果计划指南.md`、`验证码求解参考的结果计划指南.md`；`plans/archive/plans-20261212/` 已有 2 份归档副本与 manifest（SHA256）。
 - 判定：沿用 2026-12-12 审计结论（保留 15、归档 2、删除 0）。本轮新增/变更的 `backlog-2026-12-12.md`（活动清单，含待拍板 B-12..B-14）不满足“全闭环/全过时”删除条件；`下一步改进指南.md` 仍含未执行的人工/外部项（真机、GSC、托管决策），保留。
 - 本轮删除：0；归档新增：0；回滚：无需（未删除）。审计证据：`计划书/计划文档审计-20261212.md` + `plans/archive/plans-20261212/archive-manifest.md`。
+
+## 批次：v6.7.3 收口（2026-12-13）
+
+> 本轮范围：10 个未发布服务提交（Retry-After / backlog 128 / WAL checkpoint 等）+ 发版准备 + 三项测试可靠性修复。
+
+| 修复/交付 | 状态 | 证据 |
+|---|---|---|
+| `test_run_wrapper_enforces_memory_limit` 全量会话间歇红 → 子进程 probe 隔离（断言语义不变）；失败样本 `limit_kind=time, peak=0.9MB`，干净进程 30/30 归因 memory | Done | 修复前全量 10 次 6 红 → 修复后全量 2/2 绿（1349 passed）；直调 10/10 |
+| `test_multicaptcha` 两个 verify 契约测试跨文件顺序依赖（依赖 test_captchas_offline 注入的 cloakbrowser stub）→ fixture 提升 conftest + 两测试显式声明 | Done | 独立跑 86 passed；后 27 文件 704 passed；全量绿 |
+| 全量 pytest 污染 evidence/：`test_accept_skip_browser_conflicts_with_ui_track` 真实写 SKIPPED marker → 拦 write_text；已删除 2 个污染 marker | Done | 复跑 test_runpy+test_research 41 passed，无 marker 生成 |
+| doctor SKIP 文案与 DEFAULT_UPSTREAM 漂移（旧文案 D:\cfsolve-upstream vs 实际 D:/参考项目/…）→ 动态读真实路径 | Done | verify 输出显示真实探测路径 |
+| requirements-dev 补 `libclang==18.1.1` / `pywin32==312`（Windows 标记）+ uv 0.11 禁 `uv pip` 的 ensurepip 引导命令 | Done | verify 全绿（此前 3 红） |
+| release-checklist 站点命令补 env（缺 env 时 verify:out 假红 13 条） | Done | 带 env 零假红 |
+| test_ledger 数字刷新（1357 收集 / 1349 passed / Go 59 / solver 91%） | Done | diff |
+| 状态源 §3.1 历史回填（W-1..W-5 已由 v6.7.0 收口） | Done | diff |
+| 六处版本 6.7.3（CHANGELOG/facts/openapi/Dockerfile/compose/项目规格）+ 站点 changelog/updatedAt 6.7.3 | Done | validate-docs 13 处一致；产物含 6.7.3/1357/Retry-After |
+
+### 验证日志（2026-12-13 实际执行）
+
+- `run.py verify --skip-research-doctor`：**VERIFY_EXIT=0**（pytest 1349 passed / 8 skipped、Go vet+test -race、findings、真进程 E2E、冒烟、hygiene；doctor 按项目正式开关 skip 并打印真实探测路径）
+- 站点全链：build（12 可索引+2 noindex+404、OG 冻结）· CSP 17 文件 18 hash · content 12/12 · tokens 38 文件 0 硬编码 · contrast 双主题 · SEO 18 行 0 天 · bundle 240,920 / 243,420 / 7,564 B · verify:out（带 env）· verify:site 14 路由 axe 0 · Playwright 46/46 · LHCI 桌面 100×4、移动 100×4（LCP 1.2–1.3s、CLS 0）
+- 四类验收：UI **70/70**、realcalls **46/46**、E2E **40/40**（均 @4de2467 + 工作树）、复审报告见 `evidence/code-review.md`
+- 压测（本地假服务，未打真实站）：hot **4,872.4 QPS / p99 3.51ms / 0 错误**；cold 32 请求 / 0 拒绝 / p99 1.23s；share 4 进程 × 3 轮仅 3 次真实求解（跨进程缓存共享生效）。证据 `evidence/loadtest-6.7.3-*.json`
+- 深度 UI 人眼审：ready / no-token / wedged 三态截图逐图过——错误态给出可执行处置（「请手动重启该 worker」）、受限面板有填写指引、token 仅 sessionStorage 的边界说明完整

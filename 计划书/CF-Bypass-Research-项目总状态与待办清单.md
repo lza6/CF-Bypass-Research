@@ -147,6 +147,8 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 
 > 背景：HEAD 之后未提交的"纯协议部署"批次（`solver/service.py` +33 行、`bootstrap.py` +10、`compat.py`、`request.py`、`cfsolve_backend.py`）。实测工作树 pytest **5 failed / 1265 passed / 9 skipped**，HEAD 隔离 worktree **0 failed**——红灯全部由这批改动引入。
 
+> **2026-12-13 回填**：本节 W-1..W-5 已由 v6.7.0 收口批次（`79031b5`）与后续 v6.7.1/v6.7.2 全部落地（`_family_pids` 引号 CSV 正则、geoip 口径统一、timeout/router 测试同步、新行为文档化、RELEASE 勘误——均有 diff 可查）。本节保留为历史记录，**不再作为待办**；当前唯一活跃缺陷见 `workflow_status.md` 的 2026-12-13 批次节。
+
 | # | 做什么 | 精确落点 | 验收 |
 |---|---|---|---|
 | W-1 | **修 `_family_pids` 真 bug**：CSV 的 PID 带引号，正则需 `rf'"{re.escape(img)}","(\d+)"'`（当前 `,(\d+)` 恒不匹配 → janitor 静默失效） | `solver/service.py` 工作树 `_family_pids` | `pytest tests/test_service.py::test_family_pids_parses_tasklist_csv -q` 转绿 |

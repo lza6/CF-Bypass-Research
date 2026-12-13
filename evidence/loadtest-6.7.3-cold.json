@@ -1,0 +1,19 @@
+{
+  "mode": "cold",
+  "workers": 32,
+  "solve_delay_sec": 0.2,
+  "requests": 32,
+  "accepted": 32,
+  "rejected": 0,
+  "errors": 0,
+  "accepted_ratio": 1.0,
+  "solver_calls": 32,
+  "solves_per_request": 1.0,
+  "wall_sec": 1.24,
+  "p50_ms": 719.22,
+  "p99_ms": 1231.64,
+  "error_ratio": 0.0,
+  "verdict": "PASS",
+  "acceptance": "冷路径不被拒（E1 机制）",
+  "verdict_reasons": []
+}

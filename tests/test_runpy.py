@@ -268,8 +268,12 @@ def test_accept_skip_browser_conflicts_with_ui_track(monkeypatch, capsys):
     """UI 验收必须真浏览器；--skip-browser 要显式拒绝而不是让 UI 轨道悄悄失败。
 
     只跑 verify 之前的编排逻辑：把每个步骤替身掉，直接断言 ui() 的冲突分支。
+    write_text 必须拦掉：skip 分支会写真实 evidence/ 的 SKIPPED 标记，
+    本测试只验证编排，写盘会污染仓库验收证据（2026-12-13 实证：每次全量
+    pytest 都重写两个 SKIPPED 标记）。
     """
     mod = _load_runpy()
+    monkeypatch.setattr(Path, "write_text", lambda self, text, **k: None)
     calls = []
     monkeypatch.setattr(mod, "cmd_verify", lambda a: calls.append("verify") or 0)
     monkeypatch.setattr(mod, "cmd_realcalls", lambda a: calls.append("realcalls") or 0)

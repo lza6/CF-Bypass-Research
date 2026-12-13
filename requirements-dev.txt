@@ -1,4 +1,7 @@
-# 开发/CI 依赖（生产不需要）。安装：pip install -r requirements.txt -r requirements-dev.txt
+# 开发/CI 依赖（生产不需要）。
+# 安装（uv >= 0.11 已禁用 `uv pip`，不要用它；venv 里没有 pip 时先引导）：
+#   python -m ensurepip --upgrade
+#   python -m pip install -r requirements.txt -r requirements-dev.txt
 #
 # 为什么单列：requirements.txt 是**运行期**锁版本，CI 需要额外装覆盖率工具；
 # 把 pytest-cov 塞进 requirements.txt 会让生产镜像多装一个用不上的包。
@@ -42,3 +45,11 @@ onnxruntime==1.20.1
 # arkose 纯函数测试（test_captcha_pure.py）用到 Crypto.Cipher/Padding；缺它时该用例
 # importorskip，predict.py 覆盖率从 35% 掉到 22%，跌破模块门禁（2026-11-12 CI 红灯根因）。
 pycryptodome==4.2.0
+
+# research.py 工具链探测与预算护栏的测试依赖（tests/test_research.py）：
+#   libclang  — doctor 的 libclang 检查命中 pip 包自带 dll（site-packages/clang/native），
+#               fake-toolchain 用例断言"全 PASS"；缺它时探测 FAIL、用例红。
+#   pywin32   — run_limited.py 的 Job Object 分支（内存/时间上限用例仅在 Windows 生效）。
+# 缺这两个包时 verify 会红在 test_research.py，属环境缺失而非代码缺陷（2026-12-13 实证）。
+libclang==18.1.1
+pywin32==312 ; sys_platform == "win32"

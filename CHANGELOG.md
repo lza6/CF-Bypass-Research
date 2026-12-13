@@ -1,4 +1,4 @@
-## [Unreleased]
+## [6.7.3] - 2026-12-13
 
 ### 运维契约增量（服务面）
 
@@ -6,6 +6,7 @@
 - 监听 backlog 从 socketserver 默认 5 提到 128，突发时不再在内核 accept 前丢 SYN；应用层有界队列与 429 不变。
 - `run.bat` 改为 ASCII 注释 + CRLF：此前 LF+UTF-8 在 cmd 旧代码页下被拆行，`run.bat doctor` 直接报“不是内部或外部命令”。
 - `Solver.close()` 现在会关闭缓存连接，`SqliteStore.close()` 退出前 `PRAGMA wal_checkpoint(TRUNCATE)`，反复重启不再残留 `-wal`/`-shm`。
+- dev 环境声明补齐：`requirements-dev.txt` 增加 `libclang==18.1.1` 与 `pywin32==312`（Windows 专用）。干净 venv 缺包时 `run.py verify` 红在 `tests/test_research.py` 的三个工具链/预算护栏用例，属环境缺失而非代码缺陷（2026-12-13 实证并修复声明）。
 
 ## [6.7.2] - 2026-12-12
 

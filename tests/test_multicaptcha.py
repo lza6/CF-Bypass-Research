@@ -113,7 +113,7 @@ def test_normalize_flags_verify_rejection_even_with_token():
     assert out["token"] == "T"      # 产物仍返回，便于排障
 
 
-def test_verify_dispatch_symbols_exist_on_real_modules():
+def test_verify_dispatch_symbols_exist_on_real_modules(fake_cloakbrowser):
     """防未 mock 的 ImportError：分发点用到的三个函数必须真实存在（整套 mock 测试看不见）。"""
     import importlib
 
@@ -125,7 +125,7 @@ def test_verify_dispatch_symbols_exist_on_real_modules():
         assert hasattr(hs, name), f"captchas.hcaptcha.solve 缺 {name}"
 
 
-def test_verify_dispatch_arguments_bind_to_real_signatures():
+def test_verify_dispatch_arguments_bind_to_real_signatures(fake_cloakbrowser):
     """按分发点的真实调用形状 bind 签名：位置/关键字写错必须在 CI 红，而不是线上 500。"""
     import importlib
     import inspect

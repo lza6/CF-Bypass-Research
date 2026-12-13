@@ -57,6 +57,33 @@ except ImportError:  # hypothesis 是 dev 依赖；没装时不阻塞普通单�
     pass
 
 
+@pytest.fixture
+def fake_cloakbrowser(monkeypatch):
+    """把 `cloakbrowser` 换成永不启动浏览器的桩（与 test_captchas_offline 内同款）。
+
+    求解器在模块级 `import cloakbrowser`；不装该专有包时 `captchas.turnstile.solve`
+    等模块首次 import 会失败。契约测试（test_multicaptcha 的 verify 分发符号/签名）
+    需要真实模块对象——本 fixture 让它们不再依赖 test_captchas_offline 先跑留下的
+    sys.modules 缓存（2026-12-13 实测：子集/分片顺序下这两个用例必红）。
+    """
+    import sys
+    import types
+
+    mod = types.ModuleType("cloakbrowser")
+
+    async def launch_async(*a, **k):  # pragma: no cover - 离线测试不该走到这里
+        raise AssertionError("离线测试不许启动真实浏览器")
+
+    mod.launch_async = launch_async
+
+    def _any(name):  # pragma: no cover
+        return launch_async
+
+    mod.__getattr__ = _any
+    monkeypatch.setitem(sys.modules, "cloakbrowser", mod)
+    return mod
+
+
 @pytest.fixture(autouse=True)
 def _close_tracked_sqlite_stores(monkeypatch):
     import sys as _sys

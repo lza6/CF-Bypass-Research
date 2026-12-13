@@ -23,3 +23,8 @@
 | run.py verify --skip-research-doctor | 15 步全绿；coverage 91%（captchas 29.16/≤28 门禁） | 12-12 |
 | run.py ui / realcalls / e2e（51a2f33） | 70/70 · 46/46 · 40/40（真浏览器） | 12-12 |
 | 线上 gh-pages 95ca6ad | 7 路由 200；changelog 6.7.2；benchmarks 1357 | 12-12 |
+| pytest tests/ -q（v6.7.3 修复后） | 1349 passed / 8 skipped；连续 2/2 全绿（修复前全量 10 次 6 次假红） | 12-13 |
+| run.py verify --skip-research-doctor（6.7.3） | exit 0；pytest 1349·Go vet+race·findings·E2E·smoke·hygiene；doctor SKIP 打印真实探测路径 | 12-13 |
+| 站点全链（6.7.3） | build/CSP 18 hash/content 12-12/tokens 38 文件/contrast/seo 18 行/bundle 240,920·243,420·7,564/verify:out(带 env)/verify:site axe 0/Playwright 46-46/LHCI 桌面 100×4·移动 100×4 | 12-13 |
+| run.py ui / realcalls / e2e（4de2467+工作树） | 70/70 · 46/46 · 40/40 | 12-13 |
+| loadtest hot/cold/share（6.7.3） | hot 4,872.4 QPS / p99 3.51ms / 0 错；cold 32 请求 0 拒绝；share 4 进程仅 3 次真求解 | 12-13 |

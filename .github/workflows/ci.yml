@@ -126,6 +126,9 @@ jobs:
         run: python -m pytest tests/test_service.py -k "family_pids or janitor or headed" -q
       - name: 装配与入口回归
         run: python -m pytest tests/test_bootstrap.py tests/test_runpy.py -q
+      # Job Object 预算护栏只在 Windows 成立；本条让 2026-12-13 的 probe 隔离修复有 CI 回归。
+      - name: 研究台预算护栏回归（Job Object 内存上限）
+        run: python -m pytest tests/test_research.py -k "memory_limit or time_limit" -q
 
   findings:
     name: findings 一致性

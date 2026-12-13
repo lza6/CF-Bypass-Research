@@ -424,8 +424,16 @@ def cmd_verify(a):
                   "其 doctor 子命令缺失，无法校验研究台环境。", file=sys.stderr)
             return 1
         if getattr(a, "skip_research_doctor", False):
-            print("SKIP: --skip-research-doctor（研究台上游 D:\\cfsolve-upstream 已清理；"
-                  "stage2 断言本就 SKIP，不阻断服务面验收）", file=sys.stderr)
+            # 文案必须用 doctor 实际探测的默认路径，避免两处漂移（2026-12-13 修复：
+            # 旧文案写 D:\cfsolve-upstream，而 DEFAULT_UPSTREAM 指向 D:\参考项目\…）。
+            try:
+                sys.path.insert(0, str(ROOT / "scripts"))
+                from research import DEFAULT_UPSTREAM  # noqa: PLC0415
+            except Exception:  # noqa: BLE001
+                DEFAULT_UPSTREAM = str(ROOT / "scripts" / "research.py")
+            print(f"SKIP: --skip-research-doctor（研究台上游 {DEFAULT_UPSTREAM} 未就绪："
+                  "5 个目标二进制未构建；stage2 断言本就 SKIP，不阻断服务面验收）",
+                  file=sys.stderr)
             return 0
         return run([sys.executable, "scripts/research.py", "doctor"])
 

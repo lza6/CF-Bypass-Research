@@ -111,7 +111,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-12-12",
+  updatedAt: "2026-12-13",
 } as const;
 
 export const PAGES: Record<
@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.7.2",
+      title: "版本记录 — CF Solver｜6.7.3",
       description:
-        "6.7.2：verify 拒收时 solved:false、cfsolve 错误判据按真实 stderr 修正、retryable 语义钉死；站点组件修 rAF/焦点/映射，FAQ 截图证据修正。",
+        "6.7.3：429/503 按错误码带 Retry-After、listen backlog 5→128、run.bat 改 ASCII+CRLF、退出时关缓存并 WAL checkpoint。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.7.3",
+        date: "2026-12-13",
+        body: "运维契约增量：429/503 按错误码返回 Retry-After（rate-limited 30 / busy 2 / browser-unavailable 30，not-configured 不可重试不带此头）；listen backlog 5→128，突发不再在 accept 前丢 SYN；run.bat 改 ASCII+CRLF，修复 cmd 旧代码页拆行；Solver.close() 关闭缓存连接，退出前 WAL checkpoint(TRUNCATE)，反复重启不留 -wal/-shm。测试 1357 项。",
+      },
+      {
         version: "6.7.2",
         date: "2026-12-12",
         body: "复审闭环：verify 拒收时 solved:false（token 仍返回）；cfsolve 错误只看最后一条行首 Error:，panic 不再误判 Blocked、TLS unsupported 归 transport；retryable 语义钉死并去重；迁移层补 SSRF/畸形输入与签名绑定用例；站点修 count-up rAF/数字抖动、复制降级归还焦点、场景映射单一来源、空 stages 崩溃。测试 1357 项，E2E 40/40（真浏览器）、UI 70/70、realcalls 46/46。",
@@ -558,9 +563,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.7.2",
+      title: "Changelog — CF Solver | 6.7.3",
       description:
-        "6.7.2: verify rejection now solved:false, cfsolve error matching fixed to real stderr, retryable semantics pinned; site count-up, focus and mapping fixes.",
+        "6.7.3: Retry-After seconds on 429/503 by error code, listen backlog 5 to 128, ASCII+CRLF run.bat, cache close with WAL checkpoint on exit.",
     },
   },
   nav: {
@@ -827,6 +832,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.7.3",
+        date: "2026-12-13",
+        body: "Ops contract increments: 429/503 now carry Retry-After seconds by error code (rate-limited 30 / busy 2 / browser-unavailable 30; not-configured is non-retryable and sets no header); listen backlog raised from 5 to 128 so bursts no longer lose SYNs before accept; run.bat rewritten to ASCII+CRLF so legacy cmd code pages no longer split lines; Solver.close() now closes the cache and runs WAL checkpoint(TRUNCATE) on exit, so restarts leave no -wal/-shm behind. 1357 tests.",
+      },
       {
         version: "6.7.2",
         date: "2026-12-12",
