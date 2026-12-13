@@ -109,10 +109,14 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
         var name = String(e.data.event || '');
         if (name === 'interactiveBegin') {
           root.setAttribute('data-cf-interactive', '1');
-          root.removeAttribute('data-cf-error');
-        } else if (name === 'complete' || name === 'interactiveEnd' || name === 'timeout' ||
-                   name === 'error' || name === 'interactiveFail' || name === 'interactiveTimeout')
+          // 不清 error：交互信号可能晚于一次真实错误，清掉会让最终报错退化成泛化超时。
+        } else if (name === 'complete' || name === 'interactiveEnd') {
           root.setAttribute('data-cf-interactive', '0');
+        } else if (name === 'timeout' || name === 'error' ||
+                   name === 'interactiveFail' || name === 'interactiveTimeout') {
+          root.setAttribute('data-cf-interactive', '0');
+          root.setAttribute('data-cf-error', name);
+        }
       } catch (_) {}
     });
   })();
@@ -127,10 +131,11 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
   (function boot() {
     if (!window.turnstile || typeof window.turnstile.render !== 'function') {
       // api.js 加载失败不会走 error-callback；15s 后把原因落到 DOM，避免只报泛化超时。
-      if (Date.now() - bootStart > 15000)
+      if (Date.now() - bootStart > 15000) {
         document.documentElement.setAttribute('data-cf-error', 'turnstile-script-not-loaded');
-      else
-        return setTimeout(boot, 100);
+        return;
+      }
+      return setTimeout(boot, 100);
     }
     try {
       window.turnstile.render('#ts', {
