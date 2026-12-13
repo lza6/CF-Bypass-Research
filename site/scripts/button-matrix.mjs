@@ -5,12 +5,14 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PORT = 3104;
 const OWN_SERVER = !process.argv[2];
 const BASE = process.argv[2] || `http://127.0.0.1:${PORT}`;
 const STAMP = new Date().toISOString().slice(0, 10);
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = fileURLToPath(new URL(`../../plans/证据/button-matrix-${STAMP}`, import.meta.url));
 const EVIDENCE = fileURLToPath(new URL(`../../evidence/button-matrix-${STAMP}.json`, import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
@@ -33,9 +35,9 @@ const failures = [];
 const browser = await chromium.launch();
 
 async function capture(page, name) {
-  const path = `${SHOTS}/${name}.jpg`;
-  await page.screenshot({ path, fullPage: false });
-  return fileURLToPath(new URL(`../../plans/证据/button-matrix-${STAMP}/${name}.jpg`, import.meta.url));
+  const filePath = resolve(SHOTS, `${name}.jpg`);
+  await page.screenshot({ path: filePath, fullPage: false });
+  return relative(REPO_ROOT, filePath).split('\\').join('/');
 }
 
 function record(control, ok, detail, screenshot) {
@@ -109,6 +111,13 @@ try {
     await page.goto(`${BASE}/docs/`, { waitUntil: 'networkidle' });
     const button = page.locator('.code__bar button').first();
     await button.click();
+    // React updates the label on the next frame; wait for the state, don't race it.
+    await page
+      .waitForFunction(
+        () => document.querySelector('.code__bar button')?.textContent?.includes('已复制'),
+        { timeout: 3000 }
+      )
+      .catch(() => null);
     const copied = (await button.innerText()).includes('已复制');
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     const hasSnippet = clip.includes('run.ps1');
@@ -137,7 +146,7 @@ try {
 const report = {
   base: BASE,
   generatedAt: new Date().toISOString(),
-  shots: SHOTS,
+  shots: relative(REPO_ROOT, SHOTS).split('\\').join('/'),
   controls: results,
   failures,
   ok: failures.length === 0,

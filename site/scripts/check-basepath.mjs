@@ -110,8 +110,30 @@ try {
     }
   }
 
-  // The 404 page ships its own nav back to the site root; it bypassed every
-  // in-page crawl until now.
+  // Metadata must carry the deploy prefix as well: canonical/og:url/sitemap and
+  // the JSON-LD url all ship in the same export that the links live in.
+  const siteOrigin = `https://ci.cf-solver.dev${PREFIX}`;
+  const homeResponse = await fetch(BASE);
+  const homeHtml = await homeResponse.text();
+  const canonical = homeHtml.match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? null;
+  const ogUrl = homeHtml.match(/property="og:url" content="([^"]+)"/)?.[1] ?? null;
+  const jsonLdPrefixed =
+    homeHtml.includes(`"url":"${siteOrigin}/`) || homeHtml.includes(`"url": "${siteOrigin}/`);
+  report.metadata = { canonical, ogUrl, jsonLdPrefixed };
+  if (!canonical || !canonical.startsWith(siteOrigin)) failures.push(`canonical: ${canonical}`);
+  if (!ogUrl || !ogUrl.startsWith(siteOrigin)) failures.push(`og:url: ${ogUrl}`);
+  if (!jsonLdPrefixed) failures.push('JSON-LD url missing deploy prefix');
+  const sitemapResponse = await fetch(`${BASE}sitemap.xml`);
+  const sitemapXml = sitemapResponse.status === 200 ? await sitemapResponse.text() : '';
+  const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  report.metadata.sitemapLocs = locs.length;
+  if (sitemapResponse.status !== 200 || locs.length === 0) {
+    failures.push(`sitemap: status ${sitemapResponse.status}, locs ${locs.length}`);
+  } else {
+    for (const loc of locs) {
+      if (!loc.startsWith(siteOrigin)) failures.push(`sitemap loc without prefix: ${loc}`);
+    }
+  }
   const missingUrl = `${BASE}does-not-exist-check/`;
   const missing = await fetch(missingUrl);
   const notFound = { url: missingUrl, status: missing.status, hrefs: [] };
@@ -121,8 +143,10 @@ try {
   } else {
     const html = await missing.text();
     const hrefs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+    const seenHere = new Set();
     for (const href of hrefs) {
-      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      if (!href.startsWith('/') || href.startsWith('//') || seenHere.has(href)) continue;
+      seenHere.add(href);
       notFound.hrefs.push(href);
       if (!href.startsWith(`${PREFIX}/`) && href !== PREFIX) {
         failures.push(`404 page: unprefixed internal href ${href}`);

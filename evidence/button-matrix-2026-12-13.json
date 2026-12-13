@@ -1,43 +1,43 @@
 {
   "base": "http://127.0.0.1:3104",
-  "generatedAt": "2026-12-13T13:06:58.389Z",
-  "shots": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13",
+  "generatedAt": "2026-12-13T13:30:34.858Z",
+  "shots": "plans/证据/button-matrix-2026-12-13",
   "controls": [
     {
       "control": "theme-toggle",
       "ok": true,
       "detail": "light->dark, persisted=dark",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\theme-after-toggle.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/theme-after-toggle.jpg"
     },
     {
       "control": "pipeline-stepper",
       "ok": true,
       "detail": "pressed=true active=Camoufox note=当前节点：Camoufox",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\stepper-stage-5.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/stepper-stage-5.jpg"
     },
     {
       "control": "scene-wall",
       "ok": true,
       "detail": "buttons=3 pressed=true",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\scene-wall-selected.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/scene-wall-selected.jpg"
     },
     {
       "control": "faq",
       "ok": true,
       "detail": "open=true visible=true",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\faq-open.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/faq-open.jpg"
     },
     {
       "control": "copy-button",
       "ok": true,
       "detail": "copied=true snippet=true reset=true",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\copy-copied.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/copy-copied.jpg"
     },
     {
       "control": "mobile-menu",
       "ok": true,
       "detail": "open=true links=6",
-      "screenshot": "C:\\Users\\Administrator.DESKTOP-EGNE9ND\\Desktop\\CF-Bypass-Research\\plans\\证据\\button-matrix-2026-12-13\\mobile-menu-open.jpg"
+      "screenshot": "plans/证据/button-matrix-2026-12-13/mobile-menu-open.jpg"
     }
   ],
   "failures": [],

@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-13T13:07:09.034Z",
+  "generatedAt": "2026-12-13T13:28:43.657Z",
   "pages": [
     {
       "route": "/",
@@ -199,6 +199,12 @@
     }
   ],
   "failures": [],
+  "metadata": {
+    "canonical": "https://ci.cf-solver.dev/CF-Bypass-Research/",
+    "ogUrl": "https://ci.cf-solver.dev/CF-Bypass-Research/",
+    "jsonLdPrefixed": true,
+    "sitemapLocs": 12
+  },
   "notFound": {
     "url": "http://127.0.0.1:3103/CF-Bypass-Research/does-not-exist-check/",
     "status": 404,
@@ -212,10 +218,9 @@
       "/CF-Bypass-Research/_next/static/chunks/3qfy96eoyh-ek.js",
       "/CF-Bypass-Research/_next/static/chunks/0cz1d0mv5g_q7.js",
       "/CF-Bypass-Research/",
-      "/CF-Bypass-Research/en/",
-      "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js"
+      "/CF-Bypass-Research/en/"
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-13T13:07:09.196Z"
+  "measuredAt": "2026-12-13T13:28:43.758Z"
 }

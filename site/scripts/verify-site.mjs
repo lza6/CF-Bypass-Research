@@ -121,6 +121,34 @@ try {
   }
   report.axeTotal = axeTotal;
 
+  // Accessibility media modes: forced colors and high contrast are a different
+  // CSS surface that the default axe pass never touches.
+  for (const mode of [
+    { name: 'forced-colors', forcedColors: 'active' },
+    { name: 'contrast-more', contrast: 'more' },
+  ]) {
+    const modeContext = await browser.newContext(mode);
+    const modePage = await modeContext.newPage();
+    for (const route of ['/', '/benchmarks/']) {
+      await modePage.route('**/axe.min.js', (routeHandler) =>
+        routeHandler.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource })
+      );
+      await modePage.goto(BASE + route, { waitUntil: 'networkidle' });
+      await modePage.addScriptTag({ url: `${BASE}/axe.min.js` });
+      const violations = await modePage.evaluate(async () => {
+        const result = await window.axe.run(document, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        });
+        return result.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+      });
+      report.a11yModes = report.a11yModes || [];
+      report.a11yModes.push({ mode: mode.name, route, violations });
+      if (violations.length) fail(`${mode.name} ${route}: axe ${JSON.stringify(violations)}`);
+      await modePage.unroute('**/axe.min.js');
+    }
+    await modeContext.close();
+  }
+
   // reduced-motion must not mount WebGL.
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
   const reducedPage = await reduced.newPage();

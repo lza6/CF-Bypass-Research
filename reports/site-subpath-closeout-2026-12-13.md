@@ -73,7 +73,7 @@
 
 ## 7. 验证结果（全部实际执行）
 
-- 本地：lint ✓ typecheck ✓ content 12/12 ✓ tokens 38 文件 0 硬编码 ✓ contrast ✓ SEO 18 行 ✓ build ✓（12 可索引 + 2 noindex + 404，OG 冻结）· verify:site 14 路由 axe 0 ✓ · **Playwright 50/50** ✓ · bundle initial **203,103** / three 243,420 / css 7,524 B ✓ · `test:basepath` pages=4 links=25 failures=0 ✓。
+- 本地：lint ✓ typecheck ✓ content 12/12 ✓ tokens 38 文件 0 硬编码 ✓ contrast ✓ SEO 18 行 ✓ build ✓（12 可索引 + 2 noindex + 404，OG 冻结）· verify:site 14 路由 axe 0（含 forced-colors/contrast-more 模式）✓ · **Playwright 52/52** ✓ · bundle initial **203,103** / three 243,420 / css 7,543 B ✓ · `test:basepath` pages=14 links=27 failures=0（含 canonical/og/sitemap/JSON-LD 前缀断言与 404 页链接 200）✓ · `test:matrix` 6 控件 0 失败 ✓。
 - CI：`site-ci` run 49109403645（b217aaa）与 49109928396（d56782c）success；`ci` run 49109403772 / 49109928399 / 49110890770 success。
 - 部署：`scripts/deploy-gh-pages.ps1` → gh-pages `e0b6429`（source `d56782c`）；Pages build success。
 - 线上终验：`test:live` **failures=0**（14 路由 axe 0、39 视口、6 导航点击 200、favicon 200）；独立探测 H1 44px/700 vs lede 16px/400；禁 JS 3 卡 opacity 1；320 静态可见标签 0；导航 href 全部 `/CF-Bypass-Research/...`；截图暗/亮两套人眼核对。

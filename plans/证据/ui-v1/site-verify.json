@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-13T13:05:08.775Z",
+  "generatedAt": "2026-12-13T13:27:05.995Z",
   "routes": [
     {
       "route": "/",
@@ -185,5 +185,27 @@
     "robots": "noindex"
   },
   "failures": [],
-  "axeTotal": 0
+  "axeTotal": 0,
+  "a11yModes": [
+    {
+      "mode": "forced-colors",
+      "route": "/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/benchmarks/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/benchmarks/",
+      "violations": []
+    }
+  ]
 }

@@ -34,6 +34,26 @@ test.describe("no-JS content visibility", () => {
   });
 });
 
+test("WCAG 1.4.12 text spacing does not cause horizontal overflow", async ({
+  page,
+}) => {
+  for (const route of ["/", "/benchmarks/"]) {
+    await page.goto(route, { waitUntil: "networkidle" });
+    await page.addStyleTag({
+      content:
+        "* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; line-height: 1.5 !important; } p { margin-bottom: 2em !important; }",
+    });
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth + 1,
+    );
+    expect(overflow, `${route}: horizontal overflow with WCAG spacing`).toBe(
+      false,
+    );
+  }
+});
+
 test("reveal blocks render when printing", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await page.goto("/");

@@ -168,6 +168,24 @@ try {
     i.navOk = i.navClicks.every((entry) => entry.ok);
     await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
 
+    // 404 page: unknown paths must keep their recovery links inside the deploy
+    // prefix (a root-absolute link here strands the user one segment up).
+    const missingResponse = await page.goto(`${BASE}does-not-exist-check/`, {
+      waitUntil: 'networkidle',
+      timeout: 45_000,
+    });
+    i.notFoundStatus = missingResponse ? missingResponse.status() : null;
+    i.notFoundHrefs = await page
+      .locator('a[href^="/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    i.notFoundOk =
+      i.notFoundStatus === 404 &&
+      i.notFoundHrefs.length > 0 &&
+      i.notFoundHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    if (!i.notFoundOk) {
+      fail(`404 page: status=${i.notFoundStatus} hrefs=${JSON.stringify(i.notFoundHrefs)}`);
+    }
+
     const nodes = page.locator('.pipeline__node');
     i.nodeCount = await nodes.count();
     i.initialPressed =

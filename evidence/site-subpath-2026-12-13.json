@@ -2,17 +2,18 @@
   "task_id": "site-subpath-2026-12-13",
   "status": "done",
   "timestamp": "2026-12-13T13:10:00Z",
-  "scope": "站点 P0（子路径部署全站链接 404）与 P1/P2（子页 H1、无 JS 可见性、320 场景标签、日期断行、部署脚本 PS5）修复；新增子路径门禁与 robustness 用例；部署 d56782c -> gh-pages e0b6429 并线上复验。",
+  "scope": "站点 P0（子路径部署全站链接 404）与 P1/P2（子页 H1、无 JS 可见性、320 场景标签、日期断行、部署脚本 PS5、404 页恢复链接、打印可见性）修复；新增子路径门禁（14 路由内链 + canonical/og/sitemap/JSON-LD 前缀）与 robustness 用例（禁 JS/打印/H1/标签/日期/文本间距）、按钮矩阵；部署 d56782c -> e0b6429，复审修复后 09fd3c5 -> 26d1004，线上复验。",
   "commands_executed": [
     { "cmd": "npm run lint && npm run typecheck", "exit_code": 0 },
     { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0 },
     { "cmd": "npm run verify:site", "exit_code": 0, "raw_output_tail": "routes 14, axe violations 0" },
     { "cmd": "npm run test:content / test:tokens / test:contrast / test:seo / test:bundle", "exit_code": 0, "raw_output_tail": "content 12/12, tokens 38 files 0 hardcoded, bundle initial 203103 / three 243420 / css 7543" },
-    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "51 passed (50.4s)" },
+    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "52 passed" },
     { "cmd": "npm run test:matrix", "exit_code": 0, "raw_output_tail": "button-matrix: controls=6 failures=0" },
-    { "cmd": "npm run test:basepath", "exit_code": 0, "raw_output_tail": "basepath-check: pages=14 links=27 failures=0" },
-    { "cmd": "scripts/deploy-gh-pages.ps1", "exit_code": 0, "raw_output_tail": "deployed d56782c -> gh-pages e0b6429" },
-    { "cmd": "npm run test:live（部署后）", "exit_code": 0, "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0" }
+    { "cmd": "npm run test:basepath", "exit_code": 0, "raw_output_tail": "basepath-check: pages=14 links=27 failures=0（canonical/og/sitemap/JSON-LD 前缀断言通过）" },
+    { "cmd": "scripts/deploy-gh-pages.ps1（第一次）", "exit_code": 0, "raw_output_tail": "deployed d56782c -> gh-pages e0b6429" },
+    { "cmd": "scripts/deploy-gh-pages.ps1（复审修复后）", "exit_code": 0, "raw_output_tail": "deployed 09fd3c5 -> gh-pages 26d1004" },
+    { "cmd": "npm run test:live（两次部署后各一次）", "exit_code": 0, "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0" }
   ],
   "live_verification": {
     "h1_benchmarks": { "size": "44px", "weight": "700", "lede": "16px/400" },
