@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### 验收
+
+- 新增 `scripts/turnstile_graft_e2e.py`：万盾 `turnstile_x` 真机 E2E（本地页 + 官方恒通过测试 key，走 `handle_compat_bypass` 同一入口），覆盖 `real_page`（5.2s 出 token）与 `verify`（5.3s、status 200、本地端点实收注入 token）；`--json-out` 直接进 evidence。边界：本地 Chromium 无 stealth 补丁、测试 key 恒通过，只证明机械链路。
+- 本机全量门禁复跑：pytest 1369 passed/8 skipped、覆盖率 91.01%、check-coverage/validate-docs/validate-openapi 全绿；e2e_local 40/40；loadtest hot 6,084 QPS/p99 2.7ms、cold 32/32、share 单飞 5 solves；hot_update_drill 17/17。
+
 ### 修复
 
 - **子路径部署站内链接全 404（线上）**：GitHub Pages 项目页把仓库根挂在 `/CF-Bypass-Research`，Next 的 `basePath` 只重写框架资源与 metadata，不重写手写 `<a href>`。新增 `lib/paths.ts::withBasePath` 统一前缀（header/footer/正文内链/语言切换/ButtonLink/favicon），`check-env` 现允许并要求 `SITE_BASE_PATH` 与 `NEXT_PUBLIC_SITE_URL` 路径一致。
