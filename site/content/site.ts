@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.7.3",
+      title: "版本记录 — CF Solver｜6.8.0",
       description:
-        "6.7.3：429/503 按错误码带 Retry-After、listen backlog 5→128、run.bat 改 ASCII+CRLF、退出时关缓存并 WAL checkpoint。",
+        "6.8.0：Turnstile 交互式 widget 自动点击（interactiveBegin → DOM 标记 → 点一次复选框，最多 2 次）；隔离世界下 window 信号不可读的读取通道修正；1359 通过 / 1368 收集。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.8.0",
+        date: "2026-12-13",
+        body: "Turnstile 交互式 widget（\"Verify you are human\"）自动点击：存根页监听 widget 的 interactiveBegin 并写 DOM 标记，token 未出且 widget 要人时点复选框（最多 2 次、间隔 4.5s，点不出来退回纯等待）；官方测试 key 真浏览器 E2E 4/4（5.25–10.47s），恒通过 key 无回归；同步修正 camoufox 隔离世界下 window 信号不可读（token 与错误统一走 DOM）。测试 1359 通过（1368 收集），覆盖率 solver 90.97%。",
+      },
+      {
         version: "6.7.3",
         date: "2026-12-13",
         body: "运维契约增量：429/503 按错误码返回 Retry-After（rate-limited 30 / busy 2 / browser-unavailable 30，not-configured 不可重试不带此头）；listen backlog 5→128，突发不再在 accept 前丢 SYN；run.bat 改 ASCII+CRLF，修复 cmd 旧代码页拆行；Solver.close() 关闭缓存连接，退出前 WAL checkpoint(TRUNCATE)，反复重启不留 -wal/-shm。测试 1357 项。",
@@ -563,9 +568,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.7.3",
+      title: "Changelog — CF Solver | 6.8.0",
       description:
-        "6.7.3: Retry-After seconds on 429/503 by error code, listen backlog 5 to 128, ASCII+CRLF run.bat, cache close with WAL checkpoint on exit.",
+        "6.8.0: interactive Turnstile widgets get one automatic checkbox click (interactiveBegin to DOM flag); signal reads moved to the DOM; 1359/1368 tests pass.",
     },
   },
   nav: {
@@ -832,6 +837,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.8.0",
+        date: "2026-12-13",
+        body: "Interactive Turnstile widgets (\"Verify you are human\"): the stub page listens for interactiveBegin and writes a DOM flag; when no token is present and the widget asks for interaction the checkbox is clicked (at most twice, 4.5s apart, then passive waiting). Real-browser E2E with official test keys: 4/4 on the forced-interactive key (5.25-10.47s), no regression on the always-pass key. Signal reads moved to the DOM because evaluate runs in an isolated world under camoufox. 1359 passed of 1368 tests; solver coverage 90.97%.",
+      },
       {
         version: "6.7.3",
         date: "2026-12-13",
