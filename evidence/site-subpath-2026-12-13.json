@@ -1,0 +1,59 @@
+{
+  "task_id": "site-subpath-2026-12-13",
+  "status": "done",
+  "timestamp": "2026-12-13T13:10:00Z",
+  "scope": "站点 P0（子路径部署全站链接 404）与 P1/P2（子页 H1、无 JS 可见性、320 场景标签、日期断行、部署脚本 PS5）修复；新增子路径门禁与 robustness 用例；部署 d56782c -> gh-pages e0b6429 并线上复验。",
+  "commands_executed": [
+    { "cmd": "npm run lint && npm run typecheck", "exit_code": 0 },
+    { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0 },
+    { "cmd": "npm run verify:site", "exit_code": 0, "raw_output_tail": "routes 14, axe violations 0" },
+    { "cmd": "npm run test:content / test:tokens / test:contrast / test:seo / test:bundle", "exit_code": 0, "raw_output_tail": "content 12/12, tokens 38 files 0 hardcoded, bundle initial 203103 / three 243420 / css 7524" },
+    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "50 passed (47.2s)" },
+    { "cmd": "npm run test:basepath", "exit_code": 0, "raw_output_tail": "basepath-check: pages=4 links=25 failures=0" },
+    { "cmd": "scripts/deploy-gh-pages.ps1", "exit_code": 0, "raw_output_tail": "deployed d56782c -> gh-pages e0b6429" },
+    { "cmd": "npm run test:live（部署后）", "exit_code": 0, "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0" }
+  ],
+  "live_verification": {
+    "h1_benchmarks": { "size": "44px", "weight": "700", "lede": "16px/400" },
+    "no_js_reveal": { "cards": 3, "opacities": ["1", "1", "1"] },
+    "scene_labels_320_static": 0,
+    "nav_hrefs": [
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/how-it-works/",
+      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/security/",
+      "/CF-Bypass-Research/changelog/"
+    ],
+    "favicon": { "href": "/CF-Bypass-Research/favicon.svg", "status": 200 },
+    "nav_click_status": "all 200（live-e2e interactions.navClicks）"
+  },
+  "files_changed": [
+    "site/lib/paths.ts",
+    "site/next.config.ts",
+    "site/components/ui.tsx",
+    "site/components/SiteHeader.tsx",
+    "site/components/SiteFooter.tsx",
+    "site/components/pages/{Home,Docs,Security,Benchmarks}.tsx",
+    "site/app/(zh)/layout.tsx",
+    "site/app/(en)/en/layout.tsx",
+    "site/app/globals.css",
+    "site/components/Reveal.tsx",
+    "site/components/MetricCountUp.tsx",
+    "site/scripts/{check-basepath,serve-static,live-e2e}.mjs",
+    "site/tests/e2e/robustness.spec.ts",
+    "scripts/deploy-gh-pages.ps1",
+    ".github/workflows/site-ci.yml",
+    "site/package.json",
+    "site/README.md",
+    "CHANGELOG.md",
+    "workflow_status.md",
+    "test_ledger.md"
+  ],
+  "deployment": { "source": "d56782c", "gh_pages": "e0b6429", "previous": "e215765", "post_deploy_verified": true },
+  "limitations": [
+    "真机 iOS/Android 仍未手测（模拟视口 + CDP 刘海注入代替）",
+    "GitHub Pages 忽略 _headers，frame-ancestors/COOP 不可用（B-14）",
+    "Safari 不支持 animation-timeline，卡片为静态可见（有意降级）"
+  ]
+}

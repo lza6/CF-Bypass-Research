@@ -1,6 +1,6 @@
 {
   "base": "https://lza6.github.io/CF-Bypass-Research/",
-  "generatedAt": "2026-12-13T11:19:25.690Z",
+  "generatedAt": "2026-12-13T12:36:28.820Z",
   "routes": [
     {
       "route": "https://lza6.github.io/CF-Bypass-Research/",
@@ -190,6 +190,51 @@
   "interactions": {
     "h1Em": "Cloudflare 过盾",
     "h1EmOk": true,
+    "navHrefs": [
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/how-it-works/",
+      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/security/",
+      "/CF-Bypass-Research/changelog/"
+    ],
+    "navPrefixed": true,
+    "faviconHref": "/CF-Bypass-Research/favicon.svg",
+    "faviconPrefixed": true,
+    "faviconOk": true,
+    "navClicks": [
+      {
+        "href": "/CF-Bypass-Research/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/how-it-works/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/benchmarks/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/docs/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/security/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/changelog/",
+        "status": 200,
+        "ok": true
+      }
+    ],
+    "navOk": true,
     "nodeCount": 8,
     "initialPressed": true,
     "clickPressed": true,
