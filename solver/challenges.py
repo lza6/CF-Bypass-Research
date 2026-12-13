@@ -97,14 +97,21 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
   // 只有 DOM 是两个世界共享的（2026-12-13 实测）。
   (function () {
     var root = document.documentElement;
+    var ORIGINS = ['https://challenges.cloudflare.com',
+                   'https://challenges.fed.cloudflare.com',
+                   'https://challenges-staging.cloudflare.com'];
     root.setAttribute('data-cf-interactive', '0');
     addEventListener('message', function (e) {
       try {
         if (!e.data || e.data.source !== 'cloudflare-challenge') return;
+        // 只认官方 challenge 源的信号：任何能拿到本页句柄的第三方帧都不许驱动点击。
+        if (ORIGINS.indexOf(e.origin) === -1) return;
         var name = String(e.data.event || '');
-        if (name === 'interactiveBegin') root.setAttribute('data-cf-interactive', '1');
-        else if (name === 'complete' || name === 'interactiveEnd' || name === 'timeout' ||
-                 name === 'error' || name === 'interactiveFail' || name === 'interactiveTimeout')
+        if (name === 'interactiveBegin') {
+          root.setAttribute('data-cf-interactive', '1');
+          root.removeAttribute('data-cf-error');
+        } else if (name === 'complete' || name === 'interactiveEnd' || name === 'timeout' ||
+                   name === 'error' || name === 'interactiveFail' || name === 'interactiveTimeout')
           root.setAttribute('data-cf-interactive', '0');
       } catch (_) {}
     });
@@ -116,9 +123,14 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
 <script>
   window.__cf_token = "";
   window.__cf_err = "";
+  var bootStart = Date.now();
   (function boot() {
     if (!window.turnstile || typeof window.turnstile.render !== 'function') {
-      return setTimeout(boot, 100);
+      // api.js 加载失败不会走 error-callback；15s 后把原因落到 DOM，避免只报泛化超时。
+      if (Date.now() - bootStart > 15000)
+        document.documentElement.setAttribute('data-cf-error', 'turnstile-script-not-loaded');
+      else
+        return setTimeout(boot, 100);
     }
     try {
       window.turnstile.render('#ts', {
@@ -131,9 +143,13 @@ __OPTIONS__
         'error-callback': function (e) {
           window.__cf_err = String(e);
           document.documentElement.setAttribute('data-cf-error', String(e));
+          document.documentElement.setAttribute('data-cf-interactive', '0');
         }
       });
-    } catch (e) { window.__cf_err = String(e); }
+    } catch (e) {
+      window.__cf_err = String(e);
+      document.documentElement.setAttribute('data-cf-error', String(e));
+    }
   })();
 </script>
 </body></html>"""
@@ -238,7 +254,11 @@ def turnstile_should_click(*, token: str, interactive: bool, clicks: int, since_
 
 
 def turnstile_click_point(box: dict) -> tuple[float, float]:
-    """widget 宿主盒子 → checkbox 中心点（实验命中的 (35,42) 即 box=(8,8,300,65) 的结果）。"""
+    """widget 宿主盒子 → checkbox 中心点（x 取左缘+27px；y 取宿主垂直中点）。
+
+    实测命中点 (35, 42) 来自 box=(8,8,300,68.5)（探针量到的是外层容器高度）；
+    65px 标准版式下 y≈40.5，仍在 checkbox 的垂直范围内。
+    """
     return (box["x"] + TURNSTILE_CLICK_OFFSET_X, box["y"] + box["height"] / 2)
 
 
