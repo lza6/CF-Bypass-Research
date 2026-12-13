@@ -82,11 +82,9 @@
 
 ## 8. 独立审查记录
 
-- 方式：独立只读子代理，有罪推定。第一轮 **Request Changes**。
-- 阻塞 1 条：404 页两个恢复链接仍根绝对（`global-not-found.tsx`），且当时提交态未包含修复 → 已提交、已重建、`test:basepath` 对 404 页逐链接 200 断言。
-- 必改 1 条：打印时分页可能停留在 reveal 入场态 → 已加 `@media print` 强制可见，并用 Playwright print 媒体用例钉住。
-- 建议全部采纳：`test:basepath` 扩到 14 个导出路由（27 条内链）；404 链接补状态断言；live-e2e 导航等待改用 `waitForResponse`（15s）避免弃用 API 与长超时；README 关于 `check-env` 的措辞收紧为"设置 SITE_BASE_PATH 时才拒绝不一致"。
-- 第二轮复验：见本次提交后复审结论（写入 §12/证据文件）。
+- 方式：独立只读子代理，有罪推定，三轮。第一轮 Request Changes（阻塞：404 页链接未提交/未重建；必改：打印可见性）；第二轮 Request Changes（仅证据产物：矩阵 JSON 本机路径、部署 SHA 日志矛盾）；第三轮 **Approve**。
+- 采纳的加固：`test:basepath` 覆盖 14 路由/27 内链 + canonical/og/sitemap/JSON-LD 前缀断言 + 404 页链接 200；`live-e2e` 增加 404 页断言与 favicon 重试；`verify:site` 增加 forced-colors/contrast-more 模式 axe；robustness 增加 print 与 WCAG 1.4.12（320px）用例；site-ci 的 actions 固定 commit SHA。
+- 详细记录：`evidence/code-review-site-subpath-2026-12-13.md`（VERDICT: PASS）。
 
 ## 9. 部署与回滚
 

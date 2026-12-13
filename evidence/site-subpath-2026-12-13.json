@@ -54,11 +54,11 @@
     "test_ledger.md"
   ],
   "review": {
-    "rounds": 2,
-    "round1": "Request Changes",
-    "blocking": "404 页两个恢复链接根绝对且未提交/未重建",
-    "resolved": "已提交、重建、test:basepath 对 404 页逐链接 200 断言；打印兜底与四条建议全部采纳",
-    "round2": "见复审报告（提交后复验）"
+    "rounds": 3,
+    "round1": "Request Changes（404 页链接未提交/未重建；print 可见性）",
+    "round2": "Request Changes（仅证据：矩阵 JSON 本机路径、部署 SHA 日志矛盾）",
+    "round3": "Approve",
+    "evidence": "evidence/code-review-site-subpath-2026-12-13.md"
   },
   "deployment": { "source": "09fd3c5", "gh_pages": "26d1004", "previous": ["e0b6429", "e215765"], "post_deploy_verified": true, "not_found_page": "线上 404 页 href 全带 /CF-Bypass-Research 前缀，回首页/EN 均 200" },
   "limitations": [

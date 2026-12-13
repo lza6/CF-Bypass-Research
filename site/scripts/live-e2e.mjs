@@ -189,6 +189,15 @@ try {
       i.notFoundStatus === 404 &&
       i.notFoundHrefs.length > 0 &&
       i.notFoundHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    if (i.notFoundOk) {
+      for (const href of i.notFoundHrefs) {
+        const target = await fetch(new URL(href, BASE)).catch(() => null);
+        if (!target || target.status !== 200) {
+          i.notFoundOk = false;
+          fail(`404 page link ${href}: ${target ? target.status : 'network error'}`);
+        }
+      }
+    }
     if (!i.notFoundOk) {
       fail(`404 page: status=${i.notFoundStatus} hrefs=${JSON.stringify(i.notFoundHrefs)}`);
     }

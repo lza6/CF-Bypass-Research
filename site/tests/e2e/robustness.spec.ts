@@ -34,9 +34,10 @@ test.describe("no-JS content visibility", () => {
   });
 });
 
-test("WCAG 1.4.12 text spacing does not cause horizontal overflow", async ({
+test("WCAG 1.4.12 text spacing does not cause horizontal overflow at 320px", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
   for (const route of ["/", "/benchmarks/"]) {
     await page.goto(route, { waitUntil: "networkidle" });
     await page.addStyleTag({
