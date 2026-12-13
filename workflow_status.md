@@ -108,6 +108,18 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 文档与版本 | Done | `docs/challenges/turnstile.md`、`docs/项目规格.md` L13、CHANGELOG 6.8.0、五处版本同步 |
 | 全量门禁 | Done | `run.py verify`（见该批次日志）；热路径压测 5758.6 QPS / p99 2.91ms / 0 错 |
 
+
+## 批次：v6.8.1 验收补齐（2026-12-13）
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| D-01 四类验收证据绑定本版本 | Done | `evidence/acceptance.json` overall=passed（UI 70/70、realcalls 46/46、E2E 40/40、复审 PASS） |
+| D-02 复审通道合规 | Done | `evidence/code-review-6.8.1.md`（claude -p，base v6.7.3，六域） |
+| 复审 P1 修复 | Done | 选择器后备、DOM 错误通道、token 优先级；`8795f60`/`a9822d2`/`7fedd3f`/`612bf35`/`d654486`/`d879ec8` |
+| UI 截图（后端/站点/线上） | Done | `plans/证据/ui-*.png`、`plans/证据/site-6.8.1/local|live` |
+| 发布 v6.8.1 | Done | tag `v6.8.1`、Release（链接见状态源 §0.3） |
+| 部署 | 部署后回填 | gh-pages SHA 与线上截图 |
+
 ## 下一步
 
 - 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。

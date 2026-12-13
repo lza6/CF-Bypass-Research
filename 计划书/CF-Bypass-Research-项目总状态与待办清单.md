@@ -54,6 +54,25 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 
 ---
 
+## 0.3 批次登记：v6.8.1 验收补齐与收口（2026-12-13）
+
+> 增量登记，不改变正文既有结论。背景：v6.8.0 发布时四类验收证据仍是 6.7.3 的（`acceptance.json` mtime 08:11，代码 12:58，Release 13:17），复审走的是子代理通道（项目规则不认）。本批次补齐、修复复审发现的问题并绑定证据。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 代码 | 已合入 | `b810454`（--review-base/--headed/站点 6.8.1/口径）；复审修复 `8795f60`、`a9822d2`、`7fedd3f`、`612bf35`、`d654486`、`d879ec8` 及测试/文档提交 |
+| 四类验收 | **passed** | `evidence/acceptance.json`（2026-12-13 16:17 生成）：UI 70/70、realcalls 46/46、E2E 40/40、复审 PASS |
+| 独立复审 | PASS | `evidence/code-review-6.8.1.md`（claude -p，base `v6.7.3`，分域 service/challenges/tests/tooling/site/docs；三次 P1 修复后复验 PASS） |
+| UI 截图 | 完成 | 后端 17 张 `plans/证据/ui-*.png`；站点 12 张 `plans/证据/site-6.8.1/local/`（1024/320 × 深浅 × 首页/中英 changelog，failures=0）；线上 12 张 `plans/证据/site-6.8.1/live/`（部署后回填） |
+| 站点门禁 | 通过 | `npm run test:e2e` 46/46；`verify:site` axe 0；content 12/12；lint/typecheck/build 0 |
+| 有头点击 | 通过 | `scripts/turnstile_click_probe.py --headed`：36.98s 出 token（官方 3x…FF，零真实站流量） |
+| 复审修复要点 | 已修 | 首选择器缺失吞后备（P1）；render 同步异常/`api.js` 15s 未加载不落 DOM（P1）；token 与陈旧 error 的优先级（P1）；配置类错误早退；失败/0 尺寸计入尝试上限；`--review-base` 校验与透传；live-shots 单页失败不中断矩阵 |
+| 发布 | v6.8.1 | tag `v6.8.1` → 本证据提交；Release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.8.1 |
+| 部署 | gh-pages（部署后回填） | 线上首页/`changelog/`/`en/changelog/` 含 6.8.1；截图见上 |
+| CI | 待运行（推送后回填） | `ci` 与 `site-ci` |
+| v6.8.0 证据缺口 | 已关闭 | 本批 acceptance 覆盖 `v6.7.3..HEAD` 全部发布 diff（含 6.8.0 功能） |
+| 遗留 | 真实站交互点击未打（`policy.md` §2 预算纪律）；服务无生产主机，未做生产部署 | 见 `workflow_status.md` 批次记录与最终报告 |
+
 ## 1. 当前基线（2026-11-30 审计实测）
 
 | 项 | 值 | 口径 |

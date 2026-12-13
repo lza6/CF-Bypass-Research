@@ -442,7 +442,7 @@ const zh: Dict = {
       {
         version: "6.8.1",
         date: "2026-12-13",
-        body: "工程与验收：`run.py review|accept` 新增 --review-base，复审可针对 tag..HEAD 的已提交 diff（此前提交后工作树为空，只能得到 NOT-REVIEWED，发版后无法复裁）；真浏览器探针新增 --headed 验证有头点击坐标；v6.8.0 代码补跑 UI 70 / 真实调用 46 / E2E 40 / 独立复审，证据登记到状态源。",
+        body: "工程与验收：run.py review|accept 新增 --review-base，复审可针对 tag..HEAD 的已提交 diff（此前提交后工作树为空，只能得到 NOT-REVIEWED，发版后无法复裁）；真浏览器探针新增 --headed 验证有头点击坐标；v6.8.0 代码补跑 UI 70 / 真实调用 46 / E2E 40 / 独立复审，证据登记到状态源。",
       },
       {
         version: "6.8.0",
@@ -845,7 +845,7 @@ const en: Dict = {
       {
         version: "6.8.1",
         date: "2026-12-13",
-        body: "Engineering and acceptance: `run.py review|accept` gains --review-base so a review can target the committed tag..HEAD diff (after committing, the working tree is empty and the old flow could only return NOT-REVIEWED, blocking post-release re-adjudication); the real-browser probe gains --headed for headed click coordinates; v6.8.0 code was re-accepted with UI 70, real calls 46, E2E 40 and an independent review, recorded in the state source.",
+        body: "Engineering and acceptance: run.py review|accept gains --review-base so a review can target the committed tag..HEAD diff (after committing, the working tree is empty and the old flow could only return NOT-REVIEWED, blocking post-release re-adjudication); the real-browser probe gains --headed for headed click coordinates; v6.8.0 code was re-accepted with UI 70, real calls 46, E2E 40 and an independent review, recorded in the state source.",
       },
       {
         version: "6.8.0",

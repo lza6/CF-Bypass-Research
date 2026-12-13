@@ -28,8 +28,8 @@
     "code_review": {
       "status": "ok",
       "verdict": "PASS",
-      "path": "evidence/code-review.md",
-      "bytes": 1162,
+      "path": "evidence/code-review-6.8.1.md",
+      "bytes": 486,
       "p0_mentions": 0,
       "p1_mentions": 0,
       "p2_mentions": 0
