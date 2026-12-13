@@ -42,9 +42,12 @@ if ($siteDirty) { $sha = "$sha-dirty" }
 $worktree = Join-Path $env:TEMP ('ghp-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 
 # 先在本地拿到最新 gh-pages（首次部署时远程分支不存在）。
-# PS5.1 把原生命令的 stderr 当错误，$ErrorActionPreference='Stop' 下会直接中断。
-# 合并到 stdout 再丢弃，退出码仍看下一行的 rev-parse。
+# PS5.1 会把原生命令写到 stderr 的进度行当错误，$ErrorActionPreference='Stop' 下直接中断；
+# 这一段单独放到 Continue，退出码仍由后续 rev-parse / worktree 的检查负责。
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 git -C $root fetch $Remote gh-pages 2>&1 | Out-Null
+$ErrorActionPreference = $prevEap
 $remoteBranch = (git -C $root rev-parse --verify --quiet "$Remote/gh-pages")
 if ($remoteBranch) {
   git -C $root worktree add -B gh-pages $worktree "$Remote/gh-pages"
