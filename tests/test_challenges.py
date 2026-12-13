@@ -440,3 +440,32 @@ def test_turnstile_click_falls_back_to_second_selector():
         assert len(b.clicks) == 1, "后备选择器必须被尝试"
     finally:
         s.close()
+
+
+def test_turnstile_token_wins_over_stale_error():
+    # 复审 P1：同一轮同时有 token 与陈旧 error 时，token 是成功事实
+    b = FakeBrowser()
+    b.ts_state = {"token": "TS-OK", "interactive": False, "error": "110100"}
+    b.ts_box = dict(TS_BOX)
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        r = s.solve(HOST, timeout=10, want="turnstile", sitekey="0xAAA")
+        assert r["token"] == "TS-OK"
+    finally:
+        s.close()
+
+
+def test_turnstile_ignores_zero_size_widget_box():
+    # 复审 P2：0 尺寸盒子不能算"点成功"
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = {"x": 8, "y": 8, "width": 0, "height": 0}
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError):
+            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+        assert b.clicks == [], "0 尺寸盒子不得产生点击"
+    finally:
+        s.close()

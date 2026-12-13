@@ -1468,8 +1468,8 @@ class Solver:
     def _click_turnstile(page) -> bool:
         """点一下存根页里的交互式 widget 复选框。
 
-        任何失败（布局未就绪/引擎不支持 locator）都只返回 False —— 下一轮再试或退化为纯等待，
-        不把"点不到"升级成求解失败。
+        任何失败（布局未就绪/引擎不支持 locator/盒子 0 尺寸）都只返回 False，不升级成
+        求解失败；调用方把失败也算作一次尝试（上限两次），两次后交给纯等待。
         """
         try:
             box = None
@@ -1482,7 +1482,7 @@ class Solver:
                     continue
                 if box:
                     break
-            if not box:
+            if not box or not (box.get("width", 0) > 0 and box.get("height", 0) > 0):
                 return False
             x, y = turnstile_click_point(box)
             page.mouse.click(x, y)
@@ -1516,6 +1516,10 @@ class Solver:
                 if not isinstance(state, dict):
                     state = {}
                 value = str(state.get("token") or "")
+                # token 是成功事实，优先于（可能陈旧的）error：旧读取器契约也是
+                # "有 token 就返回 token，ERR: 只在无 token 时出现"。
+                if value:
+                    return value, "cf-turnstile-response"
                 if state.get("error"):
                     widget_error = str(state["error"])
                     # 配置类错误（sitekey/域不匹配等）重试无意义：别把两次点击和剩余预算
@@ -1528,8 +1532,8 @@ class Solver:
                             hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
                             retryable=False,
                         )
-                if value:
-                    return value, "cf-turnstile-response"
+                else:
+                    widget_error = ""
                 # 交互式 widget：widget 自己说"要人点"才点，最多两次；点不出来就交给纯等待，
                 # 不把"点了没反应"升级成求解失败。
                 if turnstile_should_click(

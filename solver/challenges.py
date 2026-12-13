@@ -124,7 +124,10 @@ TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
       window.turnstile.render('#ts', {
         sitekey: __SITEKEY__,
 __OPTIONS__
-        callback: function (t) { window.__cf_token = t || ""; },
+        callback: function (t) {
+          window.__cf_token = t || "";
+          document.documentElement.removeAttribute('data-cf-error');
+        },
         'error-callback': function (e) {
           window.__cf_err = String(e);
           document.documentElement.setAttribute('data-cf-error', String(e));
