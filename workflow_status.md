@@ -213,4 +213,5 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 本地静态站压测 `npm run test:load`：6000 请求 / 32 并发 / 0 错误 / 2,516–2,656 RPS / p50 10–11ms / p99 26–32ms（node 静态服务器、无 gzip，作下限口径，不外推生产） | Done | `evidence/site-loadtest-2026-12-13.json` |
 | 本地预览服务器 `npm run serve:out`（Node，backlog 511；python `http.server` 默认 backlog 5 会在 32 并发下 ECONNREFUSED，已实测记录） | Done | `site/scripts/serve-static.mjs` |
 | 独立复审（reviewer 子代理，只读） | Done | 复审结论见 `reports/landing-page-closeout-2026-12-13.md` §8 |
-| 发布判定：站点产物 SHA 未变（仍为 v6.8.1 / deploy `e3f76e6`），本轮只增验收工具与证据，**不触发重新部署、不新开 tag** | Done | `git log`；v6.8.1 Release 已存在 |
+| 线上验收后修复：补 `wcag21a` 后线上抓到 `label-content-name-mismatch`（语言切换 EN/中 与 GitHub GH 两个图标按钮的可访问名称不含可见文本）→ `SiteHeader.tsx` 改为「可见文本 — 说明」，`verify:site` 门禁同步补 `wcag21a`，本地复跑 0 违规 | Done | `e984588`；本地 `site-verify.json` axeTotal 0 |
+| 部署：`169af91` → gh-pages `e215765`（deploy: static export 169af91）；部署后 `test:live` 重跑 **failures=0**（14 路由 axe 0 / 39 组视口 / 交互四项），截图已人眼确认暗/亮两套正确；回滚点 `e3f76e6` | Done | `evidence/live-e2e-2026-12-13.json`；`plans/证据/live-e2e-2026-12-13/` |

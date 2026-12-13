@@ -22,7 +22,7 @@
   },
   "e2e": {
    "status": "passed",
-   "note": "Playwright 46 用例（site.spec 25+3 + viewport.spec 14 + controls.spec 5 按钮级矩阵：墙场景↔表格 aria-current 联动/三内链/复制失败显式提示/关键词承载/skip-link+主题后控件），本地全绿；线上真实浏览器验收 `npm run test:live` 已并入：v6.8.1 部署产物（gh-pages e3f76e6）14 路由 axe 0、33 组视口、步进器点击/键盘、主题持久化、reduced-motion，failures=0（2026-12-13 三跑一致）；「真实调用」轨合并于此（站点零后端，等价物=真浏览器交互断言）",
+   "note": "Playwright 46 用例（site.spec 25+3 + viewport.spec 14 + controls.spec 5 按钮级矩阵：墙场景↔表格 aria-current 联动/三内链/复制失败显式提示/关键词承载/skip-link+主题后控件），本地全绿；线上真实浏览器验收 `npm run test:live` 已并入：部署 `169af91`（gh-pages e215765）后 14 路由 axe 0（含 wcag21a）、39 组视口、步进器点击/键盘、主题持久化、reduced-motion，failures=0；「真实调用」轨合并于此（站点零后端，等价物=真浏览器交互断言）",
    "evidence": [
     "site/tests/e2e/site.spec.ts",
     "site/tests/e2e/viewport.spec.ts",

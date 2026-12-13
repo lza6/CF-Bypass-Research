@@ -1,0 +1,60 @@
+{
+  "task_id": "landing-closeout-2026-12-13",
+  "status": "done",
+  "timestamp": "2026-12-13T11:40:00Z",
+  "scope": "落地页批次发布后收口：线上真实浏览器验收（test:live）、本地静态站压测（test:load）、独立复审两轮、头部 WCAG 2.5.3 修复、部署（169af91 -> gh-pages e215765）与部署后复测、文档与证据同步。",
+  "commands_executed": [
+    { "cmd": "npm run lint && npm run typecheck", "exit_code": 0 },
+    { "cmd": "npm run test:content", "exit_code": 0, "raw_output_tail": "12/12 pass" },
+    { "cmd": "npm run csp && npm run verify:csp", "exit_code": 0, "raw_output_tail": "17 html files, 18 hashes" },
+    { "cmd": "npm run test:seo", "exit_code": 0, "raw_output_tail": "18 rows, reviewed 1 days ago" },
+    { "cmd": "npm run test:bundle", "exit_code": 0, "raw_output_tail": "initial 241826/256000, three 243420/266240, css 7564/25600" },
+    { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0, "raw_output_tail": "12 indexable + 2 noindex + 404, OG 1200x630 frozen" },
+    { "cmd": "npm run verify:site（axe 含 wcag21a）", "exit_code": 0, "raw_output_tail": "routes 14, axe violations 0" },
+    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "46 passed" },
+    { "cmd": "npm run test:acceptance", "exit_code": 0, "raw_output_tail": "check-acceptance OK: overall=passed, tracks=gate/ui/e2e/review" },
+    { "cmd": "npm run test:load", "exit_code": 0, "raw_output_tail": "6000 req / 32 conc / 0 errors / 2541.9 rps / p50 11.19ms / p95 22ms / p99 29.91ms" },
+    { "cmd": "scripts/deploy-gh-pages.ps1", "exit_code": 0, "raw_output_tail": "deployed 169af91 -> gh-pages (e215765)" },
+    { "cmd": "npm run test:live（部署后）", "exit_code": 0, "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0" }
+  ],
+  "live": {
+    "base": "https://lza6.github.io/CF-Bypass-Research/",
+    "evidence": "evidence/live-e2e-2026-12-13.json",
+    "deployed_sha": "169af91",
+    "gh_pages": "e215765",
+    "routes_200": 14,
+    "axe_violations": 0,
+    "axe_tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+    "viewport_checks": "39/39",
+    "interactions": { "h1_em": "Cloudflare 过盾", "stepper_click": "Camoufox", "stepper_keyboard": "Detect", "theme_persist": true, "reduced_motion": true },
+    "screenshots": [
+      "plans/证据/live-e2e-2026-12-13/live-e2e-1024-dark-home.jpg",
+      "plans/证据/live-e2e-2026-12-13/live-e2e-320-light-home.jpg"
+    ],
+    "http_checks": { "og_zh_png": 200, "robots": 200, "sitemap_urls": 12, "missing_path": 404, "ttfb_home_sec": 0.96 }
+  },
+  "loadtest": { "evidence": "evidence/site-loadtest-2026-12-13.json", "server": "node scripts/serve-static.mjs, no gzip", "requests": 6000, "concurrency": 32, "errors": 0, "rps_range": [2515.3, 2655.7], "p99_ms_range": [26.26, 31.52] },
+  "review": { "evidence": "evidence/code-review-landing-2026-12-13.md", "rounds": 2, "round1": "Request Changes", "round2": "Approve", "blocking_fixed": "screenshot theme mismatch (light screenshot was dark)" },
+  "deployment": { "artifact_changed": true, "source": "169af91", "gh_pages": "e215765", "previous_rollback_point": "e3f76e6", "post_deploy_verified": true },
+  "files_changed": [
+    "site/components/SiteHeader.tsx",
+    "site/scripts/verify-site.mjs",
+    "site/scripts/live-e2e.mjs",
+    "site/scripts/load-test.mjs",
+    "site/scripts/serve-static.mjs",
+    "site/package.json",
+    "site/README.md",
+    "CHANGELOG.md",
+    "workflow_status.md",
+    "test_ledger.md",
+    "evidence/site-acceptance.json",
+    "evidence/code-review-landing-2026-12-13.md",
+    "reports/landing-page-closeout-2026-12-13.md"
+  ],
+  "limitations": [
+    "真机手测缺设备（仅模拟视口与 CDP 刘海注入证据）",
+    "GitHub Pages 不支持 _headers，frame-ancestors/COOP 不可用（B-14 待托管决策）",
+    "压测为本地 Node 服务器下限口径，不代表 GitHub CDN 容量",
+    "test:live / test:load 未接入 CI（线上验收依赖外部网络，按人工出证工具使用；CI 侧靠 lint 语法检查）"
+  ]
+}
