@@ -215,3 +215,4 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 独立复审（reviewer 子代理，只读） | Done | 复审结论见 `reports/landing-page-closeout-2026-12-13.md` §8 |
 | 线上验收后修复：补 `wcag21a` 后线上抓到 `label-content-name-mismatch`（语言切换 EN/中 与 GitHub GH 两个图标按钮的可访问名称不含可见文本）→ `SiteHeader.tsx` 改为「可见文本 — 说明」，`verify:site` 门禁同步补 `wcag21a`，本地复跑 0 违规 | Done | `e984588`；本地 `site-verify.json` axeTotal 0 |
 | 部署：`169af91` → gh-pages `e215765`（deploy: static export 169af91）；部署后 `test:live` 重跑 **failures=0**（14 路由 axe 0 / 39 组视口 / 交互四项），截图已人眼确认暗/亮两套正确；回滚点 `e3f76e6` | Done | `evidence/live-e2e-2026-12-13.json`；`plans/证据/live-e2e-2026-12-13/` |
+| CI 收口：修复后的树 `51b61db` 上 `site-ci` run 49103922730 success、`ci` run 49103922673 success；`416dadd`（证据/报告）与 `51b61db`（site-ci workflow_dispatch）均无站点源码变化，部署产物保持 `169af91`；site-ci 新增手动触发入口，供仅改证据/文档的提交复跑验收链 | Done | GitHub Actions；`.agent/skills/verification-matrix.md` 已补站点线上验收入口 |

@@ -18,3 +18,5 @@
 
 
 站点补充（2026-12-12）：按钮级矩阵 `site/tests/e2e/controls.spec.ts`（场景↔表格 aria-current 联动/上下文内链真实落地/复制失败三态/词表内容互证/skip-link+主题）；全量 e2e 46/46；`keywords.json` 的 placement 只是声明，验收必须 curl 线上逐词 grep ≥1。
+
+站点线上验收（2026-12-13）：`cd site && npm run test:live` 对部署产物跑真实浏览器验收（14 路由 axe 含 wcag21a、13 宽视口矩阵、步进器点击/键盘、主题持久化、reduced-motion；证据 `evidence/live-e2e-<date>.json`，截图 `plans/证据/live-e2e-<date>/`，全部仓库相对路径）。`npm run test:load` 配 `npm run serve:out` 做本地压测（下限口径；python `http.server` 默认 backlog 5 在 32 并发下 ECONNREFUSED，会假红）。截图主题必须用独立 context + `addInitScript` 钉住 `localStorage.cf-theme` 并在拍前断言 `dataset.theme`——`emulateMedia` 会被已知主题覆盖。
