@@ -171,6 +171,15 @@ def validate_request(body: dict) -> None:
                 ErrorCode.INVALID_REQUEST,
                 "pre_actions 必须是数组且每项为对象", stage="validate")
         for a in pre:
+            atype = a.get("type")
+            if atype in ("click", "fill", "select") and not a.get("selector"):
+                raise SolveError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"pre_actions 的 {atype} 需要 selector", stage="validate")
+            if atype == "press" and not a.get("value"):
+                raise SolveError(
+                    ErrorCode.INVALID_REQUEST,
+                    "pre_actions 的 press 需要 value", stage="validate")
             for key in ("selector", "value"):
                 v = a.get(key)
                 if v is not None and not isinstance(v, str):

@@ -577,6 +577,41 @@ def test_registry_runs_mc_task(monkeypatch, tmp_path):
 # ── v6.2：嫁接层分支的边界 ──────────────────────────
 
 
+def test_mc_task_private_website_url_blocked(monkeypatch):
+    """复审三轮：compat 嫁接分支绕开 Solver.solve，顶层 websiteURL 也必须过 SSRF 守卫。"""
+    calls = []
+
+    async def fake(*a, **k):
+        calls.append(a)
+        return {"token": "t"}
+
+    import types as _types
+    mod = _types.ModuleType("captchas.hcaptcha.solve")
+    mod.solve_hcaptcha = fake
+    mod.solve_hcaptcha_invisible = fake
+    mod.solve_hcaptcha_realpage = fake
+    monkeypatch.setitem(__import__("sys").modules, "captchas.hcaptcha.solve", mod)
+
+    class _S:
+        def _check_target(self, host):
+            if host in ("169.254.169.254", "127.0.0.1"):
+                raise SolveError(ErrorCode.INVALID_REQUEST,
+                                 f"目标解析到受限地址（{host}）", stage="validate")
+
+        def _entry_for(self, host): return None
+
+        def solve(self, *a, **k):  # pragma: no cover - 不该走主链路
+            raise AssertionError("mc 任务不该走主链路")
+
+    reg = TaskRegistry(_S(), ttl=60)
+    task = reg.create({"type": "HCaptchaTaskProxyless",
+                       "websiteURL": "http://169.254.169.254/latest/", "websiteKey": "k"})
+    wait_until(lambda: reg.result(task.task_id).status == "ready", timeout=15)
+    done = reg.result(task.task_id)
+    assert done.error_code == ERR_PARAM
+    assert calls == [], "守卫必须在求解器之前拒绝"
+
+
 @pytest.mark.parametrize("type_", ["HCaptchaTaskProxyless", "RecaptchaV2TaskProxyless",
                                    "CloudflareTurnstileTaskProxyless"])
 def test_mc_types_require_sitekey(type_):

@@ -257,6 +257,7 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 复审修复（C1 + Required） | `validate_sub_urls()` 下沉为两入口共用（旁路 + auto）；`post_fetch` 非数组/元素缺 url、`verify_payload` 非对象、子 URL 空 host 统一 400；arkose 从 `SELF_URL_TYPES` 移除并在 `docs/API.md` 标 url 必填；新增 8 条用例（含 `route=auto` + 私网 `post_fetch` 400 且求解器零调用） | `solver/multicaptcha.py`、`solver/service.py`、`docs/API.md`、`tests/test_multicaptcha.py` |
 | 复审复验（第二轮） | **Request Changes**：生产修复正确，但 C1 回归用例是假阳性（缺 sitekey，400 来自 `validate_request`，删守卫仍绿）；R2 一条用例仍依赖 DNS；R3/R4 文档与注释 | 修复提交 `79ba975` |
 | 处刑扫描（2026-12-14） | 又抓到：`pre_actions` 形状错误（非数组/元素非对象/字段类型）执行期 AttributeError/TypeError → 500；第三入口 YesCaptcha compat 未接校验 | 已修：字段级校验 + 6 组参数化用例；compat `_run_mc` 补 `validate_request`+`validate_sub_urls` |
-| 复审复验（第三轮） | 待回执 | 见最终汇总 |
+| 复审复验（第三轮） | **Request Changes**：再抓一条 Blocking——compat 嫁接分支绕过 `Solver.solve`，顶层 `websiteURL` 从未过 `_check_target`（`DataDomeTaskProxyless` 可导航到元数据端点）；其余 R1/R2/R3/R4 与 pre_actions 校验均核实到位 | 修复：`_run_mc` 补顶层 host 守卫 + `test_mc_task_private_website_url_blocked`；`pre_actions` 的 click/fill/select 缺 selector、press 缺 value 也 400 |
+| 复盘教训 | 「同一能力多入口」已两次漏守卫（C1 auto、三轮 compat）；长期方案=把校验下沉到 `solve_async` 单一收口，列为 P2 backlog | 本轮已三条入口全覆盖 + 用例钉住 |
 
 **新增可复跑资产**：`scripts/turnstile_graft_e2e.py`（本地页 + 官方测试 key，走 `handle_compat_bypass` 同一入口；`--json-out` 直接进 evidence）。verify 场景必须给带路径 `page_url` —— `route_glob` 对裸域会改写成 `/**`，把子路径一起拦截，POST 到不了本地端点（本轮实测踩到并写入脚本注释）。

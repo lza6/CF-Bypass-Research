@@ -652,7 +652,10 @@ def test_http_solve_post_fetch_shape_is_400(live_service, bad):
 @pytest.mark.parametrize("bad", ["click", {"type": "click"}, 5,
                                   [{"type": "click", "selector": 5}],
                                   [{"type": "fill", "selector": "#a", "value": 5}],
-                                  [{"type": "click", "timeout": "10s"}]])
+                                  [{"type": "click", "timeout": "10s"}],
+                                  [{"type": "click"}],          # 缺 selector
+                                  [{"type": "press"}]])
+
 def test_http_solve_pre_actions_shape_is_400(live_service, bad):
     """pre_actions 非数组/元素非对象：执行期会 AttributeError/TypeError → 500，须 400。"""
     base, _ = live_service

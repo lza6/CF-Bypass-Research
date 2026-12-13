@@ -536,9 +536,14 @@ class TaskRegistry:
         if entry is not None and not body.get("proxy"):
             body["proxy"] = entry.raw_url
         try:
-            # 第三条入口也接同一套校验：扩展类型的最小字段 + 子 URL 守卫。
-            # 当前 CompatSpec 不转发 pre_actions/post_fetch/verify_url，这里暂不可达；
-            # 但"校验挂入口"的写法已经漏过一次（复审 C1），新字段进来前先把闸合上。
+            # 第三条入口也接同一套校验：顶层 URL 的 SSRF 守卫 + 扩展类型字段 + 子 URL。
+            # compat 的嫁接分支**绕过 Solver.solve**，不补这一道就是四条入口里唯一不校验
+            # 目标 host 的（复审三轮 Blocking：DataDomeTask 可导航到云元数据端点）。
+            _host = _host_of(spec.url)
+            if not _host:
+                raise SolveError(ErrorCode.INVALID_REQUEST,
+                                 f"无法解析域名: {spec.url}", stage="validate")
+            self._solver._check_target(_host)
             mc.validate_request(body)
             mc.validate_sub_urls(body, self._solver._check_target)
             result = _asyncio.run(mc.solve_async(body, timeout_s=COMPAT_SOLVE_TIMEOUT))
