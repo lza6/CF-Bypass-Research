@@ -98,6 +98,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - **W1 复审轨**：`claude -p` 两次探测（300s/900s）均 timeout，连接层不可达，W1 仍 blocked；按拍板不降级、不伪造 PASS，overall 保持 partial。
 - **站点全链验证**：lint/typecheck/build/CSP 18 hash/content 12-12/tokens/contrast/seo 18 行/bundle/verify:site axe 0/e2e 46-46/LHCI 桌面 100×4·98–100（LCP 0.4–1.1s）、移动 95–97（LCP 1.2–1.3s、CLS 0）/ui-shots 28 张 failures=0。
 
+## 批次：Turnstile 交互式点击（2026-12-13）
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| 信号桥（interactiveBegin → `data-cf-interactive`） | Done | `solver/challenges.py` 模板；单测断言字符串存在 |
+| 点击策略（≤2 次 / 4.5s 间隔 / 无 token 才点 / 布局缺失跳过） | Done | `turnstile_should_click` 单测矩阵；`_collect_token` 接线 |
+| 官方测试 key 真浏览器 E2E | Done | `scripts/turnstile_click_probe.py`：3x…FF 4/4（5.25–10.47s）；1x…AA 11.65s 无回归 |
+| 文档与版本 | Done | `docs/challenges/turnstile.md`、`docs/项目规格.md` L13、CHANGELOG 6.8.0、五处版本同步 |
+| 全量门禁 | Done | `run.py verify`（见该批次日志）；热路径压测 5758.6 QPS / p99 2.91ms / 0 错 |
+
 ## 下一步
 
 - 真机 iOS（含横屏刘海）/ Android 手测（safe-area 与触摸目标）。

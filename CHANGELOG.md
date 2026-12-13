@@ -1,4 +1,11 @@
-## [Unreleased]
+## [6.8.0] - 2026-12-13
+
+### 新增
+
+- `want=turnstile` 覆盖交互式 widget（"Verify you are human" 复选框）：存根页监听 widget 的 `interactiveBegin`（postMessage）并落 `<html data-cf-interactive>`，`_collect_token` 在 token 未出且 widget 仍在要人时点击 checkbox —— 最多 2 次、间隔 4.5s，点不出来退回纯等待；点击坐标取 widget 宿主盒子的 (左缘+27px, 垂直居中)，布局未就绪时跳过该次点击且不升级为求解失败。
+- 真浏览器 E2E（官方测试 key，零真实站流量）：强制交互 key `3x00000000000000000000FF` 旧实现 8–40s 无 token，新实现 **4/4 成功**（5.25/5.38/10.27/10.47s）；恒通过 key `1x00000000000000000000AA` 11.65s 无回归。新增 `scripts/turnstile_click_probe.py`（`--json` 可直接进 evidence）。
+- 修正读取通道：camoufox 下 Playwright `evaluate` 跑在隔离世界，页面脚本写的 `window.__cf_token/__cf_err` 读不到（token 一直走 DOM 隐藏 input 回退）；交互信号与 token 改为统一从 DOM 读取。
+- 文档：`docs/challenges/turnstile.md` 删除"只有 clearance、无 Turnstile 路径"的过时表述，补交互式点击要点与两条新踩坑。
 
 ### 修复
 

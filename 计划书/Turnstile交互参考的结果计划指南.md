@@ -57,7 +57,7 @@
 | A6 | 协调者 | 差距 + 迁移分级 | A4+A5 | 第 4、5 部分 | 交叉验证 | DONE |
 | A7 | 协调者 | 最小实验（官方测试 key，零真实站流量） | A5 | 3 次探针运行记录 | 实跑输出 + 截图 | DONE |
 | A8 | 协调者 | 九部分报告 + 路线图 + 审批门 | A6+A7 | 本文件 | 自检清单 | DONE |
-| B0 | 用户 | 批准实施范围 | A8 | 书面批准 | - | **PENDING** |
+| B0 | 用户 | 批准实施范围 | A8 | 书面批准（2026-12-13 全阶段授权） | - | DONE |
 
 ---
 
@@ -487,8 +487,30 @@ test/                           15 个单测（fake chrome API）+ e2e（真扩�
 
 > **状态注记（2026-12-13）**：本节"等 B0 审批"已过时——B-P1-1（`solver/challenges.py`、`_collect_token`、`tests/test_challenges.py`）与 B-P2-1 已随 v6.7.1 发布（CHANGELOG 6.7.1：万盾嫁接层补齐 turnstile_x 的 real_page/verify_url 与 hcaptcha real_page，逐条过 SSRF 守卫）。剩余仅有：许可证归属书面确认（用户侧）+ 真机 real_page 验证（license 到位后）。本文保留为分析记录。
 
-- 下一步动作：等 B0 审批。
+- 下一步动作：B0 已批准（2026-12-13 全阶段授权），实施与验证见文末「Phase B 执行记录」。
 - 是否需要用户批准：**是**。
 - 需要批准的准确范围：B-P1-1（`solver/challenges.py`、`solver/service.py::_collect_token`、`tests/test_challenges.py`）；可选同时批准 B-P2-1（新增测试文件）与 B-P3-1（文档 3 处）。
 - 若不批准，可继续的只读工作：假 widget 页面设计草案、文档勘误清单、把探针参数化（不落仓）。
 - 阻塞原因（若有）：无技术阻塞；等待审批与状态源收口。
+
+
+---
+
+## Phase B 执行记录（2026-12-13，用户批准全部阶段后闭环）
+
+| 批次 | 状态 | 实际改动 | 证据 |
+|---|---|---|---|
+| B-P1-1 交互式点击 | **DONE** | `solver/challenges.py`（信号桥脚本 + `READ_TURNSTILE_STATE` + 点击策略常量/函数）、`solver/service.py`（`_click_turnstile` + `_collect_token` 接线） | 单测 42 passed（7 条新用例）；官方测试 key 真浏览器 E2E 4/4（5.25/5.38/10.27/10.47s）；替代组 1x…AA 11.65s 无回归；`evidence/turnstile-click-2026-12-13.json` |
+| B-P2-1 离线/浏览器回归 | **DONE（以真 E2E 替代假 widget）** | `scripts/turnstile_click_probe.py`（生产路径探针，`--json`）；7 条离线单测覆盖策略矩阵 | 同上。假 widget 用例未单独建：官方测试 key 的真浏览器 E2E 更接近生产路径，且零真实站流量 |
+| B-P3-1 文档勘误 | **DONE** | `docs/challenges/turnstile.md` 删矛盾表述、补交互要点与两条踩坑；`docs/项目规格.md` L13；CHANGELOG `[6.8.0]`；版本 6.8.0 五处同步；README/00-索引/test_ledger 数字随实测刷新 | `node scripts/validate-docs.mjs` 13 处一致；`validate-openapi`/`validate-doc-commands`/`check_repo_hygiene` 全绿 |
+| B-P3-2 负结果记录 | 不适用 | 结果为正向（4/4），无需负结果分支 | - |
+
+验证补充（2026-12-13 实测）：`pytest tests/` **1355 passed / 9 skipped / 0 failed**（1364 收集）；覆盖率 `solver/` 90.92%（门禁 80）、`captchas/` 29.16%（门禁 28），69 模块全达标；ruff E/F、compileall、Go `vet`+`test -race`、`validate-docs`（13 处）、`validate-openapi`（14 操作）、`validate-doc-commands`（20 份）、`gates.selftest` 26/26、`check_repo_hygiene` 全绿；HTTP staging E2E（真实 Handler+Solver，`POST /solve` 交互式 key）3.62s solved；热路径压测 5758.6 QPS / p99 2.91ms / 0 错。`run.py verify` 整链唯一的失败点是 research doctor（T-67）缺本机参考二进制（`stage2_snapshot` 等），属环境缺失，已逐项单独执行其余门禁。
+
+**实现期间发现并修正的既有问题**：camoufox 下 Playwright `evaluate` 跑在隔离世界，页面脚本写的 `window.__cf_token/__cf_err` 读不到（token 一直靠 DOM 隐藏 input 回退，属于"碰巧能工作"）；交互信号与 token 读取已统一走 DOM。
+
+**未闭环项（如实披露）**：
+- 真实站点验证：未做（真机台账需按 `policy.md` §2 报批）；收益只到官方测试 key 级。
+- headed 模式点击坐标：未复测（探针为 headless）。
+- 生产部署：本仓库为自托管服务，工作区内无生产主机/凭证；公开站与本次改动无关，不做热更新。
+- 发版：版本号与 CHANGELOG 已升到 6.8.0，tag / GitHub release 在本地验证与独立审查通过后创建（见最终提交记录）。

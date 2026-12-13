@@ -279,3 +279,100 @@ def test_http_clearance_still_default(live_server):
 ])
 def test_widget_error_is_config(text, expected):
     assert ch.widget_error_is_config(text) is expected
+
+
+# ── Turnstile 交互式点击（2026-12-13，参考对标 M-1/M-2）────
+# 背景：官方强制交互测试 key（3x00000000000000000000FF）下，widget 渲染出
+# "Verify you are human" 复选框，旧实现只轮询 token，空转到 deadline；点一次 checkbox 才出 token。
+# 信号来自 widget 的 postMessage（interactiveBegin）；camoufox 下 evaluate 在隔离世界，
+# window 变量读不到，所以信号要落 DOM 属性（data-cf-interactive）。
+
+TS_BOX = {"x": 8, "y": 8, "width": 300, "height": 65}
+
+
+def test_turnstile_stub_declares_interactive_signal_bridge():
+    html = ch.build_turnstile_stub("0xAAA")
+    assert "data-cf-interactive" in html
+    assert "interactiveBegin" in html
+    assert "cloudflare-challenge" in html
+
+
+def test_turnstile_should_click_policy():
+    f = ch.turnstile_should_click
+    assert f(token="", interactive=True, clicks=0, since_click=0.0) is True
+    assert f(token="T", interactive=True, clicks=0, since_click=0.0) is False
+    assert f(token="", interactive=False, clicks=0, since_click=0.0) is False
+    assert f(token="", interactive=True, clicks=1, since_click=0.5) is False
+    assert f(token="", interactive=True, clicks=1, since_click=ch.TURNSTILE_CLICK_SETTLE_S) is True
+    assert f(token="", interactive=True, clicks=ch.TURNSTILE_MAX_CLICKS, since_click=99.0) is False
+
+
+def test_turnstile_click_point_is_on_checkbox():
+    x, y = ch.turnstile_click_point(TS_BOX)
+    assert x == TS_BOX["x"] + ch.TURNSTILE_CLICK_OFFSET_X
+    assert y == TS_BOX["y"] + TS_BOX["height"] / 2
+
+
+def test_turnstile_clicks_interactive_widget_and_returns_token():
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = dict(TS_BOX)
+
+    def after_click(x, y):
+        b.ts_state = {"token": "TS-CLICKED", "interactive": True}
+
+    b.click_hook = after_click
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        r = s.solve(HOST, timeout=10, want="turnstile", sitekey="0xAAA")
+        assert r["token"] == "TS-CLICKED"
+        assert len(b.clicks) == 1
+        assert b.clicks[0] == (TS_BOX["x"] + ch.TURNSTILE_CLICK_OFFSET_X,
+                               TS_BOX["y"] + TS_BOX["height"] / 2)
+    finally:
+        s.close()
+
+
+def test_turnstile_does_not_click_without_interactive_signal():
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": False}
+    b.ts_box = dict(TS_BOX)
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError) as ei:
+            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+        assert ei.value.code is ErrorCode.UNSOLVED
+        assert b.clicks == [], "未声明要人交互时不许点"
+    finally:
+        s.close()
+
+
+def test_turnstile_click_count_is_bounded(monkeypatch):
+    monkeypatch.setattr(ch, "TURNSTILE_CLICK_SETTLE_S", 0.05)
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = dict(TS_BOX)
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError):
+            s.solve(HOST, timeout=2, want="turnstile", sitekey="0xAAA")
+        assert len(b.clicks) == ch.TURNSTILE_MAX_CLICKS, "两次点完必须停手"
+    finally:
+        s.close()
+
+
+def test_turnstile_skips_click_when_bounding_box_missing():
+    b = FakeBrowser()
+    b.ts_state = {"token": "", "interactive": True}
+    b.ts_box = None  # widget 还没布局出来
+    s = solver_with(b)
+    try:
+        assert wait_until(lambda: s.health()[0] == 200)
+        with pytest.raises(SolveError):
+            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+        assert b.clicks == []
+    finally:
+        s.close()

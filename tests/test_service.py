@@ -88,9 +88,39 @@ class FakeRoute:
         self.body = body
 
 
+class FakeMouse:
+    """记录点击坐标；点击可触发回调（模拟"点完 widget 就出 token"）。"""
+
+    def __init__(self, browser):
+        self.browser = browser
+
+    def click(self, x, y):
+        self.browser.clicks.append((x, y))
+        hook = getattr(self.browser, "click_hook", None)
+        if hook is not None:
+            hook(x, y)
+
+
+class FakeLocator:
+    def __init__(self, browser, selector):
+        self.browser = browser
+        self.selector = selector
+
+    @property
+    def first(self):
+        return self
+
+    def bounding_box(self):
+        return self.browser.ts_box
+
+
 class FakePage:
     def __init__(self, ctx):
         self.ctx = ctx
+        self.mouse = FakeMouse(ctx.browser)
+
+    def locator(self, selector):
+        return FakeLocator(self.ctx.browser, selector)
 
     def goto(self, url, wait_until=None, timeout=None):  # noqa: A003
         self.ctx.goto_urls.append(url)
@@ -98,6 +128,14 @@ class FakePage:
             raise RuntimeError("navigation failed")
 
     def evaluate(self, expr, arg=None):
+        # Turnstile 交互状态读取（DOM 属性桥，camoufox 下 window 变量跨世界不可见）
+        if "data-cf-interactive" in expr:
+            state = dict(getattr(self.ctx.browser, "ts_state", None) or {})
+            values = getattr(self.ctx.browser, "input_values", {})
+            state.setdefault("token", values.get("[name=cf-turnstile-response]", "") or "")
+            state.setdefault("interactive", False)
+            state.setdefault("error", "")
+            return state
         hook = getattr(self.ctx.browser, "evaluate_hook", None)
         if hook is not None:
             result = hook(expr, arg)
@@ -174,6 +212,11 @@ class FakeBrowser:
         self.goto_error = False
         self.input_values: dict = {}
         self.evaluate_hook = None
+        # Turnstile 交互式点击夹具：DOM 状态、widget 宿主盒子、点击记录
+        self.ts_state: dict = {}
+        self.ts_box = None
+        self.clicks: list = []
+        self.click_hook = None
 
     def new_context(self, proxy=None):
         ctx = FakeContext(self, proxy=proxy)

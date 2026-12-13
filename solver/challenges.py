@@ -91,6 +91,25 @@ RECAPTCHA_SELECTOR = "[name=g-recaptcha-response]"
 TURNSTILE_STUB_TEMPLATE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>challenge</title>
+<script>
+  // 交互信号桥：widget 通过 postMessage 说"要人点"时落一个 DOM 属性。
+  // 为什么不用 window 变量：camoufox 下 evaluate 跑在隔离世界，页面脚本写的 window.* 读不到；
+  // 只有 DOM 是两个世界共享的（2026-12-13 实测）。
+  (function () {
+    var root = document.documentElement;
+    root.setAttribute('data-cf-interactive', '0');
+    addEventListener('message', function (e) {
+      try {
+        if (!e.data || e.data.source !== 'cloudflare-challenge') return;
+        var name = String(e.data.event || '');
+        if (name === 'interactiveBegin') root.setAttribute('data-cf-interactive', '1');
+        else if (name === 'complete' || name === 'interactiveEnd' || name === 'timeout' ||
+                 name === 'error' || name === 'interactiveFail' || name === 'interactiveTimeout')
+          root.setAttribute('data-cf-interactive', '0');
+      } catch (_) {}
+    });
+  })();
+</script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head><body>
 <div id="ts"></div>
@@ -180,15 +199,42 @@ def build_turnstile_stub(sitekey: str, action: str = "", cdata: str = "") -> str
     )
 
 
-#: 依次尝试从页面里取 Turnstile token：callback 全局变量 → DOM 隐藏 input。
-READ_TURNSTILE_TOKEN = """
+#: 读交互状态 + token。token 以 DOM 隐藏 input 为准（回调全局只在"evaluate 与页面共享
+#: window"的引擎里可见）；interactive 来自存根页写在 <html> 上的信号，不依赖 window。
+READ_TURNSTILE_STATE = """
 () => {
-  if (window.__cf_token) return window.__cf_token;
   const el = document.querySelector('[name=cf-turnstile-response]');
-  if (el && el.value) return el.value;
-  return window.__cf_err ? ('ERR:' + window.__cf_err) : '';
+  const root = document.documentElement;
+  return {
+    token: (el && el.value) || window.__cf_token || '',
+    interactive: !!root && root.getAttribute('data-cf-interactive') === '1',
+    error: window.__cf_err ? String(window.__cf_err) : ''
+  };
 }
 """
+
+#: 交互式 widget（"Verify you are human"）的点击策略。实测（2026-12-13）：官方强制交互
+#: 测试 key 3x00000000000000000000FF 下，widget 发 interactiveBegin、点一次 checkbox 立即出
+#: token；旧实现只轮询，空转到 deadline。参考实现同样以 2 次点击为上限，理由一致：
+#: 重复点击没有额外收益，两次仍不出就交给纯等待。
+TURNSTILE_CLICK_OFFSET_X = 27      # checkbox 左缘(16px) + 半宽(14px)，相对 widget 宿主盒子
+TURNSTILE_MAX_CLICKS = 2
+TURNSTILE_CLICK_SETTLE_S = 4.5     # 两次点击之间的最小间隔（出 token 需要时间）
+#: widget 宿主盒子：优先内层（300x65 版式），退到外层容器（实测两者左上角重合）。
+TURNSTILE_WIDGET_SELECTORS = ("#ts > div > div", "#ts > div")
+
+
+def turnstile_should_click(*, token: str, interactive: bool, clicks: int, since_click: float) -> bool:
+    """只在 widget 明说要人、token 未出、且未到点击上限时返回 True。"""
+    if token or not interactive or clicks >= TURNSTILE_MAX_CLICKS:
+        return False
+    return clicks == 0 or since_click >= TURNSTILE_CLICK_SETTLE_S
+
+
+def turnstile_click_point(box: dict) -> tuple[float, float]:
+    """widget 宿主盒子 → checkbox 中心点（实验命中的 (35,42) 即 box=(8,8,300,65) 的结果）。"""
+    return (box["x"] + TURNSTILE_CLICK_OFFSET_X, box["y"] + box["height"] / 2)
+
 
 def _attr(value: str) -> str:
     if len(value) > 256 or any(ch in value for ch in '"<>\n\r\t'):

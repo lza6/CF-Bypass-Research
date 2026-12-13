@@ -129,8 +129,11 @@ try:  # 作为包导入（tests / 未来 solver 包）
     from .challenges import (
         CACHEABLE_WANTS,
         COOKIE_FIELD,
-        READ_TURNSTILE_TOKEN,
+        READ_TURNSTILE_STATE,
         TURNSTILE_SELECTOR,
+        TURNSTILE_WIDGET_SELECTORS,
+        turnstile_click_point,
+        turnstile_should_click,
         ENSURE_RECAPTCHA_JS,
         widget_error_is_config,
         START_RECAPTCHA,
@@ -219,8 +222,11 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
     from challenges import (  # type: ignore[no-redef]
         CACHEABLE_WANTS,
         COOKIE_FIELD,
-        READ_TURNSTILE_TOKEN,
+        READ_TURNSTILE_STATE,
         TURNSTILE_SELECTOR,
+        TURNSTILE_WIDGET_SELECTORS,
+        turnstile_click_point,
+        turnstile_should_click,
         ENSURE_RECAPTCHA_JS,
         widget_error_is_config,
         START_RECAPTCHA,
@@ -1458,6 +1464,27 @@ class Solver:
             except Exception:
                 pass
 
+    @staticmethod
+    def _click_turnstile(page) -> bool:
+        """点一下存根页里的交互式 widget 复选框。
+
+        任何失败（布局未就绪/引擎不支持 locator）都只返回 False —— 下一轮再试或退化为纯等待，
+        不把"点不到"升级成求解失败。
+        """
+        try:
+            box = None
+            for selector in TURNSTILE_WIDGET_SELECTORS:
+                box = page.locator(selector).first.bounding_box()
+                if box:
+                    break
+            if not box:
+                return False
+            x, y = turnstile_click_point(box)
+            page.mouse.click(x, y)
+            return True
+        except Exception:  # noqa: BLE001 —— 只影响这一次点击
+            return False
+
     def _collect_token(self, page, want, *, sitekey: str, action: str, deadline: float) -> tuple[str, str]:
         """一次性 token 的收集器（Turnstile / reCAPTCHA v3）。
 
@@ -1474,15 +1501,30 @@ class Solver:
 
         if want is Want.TURNSTILE:
             widget_error = ""
+            clicks = 0
+            last_click = 0.0
             while time.monotonic() < deadline:
                 try:
-                    value = page.evaluate(READ_TURNSTILE_TOKEN) or ""
+                    state = page.evaluate(READ_TURNSTILE_STATE)
                 except Exception:  # noqa: BLE001 —— 页面/全局还没就绪是正常过程
-                    value = ""
-                if value.startswith("ERR:"):
-                    widget_error = value[4:]
-                elif value:
+                    state = {}
+                if not isinstance(state, dict):
+                    state = {}
+                value = str(state.get("token") or "")
+                if state.get("error"):
+                    widget_error = str(state["error"])
+                if value:
                     return value, "cf-turnstile-response"
+                # 交互式 widget：widget 自己说"要人点"才点，最多两次；点不出来就交给纯等待，
+                # 不把"点了没反应"升级成求解失败。
+                if turnstile_should_click(
+                    token=value,
+                    interactive=bool(state.get("interactive")),
+                    clicks=clicks,
+                    since_click=time.monotonic() - last_click,
+                ) and self._click_turnstile(page):
+                    clicks += 1
+                    last_click = time.monotonic()
                 time.sleep(POLL_INTERVAL)
             if widget_error:
                 # widget_error 是页面 error-callback 的任意文本；只有数字错误码与

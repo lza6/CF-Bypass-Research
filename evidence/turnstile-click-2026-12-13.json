@@ -1,0 +1,205 @@
+{
+  "task_id": "turnstile-interactive-click",
+  "status": "verified",
+  "timestamp": "2026-12-13",
+  "summary": "want=turnstile 支持交互式 widget：widget 发 interactiveBegin(postMessage) → 存根页落 <html data-cf-interactive> → _collect_token 点击 checkbox（最多 2 次，间隔 4.5s）。官方测试 key 真浏览器 E2E 通过，零真实站流量。",
+  "commands_executed": [
+    {
+      "cmd": "python -m pytest tests/test_challenges.py -q",
+      "exit_code": 0,
+      "raw_output_tail": "42 passed in 15.93s"
+    },
+    {
+      "cmd": "python -m pytest tests/test_service.py tests/test_backends.py tests/test_compat.py tests/test_route.py tests/test_governance.py tests/test_detect.py -q",
+      "exit_code": 0,
+      "raw_output_tail": "328 passed in 49.01s"
+    },
+    {
+      "cmd": "python scripts/turnstile_click_probe.py --proxy http://127.0.0.1:10808 --json (x4)",
+      "exit_code": 0,
+      "raw_output_tail": "4/4 ok; elapsed 5.25/10.27/10.47/5.38s; token_prefix XXXX.DUMMY.TOKEN; token_field cf-turnstile-response"
+    },
+    {
+      "cmd": "python scripts/turnstile_click_probe.py --sitekey 1x00000000000000000000AA --proxy http://127.0.0.1:10808 --json",
+      "exit_code": 0,
+      "raw_output_tail": "ok; elapsed 11.65s (auto-pass control, no regression)"
+    },
+    {
+      "cmd": "python scripts/loadtest.py --mode hot --workers 8 --duration 8 --json",
+      "exit_code": 0,
+      "raw_output_tail": "requests=46092 errors=0 qps=5758.6 p50=1.33ms p90=2.07ms p99=2.91ms verdict=PASS"
+    },
+    {
+      "cmd": "python -m ruff check solver/challenges.py solver/service.py scripts/turnstile_click_probe.py tests/test_challenges.py tests/test_service.py",
+      "exit_code": 0,
+      "raw_output_tail": "All checks passed!"
+    },
+    {
+      "cmd": "node scripts/validate-docs.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "13 处文档数字与事实源一致 (version 6.8.0 / python_tests 1364 / coverage 91 / go 59 / findings 54)"
+    },
+    {
+      "cmd": "node scripts/validate-openapi.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "14 个操作与源码一致，鉴权声明正确"
+    },
+    {
+      "cmd": "node scripts/validate-doc-commands.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "20 份文档命令全部存在"
+    },
+    {
+      "cmd": "python scripts/check_repo_hygiene.py",
+      "exit_code": 0,
+      "raw_output_tail": "[OK] 仓库干净：640 个跟踪文件中无运行产物"
+    },
+    {
+      "cmd": "python -m pytest tests/ -q --cov=solver --cov=captchas --cov-report=json:coverage.json",
+      "exit_code": 0,
+      "raw_output_tail": "1355 passed, 9 skipped in 151.52s"
+    },
+    {
+      "cmd": "node scripts/check-coverage.mjs --coverage-json=coverage.json",
+      "exit_code": 0,
+      "raw_output_tail": "solver 90.92% (gate 80), captchas 29.16% (gate 28), 69 modules all pass"
+    },
+    {
+      "cmd": "python -m compileall -q solver scripts tests captchas",
+      "exit_code": 0,
+      "raw_output_tail": "ok"
+    },
+    {
+      "cmd": "python -m ruff check solver scripts tests --select E,F",
+      "exit_code": 0,
+      "raw_output_tail": "All checks passed!"
+    },
+    {
+      "cmd": "node scripts/gates.selftest.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "26 条样例全部符合预期"
+    },
+    {
+      "cmd": "go vet ./... && go test ./... -race -count=1 (gocfsolve)",
+      "exit_code": 0,
+      "raw_output_tail": "ok (cached examples: no test files)"
+    },
+    {
+      "cmd": "HTTP staging E2E: Server+Handler+Solver(camoufox) POST /solve want=turnstile sitekey=3x…FF",
+      "exit_code": 0,
+      "raw_output_tail": "http=200 ok=true solved=true token_prefix=XXXX.DUMMY.TOKEN elapsed=3.62s"
+    },
+    {
+      "cmd": "python run.py verify",
+      "exit_code": 1,
+      "raw_output_tail": "研究台 doctor 因本机缺 D:\\参考项目\\...\target\release\\stage2_snapshot.exe 等参考二进制失败，属环境缺失；其后步骤已逐项单独执行"
+    }
+  ],
+  "files_changed": [
+    "solver/challenges.py",
+    "solver/service.py",
+    "tests/test_challenges.py",
+    "tests/test_service.py",
+    "scripts/turnstile_click_probe.py",
+    "docs/challenges/turnstile.md",
+    "docs/项目规格.md",
+    "docs/facts.json",
+    "docs/openapi.json",
+    "Dockerfile",
+    "docker-compose.yml",
+    "CHANGELOG.md",
+    "README.md",
+    "docs/00-索引.md",
+    "test_ledger.md"
+  ],
+  "tests": [
+    {
+      "name": "test_turnstile_stub_declares_interactive_signal_bridge",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_should_click_policy",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_click_point_is_on_checkbox",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_clicks_interactive_widget_and_returns_token",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_does_not_click_without_interactive_signal",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_click_count_is_bounded",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "test_turnstile_skips_click_when_bounding_box_missing",
+      "type": "unit",
+      "status": "pass"
+    },
+    {
+      "name": "existing suites (service/backends/compat/route/governance/detect)",
+      "type": "unit+integration",
+      "status": "pass",
+      "evidence": "328 passed"
+    }
+  ],
+  "real_browser_e2e": {
+    "method": "scripts/turnstile_click_probe.py → Solver.solve(want=turnstile) → route.fulfill 存根页 → 官方 widget → 点击 → 读 cf-turnstile-response",
+    "forced_interactive_key": "3x00000000000000000000FF",
+    "forced_interactive_results": [
+      "5.25s ok",
+      "10.27s ok",
+      "10.47s ok",
+      "5.38s ok"
+    ],
+    "auto_pass_key": "1x00000000000000000000AA",
+    "auto_pass_results": [
+      "11.65s ok"
+    ],
+    "baseline_before_change": "同 key 下旧实现 8–40s 无 token（本会话探针 probe2/probe6 输出），证明旧路径空转到 deadline"
+  },
+  "loadtest": {
+    "mode": "hot",
+    "workers": 8,
+    "duration_s": 8,
+    "requests": 46092,
+    "errors": 0,
+    "qps": 5758.6,
+    "p50_ms": 1.33,
+    "p90_ms": 2.07,
+    "p99_ms": 2.91,
+    "verdict": "PASS"
+  },
+  "seams_touched": [
+    "solver.service.Solver._collect_token (want=turnstile)",
+    "solver.service.Solver._click_turnstile",
+    "challenges stub template + policy functions"
+  ],
+  "mock_scenarios_covered": [
+    "interactive signal on/off",
+    "token already present",
+    "missing bounding box",
+    "click cap reached",
+    "deadline expiry (SolveError UNSOLVED)"
+  ],
+  "browser_validation": "camoufox headless, official test keys only; target document served locally via route.fulfill; challenges.cloudflare.com reached through local v2rayN proxy",
+  "limitations": [
+    "真实站点（非测试 key）未验证；点击收益只到官方测试 key 级 —— 真机验证需按 policy.md §2 报批",
+    "headed 模式下的点击坐标未复测（探针为 headless）",
+    "点击坐标依赖官方 65px widget 版式 / #ts 容器结构；CF 改版时表现为点了无 token，按既有 unsolved 语义上报",
+    "python_tests 从 1357 增至 1364（新增 7 条）",
+    "run.py verify 整链未全绿：research doctor（T-67）依赖本机 cfsolve 参考二进制（stage2_snapshot/vm_snapshot/disassemble/vocabulary/probe_plan），本机不存在；该失败与本次改动无关，其余门禁已逐项实测通过"
+  ]
+}
