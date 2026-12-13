@@ -117,7 +117,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | D-02 复审通道合规 | Done | `evidence/code-review-6.8.1.md`（claude -p，base v6.7.3，六域） |
 | 复审 P1 修复 | Done | 选择器后备、DOM 错误通道、token 优先级；`8795f60`/`a9822d2`/`7fedd3f`/`612bf35`/`d654486`/`d879ec8` |
 | UI 截图（后端/站点/线上） | Done | `plans/证据/ui-*.png`、`plans/证据/site-6.8.1/local|live` |
-| 发布 v6.8.1 | Done | tag `v6.8.1`、Release（链接见状态源 §0.3） |
+| 发布 v6.8.1 | Done | tag `v6.8.1`→`89c87c7`；Release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.8.1 |
+| CI | Done | ci 49087370847（83482fc）success；site-ci 49086595205/49086599660（89c87c7）success；pages 49086656047 success |
 | 部署 | Done | gh-pages `e3f76e6`（自 `89c87c7`）；线上 12 张截图 failures=0 |
 
 ## 下一步

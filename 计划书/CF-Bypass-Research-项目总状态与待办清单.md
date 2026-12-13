@@ -69,7 +69,7 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | 复审修复要点 | 已修 | 首选择器缺失吞后备（P1）；render 同步异常/`api.js` 15s 未加载不落 DOM（P1）；token 与陈旧 error 的优先级（P1）；配置类错误早退；失败/0 尺寸计入尝试上限；`--review-base` 校验与透传；live-shots 单页失败不中断矩阵 |
 | 发布 | v6.8.1 | tag `v6.8.1` → 本证据提交；Release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.8.1 |
 | 部署 | gh-pages `e3f76e6`（构建自 `89c87c7`） | 线上首页/`changelog/`/`en/changelog/` 均 200 且含 6.8.1；12 张线上截图 `plans/证据/site-6.8.1/live/`，failures=0 |
-| CI | 待运行（推送后回填） | `ci` 与 `site-ci` |
+| CI | 双绿 | `ci` 49087370847（`83482fc`）success；`site-ci` 49086595205 / 49086599660（`89c87c7`）success；`pages-build-deployment` 49086656047（`e3f76e6`）success。首次 `ci` 49086939273 因新用例依赖本地 tag 在浅克隆失败，已修复并重跑绿 |
 | v6.8.0 证据缺口 | 已关闭 | 本批 acceptance 覆盖 `v6.7.3..HEAD` 全部发布 diff（含 6.8.0 功能） |
 | 遗留 | 真实站交互点击未打（`policy.md` §2 预算纪律）；服务无生产主机，未做生产部署 | 见 `workflow_status.md` 批次记录与最终报告 |
 
