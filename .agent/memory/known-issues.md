@@ -26,3 +26,5 @@
 - [站点/已修] 子路径部署手写链接曾全根绝对（gh-pages 全站导航 404）→ withBasePath 统一 + test:basepath 门禁；任何新内链必须走该层，禁止裸 href=/...。
 - [站点/已修] Reveal 曾把 SSR 内容锁在 opacity:0（无 JS 全隐）→ CSS animation-timeline 渐进增强；新增客户端入场动画时禁止使用会污染 SSR 输出的 initial 隐藏。
 - [部署/已修] deploy-gh-pages.ps1 中文注释+无 BOM 在 PS5.1 解析失败 → 存 UTF-8 BOM；新 .ps1 沿用。
+- [站点/已知限制] D-05 水合首点：水合完成前点击丢失，e2e 重试缓解（site.spec.ts:107），应用层未修，登记 B-17。
+- [站点] D-04 SceneLink 缺失 provider 时回退基础场景（SceneLink.tsx:20-31），已由代码+controls 用例确认。

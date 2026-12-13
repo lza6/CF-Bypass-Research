@@ -224,3 +224,15 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 按钮级 UI 矩阵 `npm run test:matrix`：主题切换/步进器/墙场景/FAQ/复制/移动菜单，6 控件点击→状态断言→截图+JSON；截图已人眼核对 | Done | `evidence/button-matrix-2026-12-13.json`；`plans/证据/button-matrix-2026-12-13/`（6 张） |
 | 复审修复后二次部署： 9fd3c5 → gh-pages 26d1004（Pages build success）；	est:live 再次 failures=0；线上 404 页链接实测全部带前缀（/CF-Bypass-Research/、/CF-Bypass-Research/en/ 均 200） | Done | vidence/live-e2e-2026-12-13.json（navClicks 6×200）；线上直抓 404 页 |
 | 第三轮复审修复与前沿实践：矩阵证据改仓库相对路径；子路径门禁加 canonical/og/sitemap/JSON-LD 前缀断言；404 断言去重；verify:site 加 forced-colors/contrast-more 两种无障碍模式 axe；robustness 加 WCAG 1.4.12 文本间距用例（e2e 52/52）；site-ci 三个 actions 固定到 commit SHA（供应链投毒防护，CVE-2025-30066 类） | Done | vidence/button-matrix-2026-12-13.json（相对路径）、plans/证据/ui-v1/basepath-check.json（metadata）、site-verify.json（a11yModes） |
+
+## 批次：计划文档终版审计与清理（2026-12-13）
+
+> 基线 eda57c5；承接同日 12-13 审计（17 份，删除 0）。本轮回填新增状态变化并做删除判定。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 扫描 | 计划书 15（含新 final）+ 根计划类 2，共 17 份 | 审计报告 §1/§2 |
+| 判定 | 保留 17 / 归档新增 0 / **删除 0**（四门槛逐份：均含外部阻塞、待决策或被引用） | 计划书/计划文档审计-20261213-final.md |
+| 注记 | 全貌盘点加 W0–W5 执行注记；架构UIUX §13 已回填 | 两文件 diff |
+| 遗留转移 | backlog 新增 B-17..B-23（D-05/真机/200% 字号/新克隆复核/证据脱敏/视觉回归/无障碍模式覆盖面） | backlog 第四轮表 |
+| 支撑验证 | 站点 E2E 连续 3 轮 52/52；test:matrix 6/6；test:basepath 14/27；线上 test:live failures=0；run.py --help 实跑 | 本批次日志 |
