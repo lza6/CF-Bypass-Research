@@ -485,6 +485,8 @@ test/                           15 个单测（fake chrome API）+ e2e（真扩�
 
 ## H. Next Gate
 
+> **状态注记（2026-12-13）**：本节"等 B0 审批"已过时——B-P1-1（`solver/challenges.py`、`_collect_token`、`tests/test_challenges.py`）与 B-P2-1 已随 v6.7.1 发布（CHANGELOG 6.7.1：万盾嫁接层补齐 turnstile_x 的 real_page/verify_url 与 hcaptcha real_page，逐条过 SSRF 守卫）。剩余仅有：许可证归属书面确认（用户侧）+ 真机 real_page 验证（license 到位后）。本文保留为分析记录。
+
 - 下一步动作：等 B0 审批。
 - 是否需要用户批准：**是**。
 - 需要批准的准确范围：B-P1-1（`solver/challenges.py`、`solver/service.py::_collect_token`、`tests/test_challenges.py`）；可选同时批准 B-P2-1（新增测试文件）与 B-P3-1（文档 3 处）。

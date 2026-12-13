@@ -171,3 +171,10 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - tag `v6.7.3` + Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.7.3
 - gh-pages 热更新：`5e080ef → 5944306`（deploy: static export 20718b2），回滚点 5e080ef。
 - 线上三查（部署后实抓）：9/9 路由 200（7 页 + sitemap + robots）；`/changelog/` 含 6.7.3 与 Retry-After；`/benchmarks/` 含 1357。live 截图 `plans/证据/site-v2/live-1024-dark-changelog.jpg`、`live-320-light-en.jpg`。
+
+## 计划文档闭环审计（2026-12-13）
+
+- 扫描 17 份计划类 md；判定：保留 17、归档新增 0、**删除 0**（理由见审计报告 §3：已闭环文档均被 ≥4 份文档引用或含条件触发/外部项；已归档两份按历史引用不改写原则保留原件）。
+- 状态回填 5 份：backlog（B-6 闭环、B-9/10/11 发布）、性能审计（LHCI/LCP 待验证项关闭）、Turnstile 参考与验证码参考（Next Gate 注记）、根目录参考指南（状态注记）。
+- 报告：`计划书/计划文档审计-20261213.md`；归档副本 sha256 抽查一致（plans/archive/plans-20261212/archive-manifest.md）。
+- 下一轮真删除的前提=引用解耦（需用户拍板，§2.4 第 5 类）。
