@@ -237,6 +237,20 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 遗留转移 | backlog 新增 B-17..B-23（D-05/真机/200% 字号/新克隆复核/证据脱敏/视觉回归/无障碍模式覆盖面） | backlog 第四轮表 |
 | 支撑验证 | 站点 E2E 连续 3 轮 52/52；test:matrix 6/6；test:basepath 14/27；线上 test:live failures=0；run.py --help 实跑 | 本批次日志 |
 
+## 批次：处刑式审查与修复（2026-12-14 下午）
+
+> 对象：v6.7.1 起的万盾接线 + 证据链。四轮只读复审 + 本轮自查，逐条修复；所有代码改动均有对应用例。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 复审第一轮 | Request Changes：C1 `route=auto` 绕过子 URL 守卫（Blocking）+ 2 Required | 修复 `3599144` |
+| 复审第二轮 | Request Changes：C1 修复正确，但回归用例假阳性（缺 sitekey） | 修复 `79ba975` |
+| 自查（处刑扫描） | `pre_actions` 形状错误 → 500；第三入口 compat 未接校验 | 修复 `79ba975` |
+| 复审第三轮 | Request Changes：compat 嫁接分支缺顶层 `websiteURL` SSRF 守卫（Blocking）；其余核实到位 | 修复 `deb0cc6` |
+| 复审第四轮 | **Approve**：三处改动核实；compat 顶层守卫用例经「守卫开/关」双跑证明会红会绿，无假阳性；未发现仍成立问题 | 复审全文见会话记录；结论已回填 |
+| 站点部署 | gh-pages `7a31cff`（导出 `deb0cc6`）；回滚点 `26d1004`；线上 benchmarks 实测 HTTP 200 且数字 1394 | `curl https://lza6.github.io/CF-Bypass-Research/benchmarks/` |
+| 部署脚本修复 | PS5.1 把 `git fetch` stderr 当错误在 Stop 下中断：`2>&1 | Out-Null` 仍不够，改用 Continue 作用域包裹（`57dd8c6`） | 本次部署实跑成功 |
+
 ## 批次：万盾上游契约收口——真机 E2E、全量门禁、压测（2026-12-14）
 
 > 范围：v6.8.1 树（含 v6.7.1 起的 turnstile_x/hcaptcha real_page 接线、verify_url、子 URL SSRF 守卫）。本轮只做**验证与证据**，求解器与主链路代码零改动；新增一个可复跑脚本。
