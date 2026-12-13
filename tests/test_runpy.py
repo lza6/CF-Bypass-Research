@@ -417,6 +417,8 @@ def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
         return 0
 
     monkeypatch.setattr(mod, "run", fake_run)
+    # CI 浅克隆没有 tag；这里测"透传+聚合"，ref 验明由 review_base_ok 自己的用例覆盖
+    monkeypatch.setattr(mod, "review_base_ok", lambda ref: True)
     out = tmp_path / "code-review.md"
     rc = mod.cmd_review(argparse.Namespace(out=str(out), review_base="v6.7.3"))
     assert rc == 0
