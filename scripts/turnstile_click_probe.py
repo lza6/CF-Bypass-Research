@@ -35,6 +35,7 @@ def main() -> int:
     ap.add_argument("--url", default="https://example.com/")
     ap.add_argument("--proxy", default="", help="形如 http://127.0.0.1:10808；空=直连")
     ap.add_argument("--timeout", type=float, default=90.0)
+    ap.add_argument("--headed", action="store_true", help="有头浏览器（验证 headed 下点击坐标）")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -55,7 +56,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ts-click-probe-") as cache_dir:
         solver = svc.Solver(
-            headless=True,
+            headless=not args.headed,
             browser_factory=factory,
             cache_dir=cache_dir,
             token="probe",

@@ -1,3 +1,13 @@
+## [Unreleased]
+
+## [6.8.1] - 2026-12-13
+
+### 工程与验收
+
+- `run.py review|accept` 新增 `--review-base <tag>`：复审可针对 `tag..HEAD` 的已提交 diff。此前复审轨只吃工作树，提交后必得 NOT-REVIEWED，发版后无法复裁；`tests/test_runpy.py` 新增两条锁定（参数存在、`cmd_review` 透传并聚合）。
+- `scripts/turnstile_click_probe.py` 新增 `--headed`：验证有头模式下的点击坐标（仍只用官方测试 key，零真实站流量）。
+- 四类验收证据补齐到 v6.8.0 代码并登记：`evidence/acceptance.json`（UI/真实调用/E2E/复审）、站点截图、批次登记见 `计划书/CF-Bypass-Research-项目总状态与待办清单.md §0.3`。
+
 ## [6.8.0] - 2026-12-13
 
 ### 新增

@@ -525,10 +525,12 @@ def cmd_review(a):
                      "tests/test_captchas_offline.py", "tests/test_record_traffic.py",
                      "tests/test_strategies.py", "tests/test_properties.py"]),
     ]
+    review_base = str(getattr(a, "review_base", "") or "").strip()
     reports = []
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")
-        rc = run([sys.executable, str(script), "--paths", *paths, "--out", str(out)])
+        extra = ["--base", review_base] if review_base else []
+        rc = run([sys.executable, str(script), "--paths", *paths, "--out", str(out), *extra])
         if rc:
             return rc
         reports.append((name, out))
@@ -619,7 +621,10 @@ def cmd_accept(a):
                 encoding="utf-8")
             print("SKIP: --skip-review（已写 code-review-SKIPPED.md；汇总会标 partial）")
             return 0
-        return cmd_review(argparse.Namespace(out="evidence/code-review.md"))
+        return cmd_review(argparse.Namespace(
+            out="evidence/code-review.md",
+            review_base=getattr(a, "review_base", ""),
+        ))
 
     rc = run_steps([
         ("verify", verify),
@@ -721,9 +726,13 @@ def build_parser():
         if name == "accept":
             sp.add_argument("--skip-review", action="store_true",
                             help="跳过独立代码复审（汇总会标 partial，不作为完整验收）")
+            sp.add_argument("--review-base", default="",
+                            help="复审基准（tag/commit）；空=审工作树。发版复盘用 `--review-base v6.7.3`")
         if name == "review":
             sp.add_argument("--out", default="evidence/code-review.md",
                             help="复审报告落盘路径")
+            sp.add_argument("--review-base", default="",
+                            help="复审基准（tag/commit）；空=审工作树（提交后为空 diff 会判 NOT-REVIEWED）")
         if name == "report":
             sp.add_argument("--write", action="store_true", help="重新生成 golden")
         if name == "egress":

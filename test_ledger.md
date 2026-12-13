@@ -1,13 +1,13 @@
 # 测试台账（test ledger）
 
 > 一个验收项对应哪些用例、跑在哪个文件、当前是否真跑过。没跑过的不许写"通过"。
-> 数字口径：**2026-12-13 · v6.7.3 · 本机 Python 3.13.12 / Go 1.26.1 / Windows 10**
+> 数字口径：**2026-12-13 · v6.8.1 · 本机 Python 3.14.3 / Go 1.26.1 / Windows 10（CI 矩阵 3.11/3.12）**
 
 ## 1. 总览
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1368** | `python -m pytest tests/ -q` | 1359 passed + 9 skipped（2026-12-13 复跑；v6.8.0） |
+| Python 用例 | **1370** | `python -m pytest tests/ -q` | 1359 passed + 9 skipped（2026-12-13 复跑；v6.8.0） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 68 个模块门槛全通过（2026-11-18 复跑） |
 | Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |

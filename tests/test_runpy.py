@@ -392,3 +392,34 @@ def test_cmd_review_all_domains_empty_diff_aggregates_not_reviewed(tmp_path, mon
     assert rc == 1, "全 SKIP 聚合不是 PASS，退出码必须非 0"
     # 每个领域都记 SKIP 行
     assert text.count("| SKIP |") == 10  # cmd_review 的 areas 共 10 个领域
+
+
+# ── 复审基准透传（D-06，2026-12-13）────
+# 退役习惯：提交后工作树为空，`run.py review` 只能得到 NOT-REVIEWED；
+# 发版/复盘必须能审 tag..HEAD 的已提交 diff。
+def test_review_base_flag_exists_on_review_and_accept():
+    mod = _load_runpy()
+    parser = mod.build_parser()
+    assert parser.parse_args(["review", "--review-base", "v6.7.3"]).review_base == "v6.7.3"
+    assert parser.parse_args(["accept", "--review-base", "v6.7.3"]).review_base == "v6.7.3"
+    assert parser.parse_args(["review"]).review_base == ""
+
+
+def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
+    mod = _load_runpy()
+    seen = []
+
+    def fake_run(cmd):
+        seen.append(list(cmd))
+        out = Path(cmd[cmd.index("--out") + 1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("VERDICT: PASS\n", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    out = tmp_path / "code-review.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out), review_base="v6.7.3"))
+    assert rc == 0
+    assert seen, "至少应发起一次领域复审"
+    assert all("--base" in c and c[c.index("--base") + 1] == "v6.7.3" for c in seen)
+    assert "VERDICT: PASS" in out.read_text(encoding="utf-8")

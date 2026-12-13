@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.8.0",
+      title: "版本记录 — CF Solver｜6.8.1",
       description:
-        "6.8.0：Turnstile 交互式 widget 自动点击（interactiveBegin → DOM 标记 → 点一次复选框，最多 2 次）；隔离世界下 window 信号不可读的读取通道修正；1359 通过 / 1368 收集。",
+        "6.8.1：复审可审已提交 diff（--review-base，发版后仍可复裁）；真浏览器探针支持 --headed 验证有头点击坐标；v6.8.0 四类验收证据补齐并登记到状态源。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.8.1",
+        date: "2026-12-13",
+        body: "工程与验收：`run.py review|accept` 新增 --review-base，复审可针对 tag..HEAD 的已提交 diff（此前提交后工作树为空，只能得到 NOT-REVIEWED，发版后无法复裁）；真浏览器探针新增 --headed 验证有头点击坐标；v6.8.0 代码补跑 UI 70 / 真实调用 46 / E2E 40 / 独立复审，证据登记到状态源。",
+      },
+      {
         version: "6.8.0",
         date: "2026-12-13",
         body: "Turnstile 交互式 widget（\"Verify you are human\"）自动点击：存根页监听 widget 的 interactiveBegin 并写 DOM 标记，token 未出且 widget 要人时点复选框（最多 2 次、间隔 4.5s，点不出来退回纯等待）；官方测试 key 真浏览器 E2E 4/4（5.25–10.47s），恒通过 key 无回归；同步修正 camoufox 隔离世界下 window 信号不可读（token 与错误统一走 DOM）。测试 1359 通过（1368 收集），覆盖率 solver 90.97%。",
@@ -568,9 +573,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.8.0",
+      title: "Changelog — CF Solver | 6.8.1",
       description:
-        "6.8.0: interactive Turnstile widgets get one automatic checkbox click (interactiveBegin to DOM flag); signal reads moved to the DOM; 1359/1368 tests pass.",
+        "6.8.1: reviews can target committed diffs (--review-base); probe gains --headed; v6.8.0 acceptance evidence completed and recorded.",
     },
   },
   nav: {
@@ -837,6 +842,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.8.1",
+        date: "2026-12-13",
+        body: "Engineering and acceptance: `run.py review|accept` gains --review-base so a review can target the committed tag..HEAD diff (after committing, the working tree is empty and the old flow could only return NOT-REVIEWED, blocking post-release re-adjudication); the real-browser probe gains --headed for headed click coordinates; v6.8.0 code was re-accepted with UI 70, real calls 46, E2E 40 and an independent review, recorded in the state source.",
+      },
       {
         version: "6.8.0",
         date: "2026-12-13",
