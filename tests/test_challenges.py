@@ -309,8 +309,9 @@ def test_turnstile_should_click_policy():
 
 def test_turnstile_click_point_is_on_checkbox():
     x, y = ch.turnstile_click_point(TS_BOX)
-    assert x == TS_BOX["x"] + ch.TURNSTILE_CLICK_OFFSET_X
-    assert y == TS_BOX["y"] + TS_BOX["height"] / 2
+    # 断言"落在 checkbox 区域"而不是复述公式：左侧 40px 内、垂直中段
+    assert TS_BOX["x"] <= x <= TS_BOX["x"] + 40
+    assert TS_BOX["y"] + TS_BOX["height"] * 0.25 <= y <= TS_BOX["y"] + TS_BOX["height"] * 0.75
 
 
 def test_turnstile_clicks_interactive_widget_and_returns_token():
@@ -397,7 +398,8 @@ def test_turnstile_config_error_is_reported_via_dom_bridge():
     try:
         assert wait_until(lambda: s.health()[0] == 200)
         with pytest.raises(SolveError) as ei:
-            s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
+            # 预算给足 30s：若没早退，测试会真的等 30s；<3s 才证明"早退"而非"预算刚好"
+            s.solve(HOST, timeout=30, want="turnstile", sitekey="0xAAA")
         assert ei.value.code is ErrorCode.UNSOLVED
         assert ei.value.retryable is False, "配置类错误码必须不可重试"
         assert b.clicks == [], "配置类错误不该再烧点击"
