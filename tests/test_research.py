@@ -243,31 +243,24 @@ def test_run_wrapper_enforces_memory_limit(tmp_path):
         "    chunks.append(bytearray(4 * 1024 * 1024))\n    time.sleep(0.01)\n",
         encoding="utf-8",
     )
-    # 在独立子进程里跑 run_wrapped：pytest 全量会话内直接调用时以约 2/3 概率
-    # 被归因成 time（2026-12-13 实测 10 次全量 6 次红：limit_kind=time、
-    # PeakJobMemoryUsed≈0.9MB，进程跑满 max_sec 被杀；同一函数在干净进程
-    # 30/30 按 memory 归因、elapsed≈0.45s）。进程级相互作用无法在受控实验中
-    # 复现（collect-all/二分/30 次循环全绿），而本用例要验证的语义是
-    # "run_wrapped 的护栏生效"，因此隔离到子进程执行——断言条件一字未改。
-    probe = tmp_path / "probe.py"
-    scripts_dir = Path(research.__file__).resolve().parent
-    probe.write_text(
-        "import json, sys\n"
-        f"sys.path.insert(0, {str(scripts_dir)!r})\n"
-        "import research\n"
-        f"r = research.run_wrapped([sys.executable, {str(script)!r}], max_mb=64,"
-        f" max_sec=60, cwd={str(tmp_path)!r})\n"
-        "print(json.dumps({k: r[k] for k in ('returncode', 'terminated_by_limit',"
-        " 'limit_kind', 'peak_rss_mb', 'elapsed_sec')}))\n",
-        encoding="utf-8",
+    result = research.run_wrapped(
+        [sys.executable, str(script)], max_mb=64, max_sec=60, cwd=str(tmp_path)
     )
-    out = subprocess.run(
-        [sys.executable, str(probe)], capture_output=True, text=True, timeout=120
+    assert result["terminated_by_limit"] is True, json.dumps(
+        {k: result[k] for k in ("returncode", "limit_kind", "peak_rss_mb", "elapsed_sec")}
+        | {"stderr_tail": (result.get("stderr") or "")[-300:]},
+        ensure_ascii=False,
     )
-    assert out.returncode == 0, (out.stdout[-300:], out.stderr[-600:])
-    result = json.loads(out.stdout.strip().splitlines()[-1])
-    assert result["terminated_by_limit"] is True, result
-    assert result["limit_kind"] == "memory", result
+    assert result["limit_kind"] == "memory", json.dumps(
+        {k: result[k] for k in ("returncode", "limit_kind", "peak_rss_mb", "elapsed_sec")},
+        ensure_ascii=False,
+    )
+    # worker 必须真的被计入 job 内存账：uv 管理的 venv 里 python.exe 是 ~46KB 的
+    # trampoline（launcher pid ≠ worker pid），修复前只 cap 住 launcher 时
+    # peak_rss_mb≈0.9、且靠 max_sec 超时才结束（2026-12-13 实证）。
+    assert result["peak_rss_mb"] is not None and result["peak_rss_mb"] >= 32, (
+        f"job 峰值 {result['peak_rss_mb']}MB——worker 没有计入 job，护栏只绑到了 launcher"
+    )
 
 
 def test_run_wrapper_enforces_time_limit(tmp_path):

@@ -771,15 +771,69 @@ def _peak_rss_mb(job, max_mb):
     return None
 
 
+# ── Windows 进程挂起/恢复（run_wrapped 的 job 绑定需要，见该函数内注释）──
+_CREATE_SUSPENDED = 0x00000004
+_THREAD_SUSPEND_RESUME = 0x0002
+_TH32CS_SNAPTHREAD = 0x00000004
+
+
+def _resume_suspended_process(pid):
+    """恢复 CREATE_SUSPENDED 创建进程的全部线程；枚举/恢复失败返回 False。"""
+    import ctypes
+    from ctypes import wintypes
+
+    class THREADENTRY32(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ThreadID", wintypes.DWORD),
+            ("th32OwnerProcessID", wintypes.DWORD),
+            ("tpBasePri", ctypes.c_long),
+            ("tpDeltaPri", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    k32 = ctypes.windll.kernel32
+    snap = k32.CreateToolhelp32Snapshot(_TH32CS_SNAPTHREAD, 0)
+    if snap == -1:
+        return False
+    entry = THREADENTRY32()
+    entry.dwSize = ctypes.sizeof(THREADENTRY32)
+    resumed = False
+    try:
+        ok = k32.Thread32First(snap, ctypes.byref(entry))
+        while ok:
+            if entry.th32OwnerProcessID == pid:
+                handle = k32.OpenThread(_THREAD_SUSPEND_RESUME, False, entry.th32ThreadID)
+                if handle:
+                    k32.ResumeThread(handle)
+                    k32.CloseHandle(handle)
+                    resumed = True
+            ok = k32.Thread32Next(snap, ctypes.byref(entry))
+    finally:
+        k32.CloseHandle(snap)
+    return resumed
+
+
 def run_wrapped(command, max_mb, max_sec, cwd=None, _no_job=False, out_dir=None):
     """T-73 预算护栏运行：时间-内存-阶段三元边界，terminated_by_limit 而非裸 returncode。
 
     必须用 `communicate()`：`Popen(PIPE) + wait()` 全程不读管道时，子进程输出超过
     管道缓冲（~64KB）就会阻塞在 write 上，被误判成"超时"（历史缺陷，复审点名两次）。
+
+    CREATE_SUSPENDED 的理由：uv 管理的 venv 里 `python.exe` 是 ~46KB 的 trampoline——
+    它先 spawn 真正的解释器、再把自己塞进一个 job（父死子亡）。Popen 拿到的是
+    launcher 的句柄，真正的 worker 是**孙进程**；Windows 的 job 成员在进程创建时
+    确定，launcher 若在我们的 assign 之前完成 spawn，worker 永远不会被计入内存账
+    （2026-12-13 实证：launcher pid≠worker pid、失败样本 peak≈0.9MB 跑满 60s）。
+    挂起创建 → assign → resume：worker 在 launcher 恢复后才创建，按继承规则自动
+    进入同一个 job。POSIX 与非 job 模式不挂起。
     """
     started = time.monotonic()
+    suspend = os.name == "nt" and not _no_job
     try:
         proc = subprocess.Popen(command, cwd=cwd,
+                                creationflags=_CREATE_SUSPENDED if suspend else 0,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
@@ -792,6 +846,23 @@ def run_wrapped(command, max_mb, max_sec, cwd=None, _no_job=False, out_dir=None)
     if job is not None:
         import win32job
         win32job.AssignProcessToJobObject(job, int(proc._handle))  # noqa: SLF001
+    if suspend and not _resume_suspended_process(proc.pid):
+        # 恢复失败会让进程永远挂起：杀掉并如实报错，不静默运行无护栏进程。
+        proc.kill()
+        try:
+            _out, _err = proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            _out, _err = "", ""
+        if job is not None:
+            import win32job
+            win32job.TerminateJobObject(job, 0)
+        return {"command": command, "returncode": proc.returncode,
+                "terminated_by_limit": False, "limit_kind": None, "peak_rss_mb": None,
+                "elapsed_sec": round(time.monotonic() - started, 3),
+                "stdout": (_out or "")[-4000:],
+                "stderr": ((_err or "") + "\n[run_wrapped] 挂起进程恢复失败："
+                           "job 绑定未生效，运行已终止"), "stage": "pending"}
+
 
     peak_mb = None
     try:

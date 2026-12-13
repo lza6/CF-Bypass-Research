@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### 修复
+
+- `scripts/research.py::run_wrapped` 的 job 绑定竞态：uv 管理的 venv 里 `python.exe` 是 46 KB 的 trampoline（实证 launcher pid≠worker pid），此前 `AssignProcessToJobObject` 只绑到 launcher，真正的 worker 是孙进程、逃逸 PROCESS_MEMORY 上限（表现为 pytest 全量会话内约 2/3 概率 `limit_kind=time`、`peak_rss_mb≈0.9`）。改为 CREATE_SUSPENDED 创建 → 绑定 job → 恢复线程，worker 在 launcher 恢复后才创建、按继承规则自动入 job；`tests/test_research.py` 恢复进程内直接调用并新增 `peak_rss_mb ≥ 32` 断言（只绑 launcher 时该断言必红）。
+
 ## [6.7.3] - 2026-12-13
 
 ### 运维契约增量（服务面）

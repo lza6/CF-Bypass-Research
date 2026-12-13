@@ -11,3 +11,4 @@
 - 2026-12-12 站点收口拍板（用户四项）：P-1 复审重试 claude -p 原通道（实测 timeout 阻塞，不降级不伪造）；P-2 关键词补内容承载（how 第 6 节 + docs cf_clearance + FAQ 8 条）；P-3 视差与数字滚动保留并回写美学计划 §4.5 修订；P-4 后端万盾嫁接批次由本会话验证并提交收口。
 - 2026-12-12 版本线（C3 偏离登记）：12-11 拍板"站点并入 6.7.0"，v6.7.0 先发后站点批次改打非语义 tag site-2026-12-12 并在 release notes 与总状态清单 §0.1 写明，不伪造语义版本。
 - 2026-12-13 v6.7.3 门禁可靠性三决策：①memory 护栏测试改子进程 probe 隔离（根因未定，语义零放宽，直调 30/30 为等价证据）；②test_multicaptcha 两个契约测试的 cloakbrowser stub 由 test_captchas_offline 本地 fixture 上移 tests/conftest.py 共享（消灭跨文件顺序依赖）；③测试不得写真实 evidence/（write_text 拦截；marker 只由正式 accept --skip-* 产生）。
+- 2026-12-13 run_wrapped 进程拓扑修复：不用"枚举后代 assign"（仍有竞态），改 CREATE_SUSPENDED→assign→ResumeThread（race-free；trampoline 在 job 内时其 spawn 的 worker 自动继承）。代价=~50 行 ctypes 辅助；收益=研究台 `research run` 的内存护栏对真实 worker 生效（此前只 cap 住 46KB launcher）。
