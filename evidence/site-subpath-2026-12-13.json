@@ -7,9 +7,10 @@
     { "cmd": "npm run lint && npm run typecheck", "exit_code": 0 },
     { "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build", "exit_code": 0 },
     { "cmd": "npm run verify:site", "exit_code": 0, "raw_output_tail": "routes 14, axe violations 0" },
-    { "cmd": "npm run test:content / test:tokens / test:contrast / test:seo / test:bundle", "exit_code": 0, "raw_output_tail": "content 12/12, tokens 38 files 0 hardcoded, bundle initial 203103 / three 243420 / css 7524" },
-    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "50 passed (47.2s)" },
-    { "cmd": "npm run test:basepath", "exit_code": 0, "raw_output_tail": "basepath-check: pages=4 links=25 failures=0" },
+    { "cmd": "npm run test:content / test:tokens / test:contrast / test:seo / test:bundle", "exit_code": 0, "raw_output_tail": "content 12/12, tokens 38 files 0 hardcoded, bundle initial 203103 / three 243420 / css 7543" },
+    { "cmd": "npx playwright test", "exit_code": 0, "raw_output_tail": "51 passed (50.4s)" },
+    { "cmd": "npm run test:matrix", "exit_code": 0, "raw_output_tail": "button-matrix: controls=6 failures=0" },
+    { "cmd": "npm run test:basepath", "exit_code": 0, "raw_output_tail": "basepath-check: pages=14 links=27 failures=0" },
     { "cmd": "scripts/deploy-gh-pages.ps1", "exit_code": 0, "raw_output_tail": "deployed d56782c -> gh-pages e0b6429" },
     { "cmd": "npm run test:live（部署后）", "exit_code": 0, "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0" }
   ],
@@ -37,10 +38,11 @@
     "site/components/pages/{Home,Docs,Security,Benchmarks}.tsx",
     "site/app/(zh)/layout.tsx",
     "site/app/(en)/en/layout.tsx",
+    "site/app/global-not-found.tsx",
     "site/app/globals.css",
     "site/components/Reveal.tsx",
     "site/components/MetricCountUp.tsx",
-    "site/scripts/{check-basepath,serve-static,live-e2e}.mjs",
+    "site/scripts/{check-basepath,serve-static,live-e2e,button-matrix}.mjs",
     "site/tests/e2e/robustness.spec.ts",
     "scripts/deploy-gh-pages.ps1",
     ".github/workflows/site-ci.yml",
@@ -50,6 +52,13 @@
     "workflow_status.md",
     "test_ledger.md"
   ],
+  "review": {
+    "rounds": 2,
+    "round1": "Request Changes",
+    "blocking": "404 页两个恢复链接根绝对且未提交/未重建",
+    "resolved": "已提交、重建、test:basepath 对 404 页逐链接 200 断言；打印兜底与四条建议全部采纳",
+    "round2": "见复审报告（提交后复验）"
+  },
   "deployment": { "source": "d56782c", "gh_pages": "e0b6429", "previous": "e215765", "post_deploy_verified": true },
   "limitations": [
     "真机 iOS/Android 仍未手测（模拟视口 + CDP 刘海注入代替）",

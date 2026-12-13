@@ -23,3 +23,6 @@
 - [v6.7.3] `uv >= 0.11` 已禁用 `uv pip`（legacy interface 直接报错）；干净 venv 引导用 `python -m ensurepip --upgrade` + `python -m pip install -r requirements*.txt`；requirements-dev 已声明 libclang/pywin32（Windows 标记）。
 - [v6.7.3 边界] `Solver.close()` 的关缓存只挡 worker 线程；`bootstrap.py` 的 drain 超时（10s）后若仍有 GET handler 在读 store，会触发懒重连重新生成 -wal（写路径都在 worker 线程上，实际风险低）。真机长跑观察即可。
 - [v6.7.3 根因定性→已修，2026-12-13] memory 护栏测试的 pytest 会话内漂移根因=**uv venv 的 python.exe 是 trampoline**（46,592 B；实证 launcher pid 54924 ≠ worker pid 13788）：run_wrapped 的 AssignProcessToJobObject 绑的是 launcher，真 worker 是孙进程、创建时不在 job 里 → 内存上限不生效、跑满 max_sec（peak≈0.9MB 即 launcher 自身）。修复：run_wrapped 改 CREATE_SUSPENDED 创建 → assign job → 恢复线程，worker 在 launcher 恢复后才创建、按继承规则自动入 job；测试恢复进程内直接调用并新增 peak_rss_mb≥32 断言（只 cap launcher 时该断言必红）。来源：astral-sh/uv uv-trampoline（bounce.rs / README）、MSDN nested jobs。
+- [站点/已修] 子路径部署手写链接曾全根绝对（gh-pages 全站导航 404）→ withBasePath 统一 + test:basepath 门禁；任何新内链必须走该层，禁止裸 href=/...。
+- [站点/已修] Reveal 曾把 SSR 内容锁在 opacity:0（无 JS 全隐）→ CSS animation-timeline 渐进增强；新增客户端入场动画时禁止使用会污染 SSR 输出的 initial 隐藏。
+- [部署/已修] deploy-gh-pages.ps1 中文注释+无 BOM 在 PS5.1 解析失败 → 存 UTF-8 BOM；新 .ps1 沿用。

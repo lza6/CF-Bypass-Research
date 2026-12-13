@@ -165,6 +165,11 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
     }
   }
 }
+/* Printing paginates outside the scroll container: never leave a block at the
+   entry-range start state (opacity 0). */
+@media print {
+  .reveal { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
 .hero__eyebrow { animation: rise-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero h1 { animation: rise-in 480ms 70ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero__lede { animation: rise-in 480ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }

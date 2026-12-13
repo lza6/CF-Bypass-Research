@@ -34,6 +34,18 @@ test.describe("no-JS content visibility", () => {
   });
 });
 
+test("reveal blocks render when printing", async ({ page }) => {
+  await page.emulateMedia({ media: "print" });
+  await page.goto("/");
+  const cards = page.locator(".reveal");
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  const opacities = await cards.evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).opacity),
+  );
+  expect(opacities.every((value) => Number(value) === 1)).toBe(true);
+});
+
 test("subpage h1 is larger than body text", async ({ page }) => {
   await page.goto("/benchmarks/");
   const sizes = await page.evaluate(() => {

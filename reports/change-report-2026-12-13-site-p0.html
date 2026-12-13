@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>变更报告：站点子路径 P0 修复（2026-12-13）</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171e26; --ink:#e8eef3; --muted:#93a4b3; --line:#26313c; --accent:#4de3c1; --warn:#fbbf24; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 "Segoe UI", "Microsoft YaHei", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p, li { color: var(--ink); }
+  .meta, .muted { color: var(--muted); }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  code { background:var(--panel); border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto; }
+  table { width:100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); background:var(--panel); }
+  .ok { color: var(--accent); }
+  .bad { color:#fb7185; }
+  .warn { color: var(--warn); }
+  .quiz li { margin-bottom: 10px; }
+  details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:8px 0; }
+  summary { cursor:pointer; color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>变更报告：站点子路径部署 P0 修复与深层可用性</h1>
+<p class="meta">2026-12-13 · 站点批次 · 源 <code>d56782c</code> / <code>b217aaa</code> · 部署 gh-pages <code>e0b6429</code> · 回滚点 <code>e215765</code>、<code>80f32f8</code></p>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>四类验收（门禁/截图/真浏览器交互/E2E/复审）连续全绿，但线上唯一地址 <code>https://lza6.github.io/CF-Bypass-Research/</code> 的<strong>站内导航全部 404</strong>：页面内链接是根绝对路径（<code>/docs/</code>），而站点部署在子路径。四类验收只"直访 URL"，从未"点击导航"。同时 12-12 架构审查已诊断的三项用户可感知缺陷（子页 H1 与正文同权、禁 JS 内容隐藏、320 场景标签裁切）仍未执行。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>不引入 <code>next/link</code> 全站迁移，而是单一 <code>withBasePath()</code> 链接层</td><td>最小 diff、行为可预测；代价是仍需调用点自觉使用，由 <code>test:basepath</code> 兜底</td></tr>
+<tr><td>Reveal 从 motion 改为 CSS <code>animation-timeline: view()</code></td><td>无 JS 与 SSR 可见、首访 JS −38.7KB gz；Safari 无该特性 → 静态可见（有意降级，内容不丢）</td></tr>
+<tr><td>静态/≤640 直接隐藏场景 overlay 标签</td><td>信息已在 SVG 与下方表格，320 不再裁切；牺牲的是"标签浮在图上"这一装饰</td></tr>
+<tr><td>门禁放在部署形态（子路径重建 + 逐条跟随 + 404 页）</td><td>CI 时间 +~40s；换来部署形态真实可达</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<ul>
+<li><strong>链接层</strong>：新增 <code>site/lib/paths.ts</code>；header/footer/正文/语言切换/ButtonLink/favicon/404 页全部接入；<code>check-env</code> 强制 <code>SITE_BASE_PATH</code> 与站点 URL 路径一致。</li>
+<li><strong>门禁</strong>：新增 <code>scripts/check-basepath.mjs</code>（子路径重建 → 4 页 25 内链逐条跟随 → 404 页断言），接入 <code>site-ci</code>；<code>live-e2e</code> 增加 6 个桌面导航真实点击 + favicon 前缀/200。</li>
+<li><strong>可用性</strong>：<code>.section__head h1</code> 标题规则；Reveal 渐进增强；场景标签；日期 <code>nowrap</code>；新增 <code>tests/e2e/robustness.spec.ts</code> 4 用例。</li>
+<li><strong>运维</strong>：<code>deploy-gh-pages.ps1</code> 存 UTF-8 BOM（PS 5.1 可解析）；新增按钮矩阵工具 <code>test:matrix</code>。</li>
+</ul>
+
+<h2>4. 架构 / 链路</h2>
+<pre>
+内容/页面 (server)               链接生成                       部署形态
+PAGES (content/site.ts)  ──►  withBasePath()  ──►  href=/CF-Bypass-Research/docs/
+                                     ▲                          │
+next.config env: NEXT_PUBLIC_BASE_PATH = SITE_BASE_PATH          ▼
+                                     │                  GitHub Pages 项目页
+CI 构建(域根) ── test:basepath(子路径重建+跟随) ──►  gh-pages 分支 ──► 线上
+                                             └─ test:live(真实点击+axe+视口)
+</pre>
+
+<h2>5. 验证证据（实际执行）</h2>
+<table>
+<tr><th>项</th><th>结果</th></tr>
+<tr><td>lint / typecheck / content 12 / tokens / contrast / SEO / build</td><td class="ok">全绿</td></tr>
+<tr><td>verify:site（14 路由 axe，含 wcag21a）</td><td class="ok">0 违规</td></tr>
+<tr><td>Playwright</td><td class="ok">50/50</td></tr>
+<tr><td>bundle（gzip-9）</td><td class="ok">initial 203,103 / three 243,420 / css 7,524 B（预算内）</td></tr>
+<tr><td>test:basepath</td><td class="ok">pages=4 links=25 failures=0</td></tr>
+<tr><td>部署</td><td class="ok">d56782c → gh-pages e0b6429；Pages build success</td></tr>
+<tr><td>线上 test:live</td><td class="ok">14 路由 axe 0、39 视口、6 导航点击 200、favicon 200、failures=0</td></tr>
+<tr><td>线上终验探测</td><td class="ok">H1 44px/700 vs lede 16px/400；禁 JS 3 卡 opacity 1；320 可见标签 0</td></tr>
+<tr><td>压测（本地 Node 静态服务器）</td><td class="ok">6000 请求 / 32 并发 / 0 错误 / ≈2.5k RPS / p99≈30ms</td></tr>
+<tr><td>CI</td><td class="ok">site-ci 49109403645 / 49109928396；ci 49109403772 / 49109928399 / 49110890770</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>回滚：<code>git revert</code> gh-pages 的 <code>deploy: static export d56782c</code> 并推送，或对 <code>e215765</code> 重跑 <code>scripts/deploy-gh-pages.ps1</code>；代码回滚 <code>git revert b217aaa d56782c</code>。</li>
+<li>风险：Safari 无 scroll-driven animation → 卡片静态可见（可接受）；<code>withBasePath</code> 依赖调用点自觉，已由门禁兜底。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<p>真机 iOS/Android 未手测；GitHub Pages 忽略 <code>_headers</code>（frame-ancestors/COOP 不可用，B-14）；设计系统二梯队（语义字号/SiteChrome）未做；视觉回归基线未建。</p>
+
+<h2>8. 测验（6 题，答案在折叠处；自测 6/6）</h2>
+<ol class="quiz">
+<li>为什么 CI 全绿仍可能线上导航 404？（选择）<br>A. axe 规则过期 B. 构建在域根、部署在子路径，且手写 href 不被 basePath 重写 C. Lighthouse 只测首页 D. 截图分辨率不够</li>
+<li>判断：Next 的 <code>basePath</code> 会重写所有 <code>&lt;a href&gt;</code>。<br>（对/错）</li>
+<li><code>test:basepath</code> 至少必须断言哪三件事？（简答）</li>
+<li>本次 Reveal 修复后，禁 JS 用户能看到能力卡片吗？为什么？</li>
+<li>部署脚本带中文注释时为什么必须 UTF-8 BOM？（选择）<br>A. 美观 B. Windows PowerShell 5.1 按 ANSI 解析导致语法错误 C. GitHub Pages 要求 D. 减少体积</li>
+<li>线上回滚到上一版站点的两条命令路径？（简答）</li>
+</ol>
+<details><summary>答案与通过标准（≥5/6 通过；本次自测 6/6）</summary>
+<ol>
+<li>B。CI 以 <code>NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev</code>（域根）构建，部署才注入 <code>SITE_BASE_PATH</code>；basePath 不重写手写 href。</li>
+<li>错。basePath 只重写框架路由与资源，不重写手写 <code>&lt;a&gt;</code>。</li>
+<li>① 子路径构建后页面 200；② 页内每个内部链接带前缀且逐条 200；③ 404 页返回链接同样带前缀（并覆盖 favicon）。</li>
+<li>能。Reveal 改为纯 CSS 滚动驱动动画，SSR 输出可见；无 JS/不支持 animation-timeline 的浏览器滚动即见，SSR 不再有 opacity:0。</li>
+<li>B。PS 5.1 无 BOM 时按 ANSI 解码中文注释，引号/括号错位导致解析失败；BOM 后 0 错误。</li>
+<li>① <code>git revert</code> gh-pages 上 <code>deploy: static export d56782c</code> 并 push；② 对旧 SHA <code>e215765</code> 重跑 <code>scripts/deploy-gh-pages.ps1</code>（或 revert 代码提交后重新部署）。</li>
+</ol>
+</details>
+</main>
+</body>
+</html>

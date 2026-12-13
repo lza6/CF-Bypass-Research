@@ -1,4 +1,5 @@
-import './globals.css';
+import "./globals.css";
+import { withBasePath } from "@/lib/paths";
 
 export default function GlobalNotFound() {
   return (
@@ -11,13 +12,17 @@ export default function GlobalNotFound() {
       <body>
         <main className="container section">
           <p className="hero__eyebrow">404</p>
-          <h1 style={{ margin: 0, fontSize: 40, letterSpacing: '-0.02em' }}>页面不存在</h1>
-          <p style={{ color: 'var(--muted)', marginTop: 12 }}>This page does not exist.</p>
+          <h1 style={{ margin: 0, fontSize: 40, letterSpacing: "-0.02em" }}>
+            页面不存在
+          </h1>
+          <p style={{ color: "var(--muted)", marginTop: 12 }}>
+            This page does not exist.
+          </p>
           <div className="hero__actions">
-            <a className="btn btn--primary" href="/">
+            <a className="btn btn--primary" href={withBasePath("/")}>
               回首页 / Home
             </a>
-            <a className="btn" href="/en/">
+            <a className="btn" href={withBasePath("/en/")}>
               English
             </a>
           </div>

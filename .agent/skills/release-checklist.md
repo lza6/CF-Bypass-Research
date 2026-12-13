@@ -16,6 +16,9 @@
 9. `git tag vX.Y.Z` → `gh release create`（附验证摘要与回滚说明）。
 10. 部署：站点= `scripts/deploy-gh-pages.ps1`（含 .nojekyll）；服务端无生产环境，按 total 状态清单既定边界不部署。
 
+17. 子路径部署：站点若部署在项目页（`/CF-Bypass-Research`），发布前必跑 `npm run test:basepath`（子路径重建 + 逐条跟随内链 + 404 页链接）与 `npm run test:live`（部署后真实点击导航/favicon）；CI 用域根构建，**部署形态必须单独验收**（2026-12-13 线上全站导航 404 事故的根因就是只直访 URL）。
+18. 含中文注释的 `.ps1` 必须 UTF-8 BOM（否则 Windows PowerShell 5.1 解析失败；pwsh 7 不受影响）。判断：`powershell -NoProfile -File <script>` 能通过参数阶段。
+
 退出条件：CI 双绿 + acceptance.json passed + tag 存在 + 部署冒烟通过（或明确标注阻塞）。
 
 

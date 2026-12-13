@@ -28,3 +28,5 @@
 | 站点全链（6.7.3） | build/CSP 18 hash/content 12-12/tokens 38 文件/contrast/seo 18 行/bundle 240,920·243,420·7,564/verify:out(带 env)/verify:site axe 0/Playwright 46-46/LHCI 桌面 100×4·移动 100×4 | 12-13 |
 | run.py ui / realcalls / e2e（4de2467+工作树） | 70/70 · 46/46 · 40/40 | 12-13 |
 | loadtest hot/cold/share（6.7.3） | hot 4,872.4 QPS / p99 3.51ms / 0 错；cold 32 请求 0 拒绝；share 4 进程仅 3 次真求解 | 12-13 |
+
+| 站点子路径批次（12-13 晚） | Playwright 50/50；test:basepath 4 页 25 内链 0 裸路径；test:live 线上 failures=0（14 路由/39 视口/6 导航点击）；bundle 203,103 B | 12-13 |

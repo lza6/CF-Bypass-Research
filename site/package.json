@@ -29,7 +29,8 @@
     "serve:out": "node scripts/serve-static.mjs",
     "test:live": "node scripts/live-e2e.mjs",
     "test:load": "node scripts/load-test.mjs",
-    "test:basepath": "node scripts/check-basepath.mjs"
+    "test:basepath": "node scripts/check-basepath.mjs",
+    "test:matrix": "node scripts/button-matrix.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

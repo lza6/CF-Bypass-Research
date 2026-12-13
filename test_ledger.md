@@ -38,8 +38,9 @@
 | 场景控件 | `scene controls select a node…` 等 4 用例 | `site/tests/e2e/site.spec.ts` | 通过 |
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
 | 按钮级矩阵（W2） | 5 用例：墙场景↔表格 aria-current 联动、三内链真实落地、复制失败显式提示、关键词承载（how 5 词 + docs cf_clearance + FAQ 8 条 + ScraperAPI）、skip-link+主题后控件可点 | `site/tests/e2e/controls.spec.ts` | **5/5 通过**（2026-12-12） |
-| 全量 E2E | `npx playwright test` | 四份 spec（site/viewport/controls/robustness） | **50/50 通过**（2026-12-13 晚，含新增 robustness） |
-| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 重建 + 跟随 4 页 25 条内链 200、0 裸路径（2026-12-13，接入 site-ci） |
+| 全量 E2E | `npx playwright test` | 四份 spec（site/viewport/controls/robustness） | **51/51 通过**（2026-12-13 晚，含 no-JS/H1/场景标签/日期/print 用例） |
+| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件点击→状态→截图 0 失败（2026-12-13，证据 `evidence/button-matrix-2026-12-13.json`） |
+| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 27 内链 200、0 裸路径、404 页链接 200（2026-12-13，接入 site-ci） |
 | 线上交互验收 | `npm run test:live`（`-- <baseUrl>` 可覆盖目标） | `site/scripts/live-e2e.mjs` | 14 路由 axe 0（含 wcag21a）、39 组视口、6 导航真实点击 200 + favicon 200、步进器点击/键盘、主题持久化、reduced-motion（2026-12-13 部署 `e0b6429` 后 `failures=0`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / ≈2.5k RPS / p99 ≈30ms（node 静态服务器，非生产口径） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100×4 / 98–100（LCP 0.4–1.1s、CLS 0） |

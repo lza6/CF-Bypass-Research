@@ -14,3 +14,5 @@
 - 后端：标准环境 pytest 1320 passed / 3 failed（test_research 既存环境，HEAD worktree 同红）/ 8 skipped（1331 collected = facts）；Go 58 Test -race 全绿；validate-docs 13 处一致；golden 因 retryable 字段更新（docs/API.md 已同源说明）。
 - 部署：gh-pages 1237e37（自 133d22a，SHA 无 -dirty）；线上 9 路由 200、how 5 词、docs cf_clearance、FAQ 8 条、sitemap lastmod 2026-12-12、benchmarks 1331、404 正确、320px 零溢出。CI：ci(dac232e) success、site-ci success。
 - v6.7.2（2026-12-12，本机+线上实跑）：acceptance=passed（UI 70/realcalls 46/E2E 40/review PASS，证据 git_sha=51a2f33）；CI ci@ac4693c、site-ci@95ca6ad 双绿；gh-pages deploy 5e080ef；Turnstile 码映射以官方 error-codes 表为准（300*=Retry Yes、110200=Retry No）；research-doctor 因上游示例二进制缺失跳过（只影响 stage2 断言）。
+
+时间：2026-12-13（晚，子路径批次）。- 站点：lint/typecheck/build/verify:site(axe0)/content 12/tokens/contrast/seo/bundle(initial 203,103)/Playwright 50-50/test:basepath(25 内链 0 裸路径, 404 页断言) 全绿；部署 d56782c -> e0b6429；线上 test:live failures=0（14 路由 axe0、39 视口、6 导航点击 200、favicon 200），线上实测 H1 44px-700、禁 JS 3 卡 opacity1、320 静态标签 0。

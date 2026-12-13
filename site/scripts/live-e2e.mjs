@@ -153,10 +153,13 @@ try {
         fail(`nav link disappeared: ${href}`);
         continue;
       }
-      const [response] = await Promise.all([
-        page.waitForNavigation({ waitUntil: 'networkidle', timeout: 45_000 }).catch(() => null),
-        link.click(),
-      ]);
+      const responsePromise = page
+        .waitForResponse((response) => response.request().isNavigationRequest(), {
+          timeout: 15_000,
+        })
+        .catch(() => null);
+      await link.click();
+      const response = await responsePromise;
       const status = response ? response.status() : null;
       const ok = status === 200;
       i.navClicks.push({ href, status, ok });

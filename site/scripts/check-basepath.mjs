@@ -10,7 +10,22 @@ import { fileURLToPath } from 'node:url';
 const PREFIX = (process.argv[2] || '/CF-Bypass-Research').replace(/\/+$/, '');
 const PORT = Number(process.env.BASEPATH_PORT || 3103);
 const BASE = `http://127.0.0.1:${PORT}${PREFIX}/`;
-const PAGES = ['/', '/docs/', '/en/', '/benchmarks/'];
+const PAGES = [
+  '/',
+  '/how-it-works/',
+  '/benchmarks/',
+  '/docs/',
+  '/security/',
+  '/changelog/',
+  '/styleguide/',
+  '/en/',
+  '/en/how-it-works/',
+  '/en/benchmarks/',
+  '/en/docs/',
+  '/en/security/',
+  '/en/changelog/',
+  '/en/styleguide/',
+];
 const failures = [];
 
 function run(command, args, env) {
@@ -76,19 +91,45 @@ try {
     }
     const html = await response.text();
     const hrefs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+    const pageSeen = new Set();
     for (const href of hrefs) {
       if (!href.startsWith('/') || href.startsWith('//')) continue;
       if (href.startsWith(`${PREFIX}/`) || href === PREFIX) {
+        if (pageSeen.has(href)) continue;
+        pageSeen.add(href);
+        entry.links += 1;
         if (seen.has(href)) continue;
         seen.add(href);
         const target = `http://127.0.0.1:${PORT}${href}`;
         const check = await fetch(target);
         report.links.push({ href, status: check.status });
-        entry.links += 1;
         if (check.status !== 200) failures.push(`${route} -> ${href}: ${check.status}`);
         continue;
       }
       failures.push(`${route}: unprefixed internal href ${href}`);
+    }
+  }
+
+  // The 404 page ships its own nav back to the site root; it bypassed every
+  // in-page crawl until now.
+  const missingUrl = `${BASE}does-not-exist-check/`;
+  const missing = await fetch(missingUrl);
+  const notFound = { url: missingUrl, status: missing.status, hrefs: [] };
+  report.notFound = notFound;
+  if (missing.status !== 404) {
+    failures.push(`404 page: status ${missing.status}`);
+  } else {
+    const html = await missing.text();
+    const hrefs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+    for (const href of hrefs) {
+      if (!href.startsWith('/') || href.startsWith('//')) continue;
+      notFound.hrefs.push(href);
+      if (!href.startsWith(`${PREFIX}/`) && href !== PREFIX) {
+        failures.push(`404 page: unprefixed internal href ${href}`);
+        continue;
+      }
+      const check = await fetch(`http://127.0.0.1:${PORT}${href}`);
+      if (check.status !== 200) failures.push(`404 page -> ${href}: ${check.status}`);
     }
   }
 } catch (error) {

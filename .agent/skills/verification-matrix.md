@@ -19,4 +19,6 @@
 
 站点补充（2026-12-12）：按钮级矩阵 `site/tests/e2e/controls.spec.ts`（场景↔表格 aria-current 联动/上下文内链真实落地/复制失败三态/词表内容互证/skip-link+主题）；全量 e2e 46/46；`keywords.json` 的 placement 只是声明，验收必须 curl 线上逐词 grep ≥1。
 
-站点线上验收（2026-12-13）：`cd site && npm run test:live` 对部署产物跑真实浏览器验收（14 路由 axe 含 wcag21a、13 宽视口矩阵、步进器点击/键盘、主题持久化、reduced-motion；证据 `evidence/live-e2e-<date>.json`，截图 `plans/证据/live-e2e-<date>/`，全部仓库相对路径）。`npm run test:load` 配 `npm run serve:out` 做本地压测（下限口径；python `http.server` 默认 backlog 5 在 32 并发下 ECONNREFUSED，会假红）。截图主题必须用独立 context + `addInitScript` 钉住 `localStorage.cf-theme` 并在拍前断言 `dataset.theme`——`emulateMedia` 会被已知主题覆盖。
+站点线上验收（2026-12-13）：`cd site && npm run test:live` 对部署产物跑真实浏览器验收（14 路由 axe 含 wcag21a、13 宽视口矩阵、6 导航真实点击、favicon 前缀/200、步进器点击/键盘、主题持久化、reduced-motion；证据 `evidence/live-e2e-<date>.json`，截图 `plans/证据/live-e2e-<date>/`，全部仓库相对路径）。`npm run test:load` 配 `npm run serve:out` 做本地压测（下限口径；python `http.server` 默认 backlog 5 在 32 并发下 ECONNREFUSED，会假红）。截图主题必须用独立 context + `addInitScript` 钉住 `localStorage.cf-theme` 并在拍前断言 `dataset.theme`——`emulateMedia` 会被已知主题覆盖。
+
+子路径部署（2026-12-13 线上 P0 教训）：GitHub Pages 项目页部署在 `/CF-Bypass-Research`，Next `basePath` 只重写框架资源与 metadata，**不重写手写 `<a href>`**；CI 用域根构建、部署用子路径时，"页面 200"不等于"站内可导航"。门禁 `npm run test:basepath`（子路径重建 + 逐条跟随内链，已接入 site-ci）+ `test:live` 的导航点击断言。修复模式=`lib/paths.ts::withBasePath` 统一前缀（header/footer/正文/语言切换/ButtonLink/favicon），`check-env` 强制 `SITE_BASE_PATH` 与站点 URL 路径一致。另：含中文注释的 `.ps1` 必须存 UTF-8 BOM，否则 Windows PowerShell 5.1 解析失败（pwsh 7 不受影响）。按钮级矩阵：`npm run test:matrix`（每控件点击→状态→截图+JSON）。
