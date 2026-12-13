@@ -393,13 +393,15 @@ def test_turnstile_config_error_is_reported_via_dom_bridge():
     b.ts_state = {"token": "", "interactive": False, "error": "110100"}
     b.ts_box = dict(TS_BOX)
     s = solver_with(b)
+    t0 = time.monotonic()
     try:
         assert wait_until(lambda: s.health()[0] == 200)
         with pytest.raises(SolveError) as ei:
             s.solve(HOST, timeout=1.5, want="turnstile", sitekey="0xAAA")
         assert ei.value.code is ErrorCode.UNSOLVED
         assert ei.value.retryable is False, "配置类错误码必须不可重试"
-        assert b.clicks == []
+        assert b.clicks == [], "配置类错误不该再烧点击"
+        assert time.monotonic() - t0 < 3, "配置类错误必须早退，不能等满预算"
     finally:
         s.close()
 

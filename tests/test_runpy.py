@@ -423,3 +423,35 @@ def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
     assert seen, "至少应发起一次领域复审"
     assert all("--base" in c and c[c.index("--base") + 1] == "v6.7.3" for c in seen)
     assert "VERDICT: PASS" in out.read_text(encoding="utf-8")
+
+
+def test_cmd_review_rejects_unparseable_base(tmp_path):
+    mod = _load_runpy()
+    out = tmp_path / "r.md"
+    assert mod.cmd_review(argparse.Namespace(out=str(out), review_base="-oops")) == 1
+    assert mod.cmd_review(argparse.Namespace(out=str(out), review_base="no-such-ref-xyz")) == 1
+    assert not out.exists(), "坏 ref 不得产出复审报告"
+
+
+def test_cmd_accept_forwards_review_base(monkeypatch, tmp_path):
+    mod = _load_runpy()
+    captured = {}
+
+    monkeypatch.setattr(mod, "cmd_verify", lambda a: 0)
+    monkeypatch.setattr(mod, "cmd_realcalls", lambda a: 0)
+    monkeypatch.setattr(mod, "cmd_e2e", lambda a: 0)
+    monkeypatch.setattr(mod, "cmd_report", lambda a: 0)
+    monkeypatch.setattr(mod, "run", lambda cmd: 0)
+
+    def fake_review(ns):
+        captured["ns"] = ns
+        return 0
+
+    monkeypatch.setattr(mod, "cmd_review", fake_review)
+    args = argparse.Namespace(
+        port=0, no_auth=False, skip_browser=False, skip_smoke=False, fast=False,
+        skip_research_doctor=True, skip_review=False, review_base="v6.7.3",
+        out="", json_out="",
+    )
+    assert mod.cmd_accept(args) == 0
+    assert captured["ns"].review_base == "v6.7.3", "accept 必须把 --review-base 传给复审轨"

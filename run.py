@@ -526,6 +526,16 @@ def cmd_review(a):
                      "tests/test_strategies.py", "tests/test_properties.py"]),
     ]
     review_base = str(getattr(a, "review_base", "") or "").strip()
+    if review_base:
+        # 手滑的 ref（拼错/已删 tag/以 - 开头）会让第一个领域子进程报出含糊的 git 错，
+        # 和"复审发现问题"无法区分；这里一次性验明，失败早退并给明确原因。
+        if review_base.startswith("-") or subprocess.run(
+            ["git", "rev-parse", "--verify", f"{review_base}^{{commit}}"],
+            cwd=str(ROOT), capture_output=True,
+        ).returncode != 0:
+            print(f"FAIL: --review-base {review_base!r} 不是可解析的 commit/tag；"
+                  "先用 `git rev-parse --verify <ref>^{commit}` 确认", file=sys.stderr)
+            return 1
     reports = []
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")

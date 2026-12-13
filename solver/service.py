@@ -1504,7 +1504,7 @@ class Solver:
         if want is Want.TURNSTILE:
             widget_error = ""
             clicks = 0
-            last_click = 0.0
+            last_attempt = 0.0
             while time.monotonic() < deadline:
                 try:
                     state = page.evaluate(READ_TURNSTILE_STATE)
@@ -1515,6 +1515,16 @@ class Solver:
                 value = str(state.get("token") or "")
                 if state.get("error"):
                     widget_error = str(state["error"])
+                    # 配置类错误（sitekey/域不匹配等）重试无意义：别把两次点击和剩余预算
+                    # 烧在它上面，按既有错误契约立即失败（retryable=False）。
+                    if widget_error_is_config(widget_error):
+                        raise SolveError(
+                            ErrorCode.UNSOLVED,
+                            f"Turnstile widget 渲染失败：{widget_error[:160]}",
+                            stage="wait",
+                            hint="确认 sitekey 与目标域匹配；测试可用官方测试 sitekey 1x00000000000000000000AA",
+                            retryable=False,
+                        )
                 if value:
                     return value, "cf-turnstile-response"
                 # 交互式 widget：widget 自己说"要人点"才点，最多两次；点不出来就交给纯等待，
@@ -1523,10 +1533,13 @@ class Solver:
                     token=value,
                     interactive=bool(state.get("interactive")),
                     clicks=clicks,
-                    since_click=time.monotonic() - last_click,
-                ) and self._click_turnstile(page):
-                    clicks += 1
-                    last_click = time.monotonic()
+                    since_click=time.monotonic() - last_attempt,
+                ):
+                    # 失败尝试也记时：否则选择器一直不命中时，每轮 poll 都重扫
+                    # （2×500ms）把轮询节奏拖垮，与"失败要便宜"相反。
+                    last_attempt = time.monotonic()
+                    if self._click_turnstile(page):
+                        clicks += 1
                 time.sleep(POLL_INTERVAL)
             if widget_error:
                 # widget_error 是页面 error-callback 的任意文本；只有数字错误码与
