@@ -450,8 +450,19 @@ def test_cmd_accept_forwards_review_base(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "cmd_review", fake_review)
     args = argparse.Namespace(
         port=0, no_auth=False, skip_browser=False, skip_smoke=False, fast=False,
-        skip_research_doctor=True, skip_review=False, review_base="v6.7.3",
+        skip_research_doctor=True, skip_review=False, review_base="HEAD",
         out="", json_out="",
     )
     assert mod.cmd_accept(args) == 0
-    assert captured["ns"].review_base == "v6.7.3", "accept 必须把 --review-base 传给复审轨"
+    assert captured["ns"].review_base == "HEAD", "accept 必须把 --review-base 传给复审轨"
+
+
+def test_review_base_ok_handles_git_failures(monkeypatch):
+    mod = _load_runpy()
+
+    def boom(*a, **k):
+        raise OSError("git not found")
+
+    monkeypatch.setattr(mod.subprocess, "run", boom)
+    assert mod.review_base_ok("v6.7.3") is False
+    assert mod.review_base_ok("-bad") is False
