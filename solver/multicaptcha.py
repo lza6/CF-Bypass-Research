@@ -162,6 +162,26 @@ def validate_request(body: dict) -> None:
     if payload is not None and not isinstance(payload, dict):
         raise SolveError(
             ErrorCode.INVALID_REQUEST, "verify_payload 必须是对象", stage="validate")
+    # pre_actions 原样进 `captchas/common/browser.run_pre_actions`，每项按 dict 取键；
+    # 非数组/非对象会在执行期 AttributeError/TypeError → 500（实测复现），按契约应为 400。
+    pre = body.get("pre_actions")
+    if pre is not None:
+        if not isinstance(pre, list) or not all(isinstance(a, dict) for a in pre):
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST,
+                "pre_actions 必须是数组且每项为对象", stage="validate")
+        for a in pre:
+            for key in ("selector", "value"):
+                v = a.get(key)
+                if v is not None and not isinstance(v, str):
+                    raise SolveError(
+                        ErrorCode.INVALID_REQUEST,
+                        f"pre_actions[].{key} 必须是字符串", stage="validate")
+            t = a.get("timeout")
+            if t is not None and (isinstance(t, bool) or not isinstance(t, (int, float))):
+                raise SolveError(
+                    ErrorCode.INVALID_REQUEST,
+                    "pre_actions[].timeout 必须是数字", stage="validate")
 
 
 def _is_unusable_dependency(exc: BaseException) -> bool:
@@ -482,7 +502,7 @@ def handle_compat_bypass(
     mc_body = dict(body)          # 不可变：不改调用方的 dict（它后面主链路还要用）
     mc_body["type"] = want
     url = mc_body.get("url") or ""
-    # 自带规范 URL 的类型（botguard/perimeterx/aliyun/arkose）允许省略 url
+    # 自带规范 URL 的类型（botguard/perimeterx/aliyun）允许省略 url
     if url or want not in SELF_URL_TYPES:
         if not isinstance(url, str) or not url.startswith(("http://", "https://")):
             raise SolveError(ErrorCode.INVALID_REQUEST,

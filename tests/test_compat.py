@@ -561,6 +561,7 @@ def test_registry_runs_mc_task(monkeypatch, tmp_path):
     monkeypatch.setattr(mc, "_TIMEOUT_GRACE", 5.0)
 
     class _S:
+        def _check_target(self, host): return None
         def _entry_for(self, host): return None
         def solve(self, *a, **k):  # pragma: no cover - 不该走主链路
             raise AssertionError("mc 任务不该走主链路")
@@ -618,6 +619,7 @@ def test_result_payload_for_mc_alias_token():
 
 def test_result_id_must_be_non_empty():
     class _S:
+        def _check_target(self, host): return None
         def _entry_for(self, host): return None
         def solve(self, *a, **k):  # pragma: no cover
             raise AssertionError
@@ -644,6 +646,7 @@ def test_mc_timeout_maps_to_ecosystem_code(monkeypatch):
     monkeypatch.setattr(mc, "_TIMEOUT_GRACE", 3.0)
 
     class _S:
+        def _check_target(self, host): return None
         def _entry_for(self, host): return None
         def solve(self, *a, **k):  # pragma: no cover
             raise AssertionError("不该走主链路")
@@ -685,6 +688,7 @@ def test_mc_path_uses_sticky_egress(monkeypatch):
         egress_id = "ip:10.1.1.1"
 
     class _S:
+        def _check_target(self, host): return None
         def _entry_for(self, host): return _Entry()
         def solve(self, *a, **k):  # pragma: no cover
             raise AssertionError
@@ -713,6 +717,7 @@ def test_mc_path_tolerates_egress_lookup_failure(monkeypatch):
     monkeypatch.setattr(mc, "_TIMEOUT_GRACE", 3.0)
 
     class _S:
+        def _check_target(self, host): return None
         def _entry_for(self, host):
             raise RuntimeError("pool broken")
         def solve(self, *a, **k):  # pragma: no cover

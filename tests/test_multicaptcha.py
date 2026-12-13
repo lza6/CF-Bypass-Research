@@ -649,6 +649,19 @@ def test_http_solve_post_fetch_shape_is_400(live_service, bad):
     assert status == 400 and body.get("error")
 
 
+@pytest.mark.parametrize("bad", ["click", {"type": "click"}, 5,
+                                  [{"type": "click", "selector": 5}],
+                                  [{"type": "fill", "selector": "#a", "value": 5}],
+                                  [{"type": "click", "timeout": "10s"}]])
+def test_http_solve_pre_actions_shape_is_400(live_service, bad):
+    """pre_actions 非数组/元素非对象：执行期会 AttributeError/TypeError → 500，须 400。"""
+    base, _ = live_service
+    status, body = _post(base, {"url": "https://1.1.1.1/", "want": "turnstile_x",
+                                "sitekey": "sk", "real_page": True,
+                                "pre_actions": bad})
+    assert status == 400 and "pre_actions" in body["error"]
+
+
 def test_http_solve_verify_payload_must_be_object(live_service):
     base, _ = live_service
     status, body = _post(base, {"url": "https://1.1.1.1/", "want": "turnstile_x",
@@ -680,12 +693,25 @@ def test_http_route_auto_private_post_fetch_blocked(live_service, monkeypatch):
     s = svc.Handler.solver
     s._allow_private_hosts = False
     try:
+        # sitekey 必须给：否则 400 来自"缺 sitekey"，这条用例对守卫是假阳性（复审 R1）
         status, body = _post(base, {"url": "https://1.1.1.1/", "route": "auto",
+                                    "sitekey": "sk",
                                     "post_fetch": [{"url": "http://169.254.169.254/latest/"}]})
     finally:
         s._allow_private_hosts = True
     assert status == 400, body
+    assert "受限" in body["error"], "400 必须来自子 URL 守卫，而不是别的校验"
     assert calls == [], "守卫必须在分发前拒绝，求解器一次都不该被调用"
+
+    s._allow_private_hosts = False
+    try:
+        status, body = _post(base, {"url": "https://1.1.1.1/", "route": "auto",
+                                    "sitekey": "sk",
+                                    "post_fetch": [{"url": "ftp://example.com/x"}]})
+    finally:
+        s._allow_private_hosts = True
+    assert status == 400 and "post_fetch.url" in body["error"]
+    assert calls == [], "非 http(s) 子 URL 同样必须在分发前拒绝"
 
 
 def test_http_solve_verify_url_and_page_url_private_host_blocked(live_service):
@@ -695,7 +721,7 @@ def test_http_solve_verify_url_and_page_url_private_host_blocked(live_service):
     s._allow_private_hosts = False
     try:
         for field in ("verify_url", "page_url"):
-            status, body = _post(base, {"url": "https://example.com/", "want": "turnstile_x",
+            status, body = _post(base, {"url": "https://1.1.1.1/", "want": "turnstile_x",
                                         "sitekey": "sk", field: "http://169.254.169.254/latest/"})
             assert status == 400, f"{field} 未拦截: {body}"
     finally:

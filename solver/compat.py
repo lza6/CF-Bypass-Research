@@ -536,6 +536,11 @@ class TaskRegistry:
         if entry is not None and not body.get("proxy"):
             body["proxy"] = entry.raw_url
         try:
+            # 第三条入口也接同一套校验：扩展类型的最小字段 + 子 URL 守卫。
+            # 当前 CompatSpec 不转发 pre_actions/post_fetch/verify_url，这里暂不可达；
+            # 但"校验挂入口"的写法已经漏过一次（复审 C1），新字段进来前先把闸合上。
+            mc.validate_request(body)
+            mc.validate_sub_urls(body, self._solver._check_target)
             result = _asyncio.run(mc.solve_async(body, timeout_s=COMPAT_SOLVE_TIMEOUT))
         except SolveError as e:
             code = COMPAT_ERROR_BY_CODE.get(e.code, "ERROR_INTERNAL")

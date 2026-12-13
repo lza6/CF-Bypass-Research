@@ -134,7 +134,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 
 | `want` | 厂商 / 产物 | 额外必填 | 说明 |
 |---|---|---|---|
-| `turnstile_x` | Turnstile widget → `token` | `sitekey` + `url` | 与主链路 `turnstile` 是**两套实现**；CF 站请用主链路 |
+| `turnstile_x` | Turnstile widget → `token` | `sitekey` + `url` | 与主链路 `turnstile` 是**两套实现**；CF 站请用主链路；可选 `page_url` 指定拦截 origin（verify 模式配合 `verify_url`） |
 | `recaptcha_x` | reCAPTCHA v2/v3/invisible → `token` | `sitekey` + `url` | `version`：`v2`（默认）/`v3`/`invisible`；可加 `enterprise`、`secret`、`classifier` |
 | `hcaptcha` | hCaptcha → `token` | `sitekey` + `url` | `action:"invisible"` 走 execute 路径 |
 | `cloudflare_x` | `cf_clearance` | `url` | 另一套 CF 实现（route 拦截）；**常规用途请用主链路 `clearance`** |
@@ -169,11 +169,12 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
   `real_page` 路径生效：走 verify 或 invisible 时传了也会被忽略。
 - `post_fetch` 每项必须是含 `url` 的对象，缺失或非对象一律 400（不会拖到执行期报 500）。
 - `post_fetch[].url` / `verify_url` / `page_url` 与顶层 `url` 走同一道 SSRF 守卫
-  （显式 `want` 与 `route=auto` 自动分发两条入口共用同一实现）：非 http(s)、解析不到
-  域名、或解析到私网/回环/链路本地地址一律 400；`post_fetch` 必须是数组且每项为含
-  `url` 的对象，`verify_payload` 必须是对象。
+  （`/solve` 显式 want、`route=auto` 自动分发、YesCaptcha `/createTask` 三条入口共用
+  同一实现）：非 http(s)、URL 里取不出 host、或解析到私网/回环/链路本地地址一律 400
+  （DNS 解析失败是 502 transport，不是 400）；`post_fetch` 必须是数组且每项为含 `url`
+  的对象，`verify_payload` 必须是对象，`pre_actions` 必须是数组且每项为对象。
 
-- **出口粘性（cookie 类必读）**：`cloudflare_x` / `awswaf_x` / `datadome` / `perimeterx` /
+- **出口粘性（所有带 `url` 的类型都适用）**：`cloudflare_x` / `awswaf_x` / `datadome` / `perimeterx` /
   `akamai` 的产物**绑出口 IP**。服务端在调用方未显式给 `proxy` 时，会沿用主链路为该域
   粘住的出口（代理池），并在响应里回传 `egress_id`。**客户端回放必须走同一出口**，
   否则 cookie 立刻失效（表现为静默 403）。
