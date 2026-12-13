@@ -251,5 +251,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 真机 E2E `scripts/turnstile_graft_e2e.py`（新增） | **PASS**：real_page 5.2s 出 `XXXX.DUMMY.TOKEN.XXXX`；verify 5.3s、`verify_status=200`、本地端点实收注入 token + payload | `evidence/graft-turnstile-e2e-2026-12-14.json` |
 | 压测 `scripts/loadtest.py` 三模式 | **hot** 60,853 req/10s → 6,084 QPS，p50 1.26ms/p99 2.7ms，0 错误；**cold** 32 并发准入 32/32、32 次求解、p99 1.22s、0 错误；**share** 4 进程 × 5 轮 → solves=5、hits=15、failures=0 | `evidence/loadtest-2026-12-14.json` |
 | 真机边界 | 本地 Chromium 经 `CLOAKBROWSER_BINARY_PATH` 绕过 license；测试 key 恒通过 ⇒ 只证明机械链路，**stealth/真实挑战成功率仍待专有二进制**（与 R-1 结论一致） | 两文件 `limits` 字段 |
+| 热更新（滚动重启）演练 `scripts/hot_update_drill.py` | **17/17 通过**（55.6s）：排空 `/health` 202→exit 0、新进程先行、滚动期另一 worker 171 请求 0 失败、无 traceback | `evidence/hot-update-2026-12-14.json` |
 
 **新增可复跑资产**：`scripts/turnstile_graft_e2e.py`（本地页 + 官方测试 key，走 `handle_compat_bypass` 同一入口；`--json-out` 直接进 evidence）。verify 场景必须给带路径 `page_url` —— `route_glob` 对裸域会改写成 `/**`，把子路径一起拦截，POST 到不了本地端点（本轮实测踩到并写入脚本注释）。
