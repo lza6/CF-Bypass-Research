@@ -136,12 +136,19 @@ try {
     const iconHref = await page.locator('link[rel="icon"]').first().getAttribute('href');
     i.faviconHref = iconHref;
     i.faviconPrefixed = !!iconHref && iconHref.startsWith(`${basePath}/`);
-    const faviconResponse = iconHref
-      ? await page.request.get(new URL(iconHref, BASE).toString())
-      : null;
-    i.faviconOk = !!faviconResponse && faviconResponse.status() === 200;
+    let faviconStatus = null;
+    for (let attempt = 0; attempt < 5 && faviconStatus === null; attempt += 1) {
+      try {
+        const faviconResponse = iconHref ? await fetch(new URL(iconHref, BASE)) : null;
+        faviconStatus = faviconResponse ? faviconResponse.status : null;
+      } catch {
+        await page.waitForTimeout(400);
+      }
+    }
+    i.faviconStatus = faviconStatus;
+    i.faviconOk = faviconStatus === 200;
     if (!i.faviconPrefixed || !i.faviconOk) {
-      fail(`favicon ${JSON.stringify(iconHref)} prefixed=${i.faviconPrefixed} status=${faviconResponse ? faviconResponse.status() : null}`);
+      fail(`favicon ${JSON.stringify(iconHref)} prefixed=${i.faviconPrefixed} status=${faviconStatus}`);
     }
     i.navClicks = [];
     for (const href of i.navHrefs) {
@@ -185,6 +192,7 @@ try {
     if (!i.notFoundOk) {
       fail(`404 page: status=${i.notFoundStatus} hrefs=${JSON.stringify(i.notFoundHrefs)}`);
     }
+    await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
 
     const nodes = page.locator('.pipeline__node');
     i.nodeCount = await nodes.count();

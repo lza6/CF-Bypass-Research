@@ -1,6 +1,6 @@
 {
   "base": "https://lza6.github.io/CF-Bypass-Research/",
-  "generatedAt": "2026-12-13T13:15:15.551Z",
+  "generatedAt": "2026-12-13T13:43:18.265Z",
   "routes": [
     {
       "route": "https://lza6.github.io/CF-Bypass-Research/",
@@ -201,6 +201,7 @@
     "navPrefixed": true,
     "faviconHref": "/CF-Bypass-Research/favicon.svg",
     "faviconPrefixed": true,
+    "faviconStatus": 200,
     "faviconOk": true,
     "navClicks": [
       {
@@ -235,6 +236,12 @@
       }
     ],
     "navOk": true,
+    "notFoundStatus": 404,
+    "notFoundHrefs": [
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/en/"
+    ],
+    "notFoundOk": true,
     "nodeCount": 8,
     "initialPressed": true,
     "clickPressed": true,
