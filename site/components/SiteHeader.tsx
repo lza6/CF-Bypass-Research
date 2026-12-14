@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DICT, NAV_KEYS, PAGES, SITE, type Locale } from "@/content/site";
-import { BASE_PATH, withBasePath } from "@/lib/paths";
+import { stripBasePath, withBasePath } from "@/lib/paths";
 import ThemeToggle from "@/components/ThemeToggle";
 
 function languageTarget(locale: Locale, pathname: string): string {
@@ -13,15 +13,6 @@ function languageTarget(locale: Locale, pathname: string): string {
   }
   if (pathname === "/en/") return "/";
   return pathname.replace(/^\/en/, "") || "/";
-}
-
-function stripBasePath(path: string): string {
-  // usePathname() 在带 basePath 的部署上是否保留前缀随 Next 版本而变；
-  // 统一归一后再拼语言链接/判 aria-current，避免双重前缀。
-  if (BASE_PATH && path.startsWith(BASE_PATH)) {
-    return path.slice(BASE_PATH.length) || "/";
-  }
-  return path;
 }
 
 export default function SiteHeader({ locale }: { locale: Locale }) {

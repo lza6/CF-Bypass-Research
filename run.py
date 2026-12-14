@@ -537,11 +537,14 @@ def cmd_review(a):
         # 逼近 1800s 超时；拆成三块，每块 diff 更小、失败可定位。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                        "run.py", ".github"]),
+                        "run.py", ".github/workflows/ci.yml"]),
+        # package.json 的 script 指向 site/scripts/*，必须与它一起审：分到 site-app
+        # 时复审只能看到「五个 npm 命令指向本 diff 里不存在的文件」（2026-12-14 连续
+        # 三轮误判为缺文件，最后一轮直接判 P1）。site-ci.yml 同理与站点脚本同域。
         ("site-app", ["site/app", "site/components", "site/lib", "site/content",
-                      "site/data", "site/next.config.ts", "site/package.json",
-                      "site/public"]),
-        ("site-tooling", ["site/scripts", "site/tests", "site/README.md"]),
+                      "site/data", "site/next.config.ts", "site/public"]),
+        ("site-tooling", ["site/scripts", "site/tests", "site/README.md",
+                          "site/package.json", ".github/workflows/site-ci.yml"]),
         ("scripts", ["scripts"]),
         ("tests-core", ["tests/test_service.py", "tests/test_governance.py",
                         "tests/test_ratelimit.py", "tests/test_cache.py",

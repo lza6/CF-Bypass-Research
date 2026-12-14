@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 process.env.NEXT_PUBLIC_BASE_PATH = '/repo';
-const { withBasePath } = await import('../../lib/paths.ts');
+const { withBasePath, stripBasePath } = await import('../../lib/paths.ts');
 
 test('relative paths get exactly one prefix', () => {
   assert.equal(withBasePath('/docs/'), '/repo/docs/');
@@ -22,4 +22,15 @@ test('prefix boundary: /repository must not be treated as /repo', () => {
 test('absolute and scheme-relative URLs are left alone', () => {
   assert.equal(withBasePath('https://x.test/a'), 'https://x.test/a');
   assert.equal(withBasePath('//cdn.test/a'), '//cdn.test/a');
+});
+
+test('stripBasePath removes exactly one prefix segment', () => {
+  assert.equal(stripBasePath('/repo/docs/'), '/docs/');
+  assert.equal(stripBasePath('/repo'), '/');
+  assert.equal(stripBasePath('/docs/'), '/docs/');
+});
+
+test('stripBasePath keeps the segment boundary: /repository is not /repo', () => {
+  assert.equal(stripBasePath('/repository'), '/repository');
+  assert.equal(stripBasePath('/reports/'), '/reports/');
 });
