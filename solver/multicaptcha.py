@@ -527,7 +527,11 @@ def handle_compat_bypass(
         if not isinstance(url, str) or not url.startswith(("http://", "https://")):
             raise SolveError(ErrorCode.INVALID_REQUEST,
                              "url 必须是 http(s) 绝对地址", stage="validate")
-        check_target(host_of(url))      # 同主链路的 SSRF 守卫
+        _host = host_of(url)
+        if not _host:
+            raise SolveError(ErrorCode.INVALID_REQUEST,
+                             f"无法解析域名: {url}", stage="validate")
+        check_target(_host)      # 同主链路的 SSRF 守卫
     validate_request(mc_body)
     validate_sub_urls(mc_body, check_target)
 

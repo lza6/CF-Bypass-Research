@@ -542,11 +542,14 @@ class TaskRegistry:
             # 先验字段形状再做 host 解析：`url` 是数字/对象时 validate_request 直接 400，
             # 不会在 `_host_of` 里抛 TypeError 变成 500（复审 P2）。
             mc.validate_request(body)
-            _host = _host_of(spec.url if isinstance(spec.url, str) else "")
-            if not _host:
-                raise SolveError(ErrorCode.INVALID_REQUEST,
-                                 f"无法解析域名: {spec.url}", stage="validate")
-            self._solver._check_target(_host)
+            # self-url 类型（botguard/perimeterx/aliyun）可以不带 url —— 此时没有目标可导航，
+            # 也就不该在这里强制非空（与 validate_request 同一条规则，复审 P1）。
+            if body.get("url"):
+                _host = _host_of(spec.url if isinstance(spec.url, str) else "")
+                if not _host:
+                    raise SolveError(ErrorCode.INVALID_REQUEST,
+                                     f"无法解析域名: {spec.url}", stage="validate")
+                self._solver._check_target(_host)
             mc.validate_sub_urls(body, self._solver._check_target)
             result = _asyncio.run(mc.solve_async(body, timeout_s=COMPAT_SOLVE_TIMEOUT))
         except SolveError as e:
