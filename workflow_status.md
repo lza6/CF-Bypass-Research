@@ -307,5 +307,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 子路径门禁 | `test:basepath` 重建带前缀产物：14 页 27 链 0 失败（跑完恢复 `out/`） | 同上 |
 | 压测 | 本地静态服务器 6000 请求 / 32 并发：0 错误、2,113 rps、p95 25.72ms、p99 28.89ms | `evidence/site-loadtest-2026-12-14.json` |
 | Lighthouse | 桌面 `/` 与 `/en/` 100/100/100/100（LCP 1.2s、CLS 0、TBT 40ms）；移动同两项 100/100/100/100（LCP 1.2s、CLS 0、TBT 40ms） | `.lighthouseci*` |
-| 独立复审 | 进行中：只读子代理复审本轮 diff | 结果完成后补记 |
-| 部署 | 待提交后执行 gh-pages 热更新并跑 live E2E | 完成后补记 |
+| 独立复审 | **Approve**：无 Critical/Required；建议的复制按钮尺寸断言已补并随 52/52 通过；`rootViewport` 共享对象在只读 metadata 下无风险 | 复审记录见本轮对话；`site.spec.ts` 断言 |
+| 提交与部署 | `2d6bd55`（站点收口）+ `48ae59c`（测试数 1397 同步）；gh-pages `1cd3e86`；Pages run `49255069595` success；线上 live E2E 14 路由 axe 0 / 39 视口 failures=0，H1 44px/700、导航带前缀、禁 JS opacity=1、favicon 200、benchmark 1397 | `evidence/live-e2e-2026-12-14.json`、`evidence/site-architecture-closeout-2026-12-14.json` |
+| CI | `site-ci` 与 `ci` 双绿（49254026854 / 49254026908）；首轮 ci 因 facts 1396≠实测 1397 失败，`48ae59c` 修复 | GitHub Actions |

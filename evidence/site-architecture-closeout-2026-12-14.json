@@ -1,6 +1,6 @@
 {
   "task_id": "site-architecture-closeout-2026-12-14",
-  "status": "local-verified-review-approved",
+  "status": "completed",
   "timestamp": "2026-12-14T08:28:52.549117+00:00",
   "baseline": {
     "commit": "7dad27e",
@@ -86,6 +86,11 @@
       "cmd": "npm run lighthouse:mobile",
       "exit_code": 0,
       "raw_output_tail": "mobile: / and /en/ 100/100/100/100; LCP 1.2s; CLS 0; TBT 40ms"
+    },
+    {
+      "cmd": "npm run test:live",
+      "exit_code": 0,
+      "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0"
     }
   ],
   "files_changed": [
@@ -182,5 +187,26 @@
       "Suggested a bounding-box assertion for the copy button; added and passing.",
       "rootViewport shared object is safe while metadata is read-only."
     ]
+  },
+  "deployment": {
+    "commit": "48ae59c",
+    "site_closeout_commit": "2d6bd55",
+    "gh_pages": "1cd3e86",
+    "pages_run": "49255069595 success",
+    "live_e2e": "routes=14 axe=0 viewports=39 failures=0",
+    "live_checks": {
+      "h1": "44px / 700",
+      "nav_prefix": "/CF-Bypass-Research/...",
+      "no_js_opacity": "1",
+      "favicon": "200",
+      "copy_button": "44px",
+      "benchmark_python_tests": "1397",
+      "chart_card_title": "延迟对比"
+    }
+  },
+  "ci": {
+    "site-ci": "success (49254026854)",
+    "ci": "success (49254026908)",
+    "note": "首轮 ci 因 docs/facts.json python_tests 1396 vs 实测 1397 失败；48ae59c 同步后双绿"
   }
 }
