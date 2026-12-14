@@ -26,10 +26,10 @@
 
 ## 验收（HEAD 全量）
 
-- pytest 1396 项（1388 passed / 8 skipped），solver 覆盖率 91.04%，逐模块门禁全过。
+- pytest 1397 项（1389 passed / 8 skipped），solver 覆盖率 91.04%，逐模块门禁全过。
 - Go `-race` / `go vet` 全绿；compileall / findings / openapi / facts / gates.selftest / repo hygiene 全绿。
 - UI 截图 70/70（9 状态、17 截图、axe 0）；真实调用 46/46；真进程 E2E 40/40；正式 `claude -p` 分域复审 PASS。
-- 站点：gh-pages `3096f6d`（导出 `c5c507f`，回滚点 `5e2f0af`）；线上 `test:live` 14 路由 axe 0、39 视口、语言切换水合点击、favicon 200；按钮矩阵 6/6；`test:basepath` 14 页 27 链、跑完自动恢复 `out/`；本地 Playwright 52/52；静态站压测 6000 请求 0 错误。
+- 站点：gh-pages `2ca86c0`（导出 `ed2b4c6`，回滚点 `3096f6d`）；线上 `test:live` 14 路由 axe 0、39 视口、语言切换水合点击、favicon 200；按钮矩阵 6/6；`test:basepath` 14 页 27 链、跑完自动恢复 `out/`；本地 Playwright 52/52；静态站压测 6000 请求 0 错误。
 - 真机旁路 E2E：turnstile_x real_page 6.6s、verify 5.4s（本地端点实收注入 token）；边界见 evidence。
 
 ## 回滚

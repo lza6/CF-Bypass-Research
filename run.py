@@ -511,6 +511,27 @@ def review_base_ok(ref: str) -> bool:
     return True
 
 
+def _review_uncovered(review_base: str, paths: list[str]) -> list[str]:
+    """base..HEAD 里不属于任何领域路径的改动：只告警，不阻断（新文件最容易漏）。"""
+    if not review_base:
+        return []
+    try:
+        out = subprocess.check_output(
+            ["git", "diff", "--name-only", f"{review_base}..HEAD"],
+            cwd=str(ROOT), text=True, errors="replace")
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    uncovered = []
+    for rel in out.splitlines():
+        rel = rel.strip()
+        if not rel:
+            continue
+        if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in paths):
+            continue
+        uncovered.append(rel)
+    return uncovered
+
+
 def cmd_review(a):
     """独立代码复审：按领域逐个跑 claude -p，再汇总成一个 VERDICT。
 
@@ -536,9 +557,12 @@ def cmd_review(a):
                           "solver/backends.py", "solver/errors.py"]),
         # runtime 原为 gocfsolve+run.py+.github+site 一大块：单次 78KB、24 分钟，
         # 逼近 1800s 超时；拆成三块，每块 diff 更小、失败可定位。
+        # .github 只点名 ci.yml：整个目录会和 site-tooling 的 site-ci.yml 重叠，
+        # 复审在只看到 `run: npm run test:basepath` 的切片里会再判一次「脚本不存在」
+        # （2026-12-14 第 9 轮 P1）。其余 workflow 由下面「未归属路径」告警兜住。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                        "run.py", ".github"]),
+                        "run.py", ".github/workflows/ci.yml"]),
         # package.json 的 script 指向 site/scripts/*，必须与它一起审：分到 site-app
         # 时复审只能看到「五个 npm 命令指向本 diff 里不存在的文件」（2026-12-14 连续
         # 三轮误判为缺文件，最后一轮直接判 P1）。site-ci.yml 同理与站点脚本同域。
@@ -572,9 +596,11 @@ def cmd_review(a):
         return 1
     timeout = int(getattr(a, "timeout", 0) or 1800)
     only = [s.strip() for s in str(getattr(a, "only", "") or "").split(",") if s.strip()]
-    unknown = [n for n in only if n not in {area[0] for area in areas}]
+    names = [area[0] for area in areas]
+    unknown = [n for n in only if n not in set(names)]
     if unknown:
-        print(f"FAIL: --only 里有未知领域：{', '.join(unknown)}", file=sys.stderr)
+        print(f"FAIL: --only 里有未知领域：{', '.join(unknown)}；可选：{', '.join(names)}",
+              file=sys.stderr)
         return 1
     reports = []
     failed = []
@@ -599,6 +625,10 @@ def cmd_review(a):
             text = out.read_text(encoding="utf-8", errors="replace")
         except OSError:
             text = ""
+        if name in failed:
+            # 进程非 0 退出：哪怕它已写出 `VERDICT: PASS`/`EMPTY-DIFF:`，也不能算通过。
+            verdicts.append((name, "FAIL", out))
+            continue
         has_marker = "EMPTY-DIFF:" in text
         # 只认**行首**的 VERDICT 行（行尾允许句读/括注）：报告正文里引用
         # "VERDICT: FAIL" 字样的 finding 不许被当成该领域的结论。
@@ -608,13 +638,14 @@ def cmd_review(a):
             # 只有标记而无任何行首 VERDICT 才算 SKIP。
             verdicts.append((name, "SKIP", out))
             continue
-        if name in failed:
-            # 进程非 0 退出：哪怕它已写出 `VERDICT: PASS`，也不能算通过（可能写到一半崩）。
-            verdicts.append((name, "FAIL", out))
-            continue
         verdicts.append((name, all_v[-1].upper() if all_v else "UNKNOWN", out))
+    # `--only ui` 且 ui 无 diff 时本轮零复审：不能拿旧报告冒充 PASS。
+    empty_only_round = bool(only) and not [
+        n for n, v, _ in verdicts if n in only and v != "SKIP"]
     judged = [v for _, v, _ in verdicts if v != "SKIP"]
-    if judged:
+    if empty_only_round:
+        overall = "NOT-REVIEWED"
+    elif judged:
         overall = "PASS" if all(v == "PASS" for v in judged) else "FAIL"
     else:
         overall = "NOT-REVIEWED"  # 全部领域空 diff：没有可判对象，不冒充 PASS 也不吓人
@@ -631,6 +662,9 @@ def cmd_review(a):
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
     if only:
         lines += [f"本轮只重跑：{', '.join(only)}（其余领域沿用既有报告，见各报告 generated_at）", ""]
+    uncovered = _review_uncovered(review_base, [p for _, ps in areas for p in ps])
+    if uncovered:
+        lines += [f"未归属任何领域的改动路径（不会被任何领域复审）：{', '.join(uncovered)}", ""]
     if failed:
         lines += [f"失败领域（复审进程非 0 退出，报告缺失或残缺）：{', '.join(failed)}", ""]
     base.parent.mkdir(parents=True, exist_ok=True)

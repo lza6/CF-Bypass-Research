@@ -439,8 +439,12 @@ def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch)
             args = cmd[2:]
             out = Path(args[args.index("--out") + 1])
             first_path = args[args.index("--paths") + 1]
+            if "run.py" in args:
+                # 进程非 0 且只留下 EMPTY-DIFF 标记：必须记 FAIL，不能被当成 SKIP 剔除
+                out.write_text("EMPTY-DIFF: 本领域没有待审代码。\n", encoding="utf-8")
+                return 1
             out.write_text("P0: none\nP1: none\n\nVERDICT: PASS\n", encoding="utf-8")
-            return 1 if first_path == "run.py" or "run.py" in args else 0
+            return 0
         raise AssertionError(f"unexpected subprocess: {{cmd[:3]}}")
 
     monkeypatch.setattr(mod, "run", fake_run)
@@ -484,6 +488,27 @@ def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
     assert seen, "至少应发起一次领域复审"
     assert all("--base" in c and c[c.index("--base") + 1] == "v6.7.3" for c in seen)
     assert "VERDICT: PASS" in out.read_text(encoding="utf-8")
+
+
+def test_cmd_review_only_requires_a_fresh_verdict(tmp_path, monkeypatch):
+    """--only 只复盘指定领域；如果这些领域本轮都没给出判定，不得拿旧报告冒充 PASS。"""
+    mod = _load_runpy()
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
+            out = Path(cmd[cmd.index("--out") + 1])
+            out.write_text("EMPTY-DIFF: 没有待审代码。\n", encoding="utf-8")
+            return 0
+        raise AssertionError(f"unexpected subprocess: {{cmd[:3]}}")
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    out = tmp_path / "aggregate.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out), only="ui"))
+    text = out.read_text(encoding="utf-8")
+    assert rc == 1 and "VERDICT: NOT-REVIEWED" in text, "本轮零复审不得判 PASS"
+
+    rc2 = mod.cmd_review(argparse.Namespace(out=str(out), only="no-such-domain"))
+    assert rc2 == 1, "未知领域必须拒绝，并在报错里列出可选值"
 
 
 def test_cmd_review_rejects_unparseable_base(tmp_path):

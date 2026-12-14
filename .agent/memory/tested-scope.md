@@ -31,5 +31,5 @@
 
 | 站点子路径批次（12-13 晚） | Playwright 50/50；test:basepath 4 页 25 内链 0 裸路径；test:live 线上 failures=0（14 路由/39 视口/6 导航点击）；bundle 203,103 B | 12-13 |
 | run.py review --review-base v6.8.1（12 域，6.8.2） | 聚合 PASS；域拆分后单域失败不中断（用例 test_cmd_review_failed_domain_keeps_going_and_fails_aggregate） | 12-14 |
-| pytest 全量（6.8.2） | 1388 passed / 8 skipped（1396 项，163.95s）；solver/ 91.04%，69 模块门禁全过 | 12-14 |
+| pytest 全量（6.8.2） | 1389 passed / 8 skipped（1397 项，163.95s）；solver/ 91.04%，69 模块门禁全过 | 12-14 |
 | 站点全链（6.8.2） | Playwright 52/52、content 22/22、test:basepath 14 页 27 链、线上 test:live failures=0、matrix 6/6、test:load 6000/0 | 12-14 |

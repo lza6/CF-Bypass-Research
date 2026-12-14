@@ -47,4 +47,5 @@ no API key, $0).
 - 单轨：`run.py ui` / `run.py realcalls` / `run.py e2e` / `run.py review`。
 - 汇总证据：`evidence/acceptance.json`（passed/partial/failed）；缺任一轨即非 passed。
 - 复审通道：`claude -p` 独立进程按领域拆分（scripts/review_diff.py）；子 Agent 通道不作验收依据。
+  单域失败/超时不再中断整轮：缺报告的域记 UNKNOWN 判 FAIL，汇总列出失败域；跑前会删同名旧报告（旧 PASS 不冒充本轮）。
 - 通用 SOP：`~/.claude/skills/four-track-acceptance/SKILL.md`。

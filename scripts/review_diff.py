@@ -219,11 +219,14 @@ def main() -> int:
     if proc.returncode != 0:
         print(f"FAIL: claude 退出码 {proc.returncode}（报告已保存）", file=sys.stderr)
         return 2
-    m = re.search(r"VERDICT:\s*(PASS|FAIL)", text, re.I)
-    if not m:
+    # 取**行首**的最后一个 VERDICT（正文里引用 "VERDICT: PASS" 不算结论）；
+    # 没有行首形式时才退回任意位置的最后一个，避免把报告里引用的字样当成结论。
+    ms = re.findall(r"^VERDICT:\s*(PASS|FAIL)[^\w\n]*$", text, re.I | re.M) \
+        or re.findall(r"VERDICT:\s*(PASS|FAIL)", text, re.I)
+    if not ms:
         print("FAIL: 复审报告缺少 `VERDICT: PASS|FAIL`，不能当作验收通过。", file=sys.stderr)
         return 2
-    verdict = m.group(1).upper()
+    verdict = ms[-1].upper()
     print(f"VERDICT: {verdict}")
     return 0 if verdict == "PASS" else 1
 
