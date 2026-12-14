@@ -1,6 +1,6 @@
 {
   "base": "https://lza6.github.io/CF-Bypass-Research/",
-  "generatedAt": "2026-12-13T23:14:23.830Z",
+  "generatedAt": "2026-12-14T01:10:34.348Z",
   "routes": [
     {
       "route": "https://lza6.github.io/CF-Bypass-Research/",
@@ -236,6 +236,10 @@
       }
     ],
     "navOk": true,
+    "langHref": "/CF-Bypass-Research/en/docs/",
+    "langUrl": "https://lza6.github.io/CF-Bypass-Research/en/docs/",
+    "langStatus": 200,
+    "langOk": true,
     "notFoundStatus": 404,
     "notFoundHrefs": [
       "/CF-Bypass-Research/",

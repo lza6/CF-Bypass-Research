@@ -124,16 +124,22 @@ try {
   // Accessibility media modes: forced colors and high contrast are a different
   // CSS surface that the default axe pass never touches.
   for (const mode of [
-    { name: 'forced-colors', forcedColors: 'active' },
-    { name: 'contrast-more', contrast: 'more' },
+    { name: 'forced-colors', options: { forcedColors: 'active' },
+      probe: '(forced-colors: active)' },
+    { name: 'contrast-more', options: { contrast: 'more' },
+      probe: '(prefers-contrast: more)' },
   ]) {
-    const modeContext = await browser.newContext(mode);
+    const modeContext = await browser.newContext(mode.options);
     const modePage = await modeContext.newPage();
     for (const route of ['/', '/benchmarks/']) {
       await modePage.route('**/axe.min.js', (routeHandler) =>
         routeHandler.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource })
       );
       await modePage.goto(BASE + route, { waitUntil: 'networkidle' });
+      // 仿真没生效时 axe 是在默认渲染上跑 —— 绿也证明不了这个模式。
+      const emulated = await modePage.evaluate(
+        (q) => window.matchMedia(q).matches, mode.probe);
+      if (!emulated) fail(`${mode.name}: emulation not active on ${route}`);
       await modePage.addScriptTag({ url: `${BASE}/axe.min.js` });
       const violations = await modePage.evaluate(async () => {
         const result = await window.axe.run(document, {

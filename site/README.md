@@ -41,7 +41,7 @@ npm run verify:out     # canonical/hreflang/sitemap/robots/JSON-LD/OG/placeholde
 npm run verify:site    # Playwright routes, hreflang, JSON-LD, axe, reduced-motion, no-WebGL
 npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-motion, CLS
 npm run serve:out      # node static server for out/ (backlog 511; python http.server defaults to 5 and fails at 32 concurrency)
-npm run test:live      # live acceptance against the deployed site: 14 routes axe + 11-viewport matrix + stepper interactions
+npm run test:live      # live acceptance against the deployed site: 14 routes axe + 13-viewport matrix (39 checks) + stepper/language interactions
 npm run test:load      # local static-site load test (6000 requests / 32 concurrency against 127.0.0.1:3101)
 npm run test:basepath  # rebuild with SITE_BASE_PATH, serve under the prefix, follow every internal link
 npm run test:matrix    # click every interactive control, assert its state change, keep screenshots + JSON

@@ -533,9 +533,15 @@ def cmd_review(a):
         ("core-mcp", ["solver/client.py", "solver/mcp_server.py", "solver/ratelimit.py"]),
         ("core-runtime", ["solver/prewarm.py", "solver/auth.py", "solver/bootstrap.py",
                           "solver/backends.py", "solver/errors.py"]),
-        ("runtime", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
-                     "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                     "run.py", ".github", "site"]),
+        # runtime 原为 gocfsolve+run.py+.github+site 一大块：单次 78KB、24 分钟，
+        # 逼近 1800s 超时；拆成三块，每块 diff 更小、失败可定位。
+        ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
+                        "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
+                        "run.py", ".github"]),
+        ("site-app", ["site/app", "site/components", "site/lib", "site/content",
+                      "site/data", "site/next.config.ts", "site/package.json",
+                      "site/public"]),
+        ("site-tooling", ["site/scripts", "site/tests", "site/README.md"]),
         ("scripts", ["scripts"]),
         ("tests-core", ["tests/test_service.py", "tests/test_governance.py",
                         "tests/test_ratelimit.py", "tests/test_cache.py",

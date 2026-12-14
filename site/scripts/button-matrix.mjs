@@ -139,6 +139,9 @@ try {
     record('mobile-menu', open !== null && links === 6, `open=${open !== null} links=${links}`, await capture(page, 'mobile-menu-open'));
     await page.close();
   }
+} catch (error) {
+  // 单个控件的 locator/等待失败不应吞掉前几个控件的结论：先记录，再照常落盘。
+  failures.push(`exception: ${error && error.message ? error.message : String(error)}`);
 } finally {
   await browser.close();
   if (server) server.kill();

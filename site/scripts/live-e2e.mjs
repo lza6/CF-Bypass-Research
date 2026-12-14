@@ -135,7 +135,8 @@ try {
     if (!i.navPrefixed) fail(`nav hrefs not prefixed: ${JSON.stringify(i.navHrefs)}`);
     const iconHref = await page.locator('link[rel="icon"]').first().getAttribute('href');
     i.faviconHref = iconHref;
-    i.faviconPrefixed = !!iconHref && iconHref.startsWith(`${basePath}/`);
+    i.faviconPrefixed =
+      !!iconHref && new URL(iconHref, BASE).pathname.startsWith(`${basePath}/`);
     let faviconStatus = null;
     for (let attempt = 0; attempt < 5 && faviconStatus === null; attempt += 1) {
       try {
@@ -184,6 +185,10 @@ try {
       .catch(() => null);
     await langLink.click();
     const langResponse = await langNav;
+    // waitForResponse 在响应头就返回，帧可能还没提交：等 URL 真正变更再读。
+    await page
+      .waitForURL((u) => u.pathname.includes(`${basePath}/en/docs/`), { timeout: 15_000 })
+      .catch(() => {});
     i.langUrl = page.url();
     i.langStatus = langResponse ? langResponse.status() : null;
     i.langOk =
