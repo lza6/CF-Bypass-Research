@@ -391,7 +391,7 @@ def test_cmd_review_all_domains_empty_diff_aggregates_not_reviewed(tmp_path, mon
     assert "VERDICT: NOT-REVIEWED" in text
     assert rc == 1, "全 SKIP 聚合不是 PASS，退出码必须非 0"
     # 每个领域都记 SKIP 行
-    assert text.count("| SKIP |") == 10  # cmd_review 的 areas 共 10 个领域
+    assert text.count("| SKIP |") == 12  # cmd_review 的 areas 共 12 个领域（runtime 拆分后）
 
 
 # ── 复审基准透传（D-06，2026-12-13）────
