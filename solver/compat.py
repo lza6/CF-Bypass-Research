@@ -542,13 +542,14 @@ class TaskRegistry:
             # 先验字段形状再做 host 解析：`url` 是数字/对象时 validate_request 直接 400，
             # 不会在 `_host_of` 里抛 TypeError 变成 500（复审 P2）。
             mc.validate_request(body)
-            # self-url 类型（botguard/perimeterx/aliyun）可以不带 url —— 此时没有目标可导航，
-            # 也就不该在这里强制非空（与 validate_request 同一条规则，复审 P1）。
-            if body.get("url"):
-                _host = _host_of(spec.url if isinstance(spec.url, str) else "")
+            # 守卫与真正导航的目标必须是同一个值：用 multicaptcha.effective_url 统一解析
+            # （url 优先，arkose 认 page_url）。self-url 类型可省略 url，此时没有目标可导航。
+            _eff = mc.effective_url(body)
+            if _eff:
+                _host = _host_of(_eff)
                 if not _host:
                     raise SolveError(ErrorCode.INVALID_REQUEST,
-                                     f"无法解析域名: {spec.url}", stage="validate")
+                                     f"无法解析域名: {_eff}", stage="validate")
                 self._solver._check_target(_host)
             mc.validate_sub_urls(body, self._solver._check_target)
             result = _asyncio.run(mc.solve_async(body, timeout_s=COMPAT_SOLVE_TIMEOUT))

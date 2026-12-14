@@ -135,6 +135,20 @@ def _normalize(type_: str, result: dict, elapsed: float) -> dict:
     return out
 
 
+def effective_url(body: dict) -> str:
+    """顶层 origin 的唯一解析规则：`url` 优先；arkose 另认 `page_url`（同义字段）。
+
+    为什么要有这个函数：校验（validate_request）、主链路（solve_async）、兼容入口
+    （handle_compat_bypass / compat._run_mc）三处各写一份就会漂移 —— 2026-12-14 复审
+    连续抓到「守卫校验的是 spec.url、真正导航的是 body.url / page_url」这类分歧。
+    非字符串返回空串，由调用方统一按 400 处理。
+    """
+    url = body.get("url")
+    if not url and (body.get("type") or body.get("want") or "").strip().lower() == "arkose":
+        url = body.get("page_url")
+    return url if isinstance(url, str) else ""
+
+
 def validate_request(body: dict) -> None:
     """参数校验（移植自原 server.py /solve 的前置检查）。失败抛 SolveError。"""
     type_ = (body.get("type") or body.get("want") or "").strip().lower()
@@ -147,7 +161,7 @@ def validate_request(body: dict) -> None:
         )
     # arkose 的 origin 就是顶层 url（solve_arkose 的形参叫 page_url）；两个字段名字
     # 不对称，容易让调用方以为该传 page_url —— 这里两个都收，url 优先。
-    url = body.get("url") or (body.get("page_url") if type_ == "arkose" else "") or ""
+    url = effective_url(body)
     if url and not isinstance(url, str):
         # 非字符串（数字/对象）在这里就 400：否则后面 host_of() 会在执行期抛 TypeError → 500。
         raise SolveError(
@@ -155,6 +169,9 @@ def validate_request(body: dict) -> None:
     if not url and type_ not in _SELF_URL:
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 url", stage="validate")
+    if url and not url.startswith(("http://", "https://")):
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "url 必须是 http(s) 绝对地址", stage="validate")
     if url and not host_of(url):
         # 与子 URL 的 _assert_sub_url 同一条：`http://` 这类空 host 也是 400，不是 502。
         raise SolveError(
@@ -229,7 +246,7 @@ async def solve_async(body: dict, timeout_s: float = 0) -> dict:
             sys.path.insert(0, str(_REPO_ROOT))
     deadline = timeout_s or body.get("timeout_s") or _DEFAULT_TIMEOUTS.get(type_, 60)
     proxy = body.get("proxy") or ""
-    url = body.get("url") or (body.get("page_url") if type_ == "arkose" else "") or ""
+    url = effective_url(body)
     sitekey = body.get("sitekey") or ""
 
     task_id = id(body)
@@ -521,7 +538,7 @@ def handle_compat_bypass(
     mc_body = dict(body)          # 不可变：不改调用方的 dict（它后面主链路还要用）
     mc_body["type"] = want
     # 与 validate_request / solve_async 同一条解析规则：arkose 的 origin 也认 page_url。
-    url = mc_body.get("url") or (mc_body.get("page_url") if want == "arkose" else "") or ""
+    url = effective_url(mc_body)
     # 自带规范 URL 的类型（botguard/perimeterx/aliyun）允许省略 url
     if url or want not in SELF_URL_TYPES:
         if not isinstance(url, str) or not url.startswith(("http://", "https://")):
