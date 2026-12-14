@@ -49,12 +49,21 @@ createServer((request, response) => {
     const notFound = join(ROOT, '404.html');
     if (existsSync(notFound)) {
       response.writeHead(404, { 'content-type': TYPES['.html'] });
-      createReadStream(notFound).pipe(response);
+      const stream = createReadStream(notFound);
+      stream.on('error', () => response.destroy());
+      stream.pipe(response);
     } else {
       response.writeHead(404).end();
     }
     return;
   }
-  response.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
-  createReadStream(file).pipe(response);
+  const size = statSync(file).size;
+  response.writeHead(200, {
+    'content-type': TYPES[extname(file)] || 'application/octet-stream',
+    'content-length': size,
+  });
+  const stream = createReadStream(file);
+  // out/ 被重建或文件不可读时，没有 error 监听会让整个 server 进程退出。
+  stream.on('error', () => response.destroy());
+  stream.pipe(response);
 }).listen(PORT, '127.0.0.1', () => console.log(`serve-static: http://127.0.0.1:${PORT} -> ${ROOT}`));

@@ -3,13 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const root = fileURLToPath(new URL('../../', import.meta.url));
-
-function fileURLToPath(url) {
-  return url.pathname.replace(/^\/([A-Za-z]:)/, '$1');
-}
 
 test('every node script referenced by package.json exists', () => {
   for (const [name, command] of Object.entries(pkg.scripts)) {

@@ -15,6 +15,10 @@ test('already-prefixed paths are idempotent', () => {
   assert.equal(withBasePath('/repo'), '/repo');
 });
 
+test('prefix boundary: /repository must not be treated as /repo', () => {
+  assert.equal(withBasePath('/repository'), '/repo/repository');
+});
+
 test('absolute and scheme-relative URLs are left alone', () => {
   assert.equal(withBasePath('https://x.test/a'), 'https://x.test/a');
   assert.equal(withBasePath('//cdn.test/a'), '//cdn.test/a');

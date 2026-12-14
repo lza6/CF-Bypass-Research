@@ -1,16 +1,20 @@
 # 独立代码复审
 
-- generated_at: 2026-12-14T09:14:36
-- duration_sec: 96.8
+- generated_at: 2026-12-14T09:30:52
+- duration_sec: 96.4
 - diff_bytes: 1564
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-Reviewed: the diff only mirrors the bypass-path sub-URL guard onto the `route=auto` branch and adds the matching import in both import fallbacks. The call itself is placed after `type`/`url` are normalized and before the sticky exit is applied, which matches the bypass ordering described in the comment; no logic inversion or missing normalization is visible.
+**P2 | solver/service.py:2902 | New guard's failure mode is unverified: `mc_validate_sub_urls` is invoked in a block whose error handling was written around `mc_validate_request`, so a differently-typed exception (ValueError vs. the handler's custom validation error) will not be mapped to the same 4xx | a `route=auto` request with a malformed sub-URL produces a traceback / generic 500 or connection reset instead of the rejection copy the bypass path returns, misleading operators into thinking the service is broken | catch the exact exception `validate_sub_urls` raises and map it to the same 400 response used on the bypass path, or factor the two validations into one helper both entries call.**
 
-P2 | solver/service.py:2902 | The sub-URL guard is duplicated at the call site instead of living inside `mc_validate_request` (or a shared wrapper), so it only protects the two entry points that were manually patched | a future route/handler (or a refactor of the auto branch) that calls `mc_validate_request` alone will happily forward sub-URLs pointing at private ranges / link-local metadata IPs, silently reintroducing SSRF | fold `validate_sub_urls` into `mc_validate_request` (or a single `validate_full_request(body, check)` helper) and call that everywhere, keeping the current call as a no-op-safe wrapper.
-P2 | solver/service.py:2902 | No test in the diff exercises the new guard on the `route=auto` path; the existing bypass tests cover only the other entry point | deleting this line passes CI, so a later cleanup of the auto branch would drop the only SSRF check on that route undetected | add a handler-level test that posts `route=auto` with a body containing a sub-URL resolving to `127.0.0.1` / `169.254.169.254` and asserts a 4xx rejection (not a 500 and not an attempted fetch), plus one asserting a public sub-URL still passes.
+**P2 | solver/service.py:2902 | No test covers the newly-gated `route=auto` entry point; the guard is only exercised on the bypass path | a later refactor that reorders/removes this line reopens sub-URL SSRF on the second entry with no failing test to catch it | add a case that posts `route=auto` with a sub-URL resolving to `127.0.0.1`/link-local/RFC1918 and asserts rejection, mirroring the existing bypass-path test.**
+
+**P2 | solver/service.py:2900 | `mc_body.setdefault("url", url)` lets the body's `url` differ from the request target that `_entry_for(_host_of(url))` uses, and the sub-URL guard validates relative sub-URLs against `mc_body["url"]`, so the validated document and the exit-selection host can diverge | a request whose body carries a different `url` than the routing target gets sub-URLs resolved/checked against one document while the sticky exit is chosen for another, yielding the wrong egress or a check on something other than what is solved | normalize in one place (`mc_body["url"] = url`, or validate the post-resolution document) so guard, exit selection, and solve all operate on the same target.**
+
+P0: none
+P1: none
 
 VERDICT: PASS

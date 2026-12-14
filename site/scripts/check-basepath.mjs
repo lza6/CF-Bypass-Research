@@ -4,7 +4,7 @@
 // internal link from the rendered HTML. A bare /docs/ href fails here.
 // Usage: node scripts/check-basepath.mjs [prefix]
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const PREFIX = (process.argv[2] || '/CF-Bypass-Research').replace(/\/+$/, '');
@@ -39,6 +39,22 @@ function run(command, args, env) {
   });
 }
 
+// 这个 gate 会原地重建 out/（带前缀、canonical 指向 ci 主机）。不恢复的话，
+// 后续 serve:out / test:load / test:matrix 会消费错误产物（本轮实测：本地矩阵 4 项
+// 伪失败）。构建前快照，任何退出路径都恢复。
+const OUT_DIR = 'out';
+const OUT_BACKUP = 'out.__basepath_backup';
+rmSync(OUT_BACKUP, { recursive: true, force: true });
+const hadOut = existsSync(OUT_DIR);
+if (hadOut) renameSync(OUT_DIR, OUT_BACKUP);
+let restored = false;
+function restoreOut() {
+  if (restored) return;
+  restored = true;
+  rmSync(OUT_DIR, { recursive: true, force: true });
+  if (hadOut) renameSync(OUT_BACKUP, OUT_DIR);
+}
+
 const build = await run('npm', ['run', 'build'], {
   NODE_ENV: 'production',
   NEXT_PUBLIC_SITE_URL: `https://ci.cf-solver.dev${PREFIX}`,
@@ -46,6 +62,7 @@ const build = await run('npm', ['run', 'build'], {
 });
 if (build !== 0) {
   console.error(`check-basepath: build failed (${build})`);
+  restoreOut();
   process.exit(1);
 }
 
@@ -160,6 +177,7 @@ try {
   failures.push(String(error.message || error));
 } finally {
   server.kill();
+  restoreOut();
 }
 
 report.ok = failures.length === 0;

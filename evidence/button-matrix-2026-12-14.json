@@ -1,0 +1,45 @@
+{
+  "base": "http://127.0.0.1:3104",
+  "generatedAt": "2026-12-14T01:54:09.387Z",
+  "shots": "plans/证据/button-matrix-2026-12-14",
+  "controls": [
+    {
+      "control": "theme-toggle",
+      "ok": true,
+      "detail": "light->dark, persisted=dark",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/theme-after-toggle.jpg"
+    },
+    {
+      "control": "pipeline-stepper",
+      "ok": true,
+      "detail": "pressed=true active=Camoufox note=当前节点：Camoufox",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/stepper-stage-5.jpg"
+    },
+    {
+      "control": "scene-wall",
+      "ok": true,
+      "detail": "buttons=3 pressed=true",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/scene-wall-selected.jpg"
+    },
+    {
+      "control": "faq",
+      "ok": true,
+      "detail": "open=true visible=true",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/faq-open.jpg"
+    },
+    {
+      "control": "copy-button",
+      "ok": true,
+      "detail": "copied=true snippet=true reset=true",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/copy-copied.jpg"
+    },
+    {
+      "control": "mobile-menu",
+      "ok": true,
+      "detail": "open=true links=6",
+      "screenshot": "plans/证据/button-matrix-2026-12-14/mobile-menu-open.jpg"
+    }
+  ],
+  "failures": [],
+  "ok": true
+}

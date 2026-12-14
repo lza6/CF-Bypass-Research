@@ -1,23 +1,20 @@
 # 独立代码复审
 
-- generated_at: 2026-12-14T09:24:02
-- duration_sec: 446.0
-- diff_bytes: 28769
+- generated_at: 2026-12-14T09:40:55
+- duration_sec: 468.4
+- diff_bytes: 28981
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-## Findings
-
 P0: none
+P1: none
 
-P1 | site/components/Reveal.tsx:19 | The cast `as React.CSSProperties` references the React UMD namespace, but the file only has `import type { ReactNode } from "react"` — there is no `React` import or global declaration in scope. | `next build` runs the type checker (no `typescript.ignoreBuildErrors` in `next.config.ts`), so this fails with TS2686 / "Cannot find namespace 'React'" and the static export for the deploy is never produced — the whole site goes down on the next build, not just the reveal effect. | `import type { CSSProperties, ReactNode } from "react";` and cast with `as CSSProperties`.
+P2 | site/components/Reveal.tsx:19 | the stagger is emitted as `animation-delay` on a scroll-driven animation; progress timelines don't advance with wall-clock time, so a time-based delay is not honoured (and `both` fill keeps the `opacity:0` first keyframe for any subject whose `view()` timeline is inactive, e.g. an element that never intersects/clips inside a container) | `delay` becomes a silent no-op (all blocks rise together), and content in a non-intersecting container stays invisible | express the offset via `animation-range: entry <delay>% entry 40%` (or drop the prop), and keep the static `opacity:1` path for the inactive-timeline case.
+P2 | site/components/SiteHeader.tsx:18 | `stripBasePath` matches a raw string prefix, while `withBasePath` correctly requires a `${BASE_PATH}/` segment boundary | any pathname that merely shares the prefix (e.g. `BASE_PATH="/cf"`, route `/cfa/`) is sliced into a bogus path, giving a wrong language target / `aria-current` | use `path === BASE_PATH || path.startsWith(BASE_PATH + "/")` as in `withBasePath`.
+P2 | site/lib/paths.ts:9 | `withBasePath` assumes `BASE_PATH` starts with `/`; otherwise it returns a document-relative value | if `NEXT_PUBLIC_BASE_PATH` is supplied directly by CI/deploy env without the leading slash (the config-level `SITE_BASE_PATH` is validated by Next, the public var is not), every link becomes relative and `/x/docs/` resolves to `/x/docs/docs/…` | normalize with a leading `/` or throw when the value is not absolute.
+P2 | site/app/(en)/en/layout.tsx:14 | the icon URL is hand-prefixed with `BASE_PATH` but resolved against `metadataBase` built from a different env var (`SITE_URL`); the two can disagree | a project-page deploy that sets `NEXT_PUBLIC_SITE_URL=https://user.github.io/CF-Bypass-Research` (the natural value) produces `…/CF-Bypass-Research/CF-Bypass-Research/favicon.svg` → icon 404; setting it origin-only leaves canonical/JSON-LD URLs without the subpath | derive icon/canonical URLs from one source, strip an already-present prefix in `withBasePath`, and assert `SITE_URL`/`BASE_PATH` consistency in `check-basepath.mjs`.
+P2 | site/app/globals.css:281 | `@media (max-width: 640px) { .scene__labels { display: none } }` is not scoped to `.scene--static` | if the interactive scene still renders at ≤640px, its node names (which live only in this HTML overlay, not in the canvas/SVG) vanish with no replacement, so phone users lose the pipeline explanation | scope the rule to `.scene--static .scene__labels` or render the names inside the SVG/canvas for the interactive scene.
 
-P2 | site/lib/paths.ts:8 | `withBasePath` prefixes unconditionally: it has no guard for input that already contains `BASE_PATH` and no guard for scheme-relative URLs, because the only test is `path.startsWith("/")`. | Any future caller that passes a value derived from the router (which already carries the base path) produces `/CF-Bypass-Research/CF-Bypass-Research/docs/` → 404; a `//cdn.example/x` href becomes `/CF-Bypass-Research//cdn.example/x`. | Return `path` early when `path === BASE_PATH || path.startsWith(BASE_PATH + "/")`, and when `path.startsWith("//")`.
-
-P2 | site/package.json:28 | The five new scripts (`serve:out`, `test:live`, `test:load`, `test:basepath`, `test:matrix`) point at `scripts/serve-static.mjs`, `live-e2e.mjs`, `load-test.mjs`, `check-basepath.mjs`, `button-matrix.mjs`, none of which appear in this change set (contrast `site/lib/paths.ts`, which is added as a `new file` in the same diff). | `npm run test:basepath` / `test:matrix` / `test:live` fail with `MODULE_NOT_FOUND`, and the "hydrated click regression" cited in the 6.8.2 changelog never actually runs in CI, so a language-toggle/basePath regression would ship unnoticed. | Commit the script files in the same change (or drop the entries until they exist).
-
-P2 | site/data/benchmarks.ts:128 | The `tests.python` benchmark is bumped 1377 → 1394, but its declared source `docs/facts.json` is not touched anywhere in this diff, while the changelog now publicly asserts "1394 pytest 项 / 91% coverage". | `npm run test:seo` (freshness/source check) fails against the stale facts file, or — if it doesn't check counts — the page publishes a number that its own cited source does not back, which is exactly the kind of unverifiable claim the benchmarks table exists to prevent. | Update `docs/facts.json` (and any other count-backed entries) alongside the benchmark, or remove the `source` claim.
-
-VERDICT: FAIL
+VERDICT: PASS

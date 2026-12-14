@@ -1,7 +1,7 @@
 # 独立代码复审
 
-- generated_at: 2026-12-14T09:16:36
-- duration_sec: 119.4
+- generated_at: 2026-12-14T09:33:06
+- duration_sec: 132.6
 - diff_bytes: 72890
 - untracked_included: (none)
 - exit_code: 0
@@ -10,8 +10,8 @@
 
 P0: none
 
-P1 | run.py:420 (cmd_review `areas`) | The old `("runtime", [... "run.py", ".github", "site"])` area covered the whole `site/` tree; the replacement enumerates only `site/app`, `components`, `lib`, `content`, `data`, `next.config.ts`, `package.json`, `public`, `scripts`, `tests`, `README.md`. Site-root files such as `site/playwright.config.ts`, `site/tsconfig.json`, `site/package-lock.json`, `site/next-env.d.ts`, `site/eslint.config.*`, `site/lighthouserc*` now belong to **no** area. | A PR that bumps dependencies (`site/package-lock.json`) or weakens the Playwright/TS config together with any solver change yields EMPTY-DIFF/SKIP for the site areas, the solver area returns PASS, and `cmd_review` prints `VERDICT: PASS` — the operator believes the whole diff was reviewed when those files were never fed to a reviewer. | Add a catch-all site area (e.g. `("site-config", ["site/playwright.config.ts", "site/tsconfig.json", "site/package-lock.json", "site/next-env.d.ts", "site/lighthouserc.json"])`) or keep a residual `site` area; assert in `tests/test_runpy.py` that every top-level file under `site/` is matched by at least one area path.
+P1 | run.py:461 | 把原来的 `("runtime", [..., "site"])` 拆成 `runtime-go` / `site-app` / `site-tooling` 后，`site/` 变成白名单枚举，`site/package-lock.json`、`site/tsconfig.json`、`site/next-env.d.ts` 以及 site 根目录下的 playwright/lighthouse/eslint/postcss 配置都不在任何领域里；旧写法用整目录 `site` 时是被覆盖的 | 一个 PR 同时改了某个组件和 `site/package-lock.json`（依赖升级/供应链相关）：`site-app` 有 diff 被判 PASS，lockfile 从未进入任何领域的 diff，汇总仍输出 `VERDICT: PASS`，复审门禁给出"已审"的假信号；若只改 lockfile，则全部领域 EMPTY-DIFF 判 NOT-REVIEWED，与实际"有改动"矛盾 | 补上这些根级配置文件，或改为 `("site-config", ["site/package-lock.json", "site/tsconfig.json", "site/next-env.d.ts", "site/playwright.config.ts", ...])`，并在 `scripts/review_diff.py` 侧对比"改动文件集合 − 已覆盖路径"输出未覆盖清单，非空即判 FAIL
 
-P2 | run.py:370 (`cmd_review` docstring) | Docstring still states the diff is "拆成 solver / runtime / tests 三份", while the code now runs 13 areas including `runtime-go`, `site-app`, `site-tooling`. | Someone diagnosing the 1800 s timeout or reading `evidence/code-review-*.md` looks for three reports that do not exist, and mis-attributes the timeout to the wrong area. | Restate the docstring as "按领域切分（含 site-app / site-tooling 等）", or drop the count and point to the `areas` table.
+P2: none
 
 VERDICT: FAIL
