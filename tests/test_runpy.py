@@ -394,6 +394,42 @@ def test_cmd_review_all_domains_empty_diff_aggregates_not_reviewed(tmp_path, mon
     assert text.count("| SKIP |") == 12  # cmd_review 的 areas 共 12 个领域（runtime 拆分后）
 
 
+# ── 单域复审失败不得吞掉其余领域（2026-12-14）────
+# 踩过的坑：site-app 域 1800s 超时，旧实现 `if rc: return rc` 直接退出，
+# 后面 5 个领域一轮没跑；且上一轮残留的 PASS 报告还可能被当成本轮结论。
+def test_cmd_review_failed_domain_keeps_going_and_fails_aggregate(tmp_path, monkeypatch):
+    mod = _load_runpy()
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
+            args = cmd[2:]
+            out = Path(args[args.index("--out") + 1])
+            first_path = args[args.index("--paths") + 1]
+            calls.append(first_path)
+            if first_path == "site/app":
+                return 1  # 模拟超时：进程非 0 退出，且不写报告
+            out.write_text("P0: none\nP1: none\n\nVERDICT: PASS\n", encoding="utf-8")
+            return 0
+        raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    out = tmp_path / "aggregate.md"
+    stale = tmp_path / "aggregate-site-app.md"
+    stale.write_text("VERDICT: PASS\n", encoding="utf-8")
+
+    rc = mod.cmd_review(argparse.Namespace(out=str(out)))
+    text = out.read_text(encoding="utf-8")
+
+    assert rc == 1, "有领域复审失败时汇总不得判 PASS"
+    assert "VERDICT: FAIL" in text
+    assert "| site-app | UNKNOWN |" in text, "缺报告的领域必须记 UNKNOWN，不能沿用旧 PASS"
+    assert "site-app" in text.split("失败领域")[1], "汇总要写清哪个领域失败"
+    assert not stale.exists(), "上一轮残留报告必须先删除"
+    assert len(calls) == 12, "失败领域之后的领域照跑（12 个领域全覆盖）"
+    assert calls[-1] == "tests/test_backends.py", "最后一个领域（tests-b）也要跑到"
+
+
 # ── 复审基准透传（D-06，2026-12-13）────
 # 退役习惯：提交后工作树为空，`run.py review` 只能得到 NOT-REVIEWED；
 # 发版/复盘必须能审 tag..HEAD 的已提交 diff。

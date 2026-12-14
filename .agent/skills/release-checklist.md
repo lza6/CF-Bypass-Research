@@ -9,7 +9,7 @@
 2. `node scripts/validate-docs.mjs --coverage-json=coverage.json` exit 0（数字=实测；改 service.py 记得 `--write` + 规格 L7 行数）。
 3. `run.py verify`（15 步，含 ruff/go/e2e/卫生）全绿。
 4. `run.py accept --skip-research-doctor`（六轨；review 轨单跑见下）。
-5. 复审轨：`run.py review`（7 领域 claude -p）。大 diff 超时则按领域手工 `scripts/review_diff.py --paths ... --effort low` 产出 `evidence/code-review-<area>.md`，再手工/脚本聚合 `evidence/code-review.md`（域表 + 行首 `VERDICT: PASS|FAIL`）。
+5. 复审轨：`run.py review --review-base <base>`（12 个领域逐域 `claude -p`，默认单域上限 1800s，`--timeout` 可调）。单域失败/超时**不再中断整轮**：其余领域照跑，汇总把缺报告的域记 UNKNOWN 判 FAIL 并列出失败域；跑前会删掉同名旧报告（旧 PASS 不会冒充本轮）。某域超时先原样重跑该域，不手工聚合、不改判决。
 6. `acceptance_report.py` → `evidence/acceptance.json` overall=passed（review SKIP 时只能是 partial）。
 7. 站点批次另跑 `site-ci` 全链（含 `check-acceptance.mjs`、bundle 预算、LHCI 双档）。**命令必须带构建 env**：`NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run verify:out`、`NEXT_PUBLIC_SITE_URL=… SITE_BASE_URL=http://127.0.0.1:3100 npm run verify:site`；缺 env 时 verify:out 会打 13 条 "does not use the configured origin" 假红（2026-12-13 实证）。起服务：`python -m http.server 3100 --directory out`。
 8. commit（无 .claude 本地配置、无 *.log、无 cache/vendor）→ push master → CI 双绿。

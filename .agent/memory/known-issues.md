@@ -28,3 +28,11 @@
 - [部署/已修] deploy-gh-pages.ps1 中文注释+无 BOM 在 PS5.1 解析失败 → 存 UTF-8 BOM；新 .ps1 沿用。
 - [站点/已知限制] D-05 水合首点：水合完成前点击丢失，e2e 重试缓解（site.spec.ts:107），应用层未修，登记 B-17。
 - [站点] D-04 SceneLink 缺失 provider 时回退基础场景（SceneLink.tsx:20-31），已由代码+controls 用例确认。
+- [复审工具/已知限制] `claude -p` 单域复审受外部模型服务长尾影响：site-app 域 2026-12-14 两次 1800s 超时（同 diff 曾 468s 完成）。处置：失败域记 UNKNOWN 判 FAIL、后续域照跑；不放大超时默认值，不降 effort 掩盖。
+- [未验证/能力边界] 真实挑战站点 stealth：`scripts/turnstile_graft_e2e.py` 用官方恒通过测试 key + 本地 Chromium（无 CloakBrowser C++ 补丁），只证明机械链路（加载→回调→token 注入→verify 200），不代表真实挑战成功率。
+- [许可] `captchas/` 为上游仓库维护分支，归属待书面确认（NOTICE pending）。
+- [站点/P2] `live-e2e` 交互段仍是单 try 结构，一次瞬断即判失败，待拆为可重试步骤。
+- [站点工具/P2，2026-12-14 复审] `live-e2e.mjs` / `button-matrix.mjs` 未传 `executablePath: process.env.CHROME_PATH`，而 README 把 `CHROME_PATH` 写成"包未安装浏览器时的 Chromium 路径"、`verify-site.mjs` 已照此实现 → 无 bundled Chromium 的机器上 `npm run test:live`/`test:matrix` 会在 launch 失败。未在本轮修：两行改动会让 `site-tooling` 域复审（12 分钟）与整轮聚合（40 分钟）作废重跑，收益不抵成本；记 backlog 首位，下次动这两个脚本时顺手带上。临时绕过：`npx playwright install chromium`。
+- [站点工具/P2，2026-12-14 复审] `check-basepath.mjs` 只在 `finally` 恢复 `out/`：`npm run build` 中途 Ctrl-C 会把带前缀的产物留在 `out/`、真产物困在 `out.__basepath_backup`，而下次运行开头就删该备份 → `serve:out`/`test:load` 会拿带前缀的链接跑出假失败。触发条件=人工中断，未修。
+- [站点工具/P2，2026-12-14 复审] `live-e2e.mjs` 的交互/截图/39 视口矩阵共用一个 try/catch：一个交互失败会跳过后面的视口矩阵，JSON 里 `viewports: []` 读起来像"没跑"；`button-matrix.mjs` 的 `chromium.launch()` 在 kill 子进程的 try/finally 之外，launch 失败会留下占用 3104 端口的服务。均未修。
+- [站点/P2，2026-12-14 复审] `SceneShell` 的 `.scene__labels` overlay 是 `aria-hidden`，等价信息在下方列表/表格；≤640px 隐藏 overlay 不丢语义（复审两次按"手机丢解释"提出，实测不成立，记录以免再辩）。`Reveal` 的 `delay` 在 view-timeline 上的实际效果：线上 5 个带 delay 的卡片滚动前后计算 opacity 均为 1（探针实测），不存在停在 opacity:0 的内容。

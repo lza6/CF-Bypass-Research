@@ -12,3 +12,5 @@
 - 2026-12-12 版本线（C3 偏离登记）：12-11 拍板"站点并入 6.7.0"，v6.7.0 先发后站点批次改打非语义 tag site-2026-12-12 并在 release notes 与总状态清单 §0.1 写明，不伪造语义版本。
 - 2026-12-13 v6.7.3 门禁可靠性三决策：①memory 护栏测试改子进程 probe 隔离（根因未定，语义零放宽，直调 30/30 为等价证据）；②test_multicaptcha 两个契约测试的 cloakbrowser stub 由 test_captchas_offline 本地 fixture 上移 tests/conftest.py 共享（消灭跨文件顺序依赖）；③测试不得写真实 evidence/（write_text 拦截；marker 只由正式 accept --skip-* 产生）。
 - 2026-12-13 run_wrapped 进程拓扑修复：不用"枚举后代 assign"（仍有竞态），改 CREATE_SUSPENDED→assign→ResumeThread（race-free；trampoline 在 job 内时其 spawn 的 worker 自动继承）。代价=~50 行 ctypes 辅助；收益=研究台 `research run` 的内存护栏对真实 worker 生效（此前只 cap 住 46KB launcher）。
+- 2026-12-14 SSRF 守卫归位：子 URL 校验下沉 `multicaptcha.validate_sub_urls(body, check_target)`，供显式 `want` 与 `route=auto` 两条入口共调；兼容入口在 `_run_mc` 补顶层 host 校验。理由：三处各判一份必然漂移（本轮就是这么漏的）。
+- 2026-12-14 复审轨道容错：单域 `claude -p` 非 0 退出不再中断后续域（收集 `failed` 后继续）；缺报告的域记 UNKNOWN 判 FAIL；跑前删除上一轮同名报告（否则旧 PASS 冒充本轮结论）；`--timeout` 透传（默认仍 1800s）。起因：site-app 域连续两次撞 1800s 超时，而同一 diff 曾 468s 完成 —— 属模型服务长尾，不靠放大超时解决。

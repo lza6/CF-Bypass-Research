@@ -561,13 +561,19 @@ def cmd_review(a):
     review_base = str(getattr(a, "review_base", "") or "").strip()
     if review_base and not review_base_ok(review_base):
         return 1
+    timeout = int(getattr(a, "timeout", 0) or 1800)
     reports = []
+    failed = []
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")
         extra = ["--base", review_base] if review_base else []
-        rc = run([sys.executable, str(script), "--paths", *paths, "--out", str(out), *extra])
+        # 上一轮的报告先删：本轮某域超时/崩溃时旧文件还在，汇总会把上一轮的 PASS
+        # 当成本轮结论（2026-12-14 site-app 超时即踩到这一点）。
+        out.unlink(missing_ok=True)
+        rc = run([sys.executable, str(script), "--paths", *paths, "--out", str(out),
+                  "--timeout", str(timeout), *extra])
         if rc:
-            return rc
+            failed.append(name)
         reports.append((name, out))
     verdicts = []
     for name, out in reports:
@@ -601,9 +607,13 @@ def cmd_review(a):
     skipped = sum(1 for _, v, _ in verdicts if v == "SKIP")
     lines += ["", f"VERDICT: {overall}", "",
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
+    if failed:
+        lines += [f"失败领域（复审进程非 0 退出，报告缺失或残缺）：{', '.join(failed)}", ""]
     base.parent.mkdir(parents=True, exist_ok=True)
     base.write_text("\n".join(lines), encoding="utf-8")
     print(f"review aggregate: {base} -> {overall}")
+    if failed:
+        print(f"FAIL: 复审进程失败的领域：{', '.join(failed)}", file=sys.stderr)
     return 0 if overall == "PASS" else 1
 
 
@@ -659,6 +669,7 @@ def cmd_accept(a):
         return cmd_review(argparse.Namespace(
             out="evidence/code-review.md",
             review_base=getattr(a, "review_base", ""),
+            timeout=getattr(a, "timeout", 1800),
         ))
 
     rc = run_steps([
@@ -763,9 +774,13 @@ def build_parser():
                             help="跳过独立代码复审（汇总会标 partial，不作为完整验收）")
             sp.add_argument("--review-base", default="",
                             help="复审基准（tag/commit）；空=审工作树。发版复盘用 `--review-base v6.7.3`")
+            sp.add_argument("--timeout", type=int, default=1800,
+                            help="单域复审进程超时秒数（默认 1800）")
         if name == "review":
             sp.add_argument("--out", default="evidence/code-review.md",
                             help="复审报告落盘路径")
+            sp.add_argument("--timeout", type=int, default=1800,
+                            help="单域复审进程超时秒数（默认 1800）")
             sp.add_argument("--review-base", default="",
                             help="复审基准（tag/commit）；空=审工作树（提交后为空 diff 会判 NOT-REVIEWED）")
         if name == "report":

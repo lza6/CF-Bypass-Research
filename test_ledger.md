@@ -1,14 +1,14 @@
 # 测试台账（test ledger）
 
 > 一个验收项对应哪些用例、跑在哪个文件、当前是否真跑过。没跑过的不许写"通过"。
-> 数字口径：**2026-12-13 · v6.8.1 · 本机 Python 3.14.3 / Go 1.26.1 / Windows 10（CI 矩阵 3.11/3.12）**
+> 数字口径：**2026-12-14 · v6.8.2 · 本机 Python 3.13.12（.venv） / Go 1.26.1 / Windows 10（CI 矩阵 Python 3.11/3.12、Go 1.22）**
 
 ## 1. 总览
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1394** | `python -m pytest tests/ -q` | 1386 passed + 8 skipped（2026-12-14 复跑；v6.8.1） |
-| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 68 个模块门槛全通过（2026-11-18 复跑） |
+| Python 用例 | **1395** | `python -m pytest tests/ -q` | 1387 passed + 8 skipped（2026-12-14 复跑；v6.8.2） |
+| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 69 个模块门槛全通过，solver/ 91.04%（2026-12-14 复跑） |
 | Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |

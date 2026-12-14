@@ -442,7 +442,7 @@ const zh: Dict = {
       {
         version: "6.8.2",
         date: "2026-12-14",
-        body: "安全与契约：万盾三条分发入口（/solve 显式 want、route=auto 自动分发、YesCaptcha /createTask 嫁接分支）统一走同一道 SSRF 守卫，顶层 URL 与 post_fetch/verify_url/page_url 子 URL 一律校验；turnstile_x 接线 real_page 与 verify_url+verify_payload，hcaptcha 接线 real_page；pre_actions/post_fetch/verify_payload 形状错误、arkose 缺 url 统一 400。站点：语言切换按 usePathname 归一 basePath，静态扫描之外补水合后真实点击回归。验收：pytest 1394 项 / 覆盖率 91% / Go -race / UI 70 / 真实调用 46 / E2E 40 / 正式 claude -p 分域复审 PASS，四类验收证据在 HEAD 重跑。",
+        body: "安全与契约：万盾三条分发入口（/solve 显式 want、route=auto 自动分发、YesCaptcha /createTask 嫁接分支）统一走同一道 SSRF 守卫，顶层 URL 与 post_fetch/verify_url/page_url 子 URL 一律校验；turnstile_x 接线 real_page 与 verify_url+verify_payload，hcaptcha 接线 real_page；pre_actions/post_fetch/verify_payload 形状错误、arkose 缺 url 统一 400。站点：语言切换按 usePathname 归一 basePath，静态扫描之外补水合后真实点击回归。验收：pytest 1395 项 / 覆盖率 91% / Go -race / UI 70 / 真实调用 46 / E2E 40 / 正式 claude -p 分域复审 PASS，四类验收证据在 HEAD 重跑。",
       },
       {
         version: "6.8.1",
@@ -850,7 +850,7 @@ const en: Dict = {
       {
         version: "6.8.2",
         date: "2026-12-14",
-        body: "Security and contract: one SSRF guard now covers all three multicaptcha dispatch entries (/solve explicit want, route=auto auto-dispatch, YesCaptcha /createTask graft branch), including the top-level URL and post_fetch/verify_url/page_url sub-URLs; turnstile_x wires real_page and verify_url+verify_payload, hcaptcha wires real_page; malformed pre_actions/post_fetch/verify_payload and arkose without url return 400. Site: the language toggle normalizes basePath from usePathname, with a hydrated click regression beyond the static scan. Acceptance: 1394 pytest cases / 91% coverage / Go -race / UI 70 / real calls 46 / E2E 40 / formal per-domain claude -p review PASS, all four tracks rerun on HEAD.",
+        body: "Security and contract: one SSRF guard now covers all three multicaptcha dispatch entries (/solve explicit want, route=auto auto-dispatch, YesCaptcha /createTask graft branch), including the top-level URL and post_fetch/verify_url/page_url sub-URLs; turnstile_x wires real_page and verify_url+verify_payload, hcaptcha wires real_page; malformed pre_actions/post_fetch/verify_payload and arkose without url return 400. Site: the language toggle normalizes basePath from usePathname, with a hydrated click regression beyond the static scan. Acceptance: 1395 pytest cases / 91% coverage / Go -race / UI 70 / real calls 46 / E2E 40 / formal per-domain claude -p review PASS, all four tracks rerun on HEAD.",
       },
       {
         version: "6.8.1",

@@ -10,14 +10,14 @@
 ### 工具与验收
 
 - `deploy-gh-pages.ps1`：用 `ls-remote --exit-code` 区分「远端分支不存在」与「fetch 失败」，后者直接中止；PS5.1 的 stderr-as-error 用 Continue 作用域包裹。
+- `run.py review`：单域 `claude -p` 失败/超时不再中断整轮 —— 其余领域照跑，缺报告的域记 UNKNOWN 判 FAIL 并在汇总列出；`--timeout` 透传到 `review_diff.py`（默认 1800s）；开跑前删除同名旧报告，避免上一轮 PASS 冒充本轮。用例 `test_cmd_review_failed_domain_keeps_going_and_fails_aggregate` 钉住。
 - `turnstile_graft_e2e.py`：Chromium 路径双布局+版本解析、非 dict 返回归一、real_page 也断言 dummy token、服务端 `server_close`、场景 180s 墙钟上限；evidence 增加回调桩边界说明。
-- 四类验收在 HEAD 重跑：pytest 1394 项（1386 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
+- 四类验收在 HEAD 重跑：pytest 1395 项（1387 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
 
 ### 修复
 
 - **compat 嫁接分支缺顶层 SSRF 守卫（复审三轮 Blocking）**：`/createTask` 的扩展类型分支绕过 `Solver.solve`，`websiteURL` 从未过 `_check_target`——`DataDomeTaskProxyless` 可被导航到云元数据端点。`_run_mc` 补顶层 host 校验（空 host→400、私网→400），用例 `test_mc_task_private_website_url_blocked` 断言错误码与求解器零调用。
 - `pre_actions` 的 `click/fill/select` 缺 `selector`、`press` 缺 `value` 也统一 400（此前执行期报错→500）。
-- `scripts/deploy-gh-pages.ps1`：PS 5.1 把 `git fetch` 的 stderr 当错误、`$ErrorActionPreference='Stop'` 下中断部署；改为 `2>&1 | Out-Null`。
 
 - **子 URL SSRF 守卫漏了第二条入口（独立复审 C1）**：`post_fetch[].url` / `verify_url` / `page_url` 的校验此前只装在显式 `want` 的旁路（`handle_compat_bypass`），`route=auto` 命中万盾厂商自动分发时 `post_fetch` 原样进求解器并被浏览器会话 fetch，守卫可绕过。现下沉为 `multicaptcha.validate_sub_urls()`，两条入口共调。
 - `post_fetch` 非数组/元素缺 `url`、`verify_payload` 非对象、子 URL 空 host（`http://`）不再拖到执行期报 500，统一 400。
@@ -25,8 +25,8 @@
 
 ### 验收
 
-- 新增 `scripts/turnstile_graft_e2e.py`：万盾 `turnstile_x` 真机 E2E（本地页 + 官方恒通过测试 key，走 `handle_compat_bypass` 同一入口），覆盖 `real_page`（5.2s 出 token）与 `verify`（5.3s、status 200、本地端点实收注入 token）；`--json-out` 直接进 evidence。边界：本地 Chromium 无 stealth 补丁、测试 key 恒通过，只证明机械链路。
-- 本机全量门禁复跑：pytest 1369 passed/8 skipped、覆盖率 91.01%、check-coverage/validate-docs/validate-openapi 全绿；e2e_local 40/40；loadtest hot 6,084 QPS/p99 2.7ms、cold 32/32、share 单飞 5 solves；hot_update_drill 17/17。
+- 新增 `scripts/turnstile_graft_e2e.py`：万盾 `turnstile_x` 真机 E2E（本地页 + 官方恒通过测试 key，走 `handle_compat_bypass` 同一入口），覆盖 `real_page`（6.6s 出 token）与 `verify`（5.4s、status 200、本地端点实收注入 token）；`--json-out` 直接进 evidence。边界：本地 Chromium 无 stealth 补丁、测试 key 恒通过，只证明机械链路。
+- 本机全量门禁复跑：pytest 1387 passed/8 skipped（1395 项）、覆盖率 91%、check-coverage/validate-docs/validate-openapi/卫生 全绿；e2e_local 40/40；站点压测 6000 请求 0 错误；loadtest hot 6,084 QPS/p99 2.7ms、cold 32/32、share 单飞 5 solves；hot_update_drill 17/17。
 
 ### 修复
 
