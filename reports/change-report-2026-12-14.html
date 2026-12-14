@@ -71,7 +71,7 @@ client ──> 鉴权 ──> SSRF 顶层守卫 ──> route 决策 ──┬�
 <h2>5. 验证证据</h2>
 <table>
 <tr><th>层次</th><th>命令</th><th>结果</th><th>证据</th></tr>
-<tr><td>单元 / 集成</td><td><code>python -m pytest tests/ -q --cov=solver --cov=captchas</code></td><td class="ok">1389 passed / 8 skipped（1397 项）</td><td>本次运行</td></tr>
+<tr><td>单元 / 集成</td><td><code>python -m pytest tests/ -q --cov=solver --cov=captchas</code></td><td class="ok">1388 passed / 8 skipped（1396 项）</td><td>本次运行</td></tr>
 <tr><td>覆盖率</td><td><code>node scripts/check-coverage.mjs</code></td><td class="ok">solver/ 91.04%，69 个模块全部达各自门禁</td><td>本次运行</td></tr>
 <tr><td>Go</td><td><code>go vet ./...</code> / <code>go test -race ./...</code></td><td class="ok">无输出 / 59 个 Test 全绿</td><td>CI <code>7b0ab70</code></td></tr>
 <tr><td>UI 截图</td><td><code>python run.py ui</code></td><td class="ok">70/70，9 状态 + 17 截图，axe 0</td><td><code>evidence/ui-acceptance.json</code></td></tr>
@@ -80,7 +80,7 @@ client ──> 鉴权 ──> SSRF 顶层守卫 ──> route 决策 ──┬�
 <tr><td>万盾真机</td><td><code>python scripts/turnstile_graft_e2e.py</code></td><td class="ok">real_page 6.6s / verify 5.4s，本地端点实收注入 token</td><td><code>evidence/graft-turnstile-e2e-2026-12-14.json</code></td></tr>
 <tr><td>压测</td><td><code>loadtest --mode hot --workers 32 --duration 15</code> / <code>npm run test:load</code></td><td class="ok">服务 6,084 QPS、p99 2.7ms；站点 6000 请求 0 错误</td><td><code>evidence/site-loadtest-2026-12-14.json</code></td></tr>
 <tr><td>热更新演练</td><td><code>python scripts/hot_update_drill.py</code></td><td class="ok">17/17</td><td><code>evidence/hot-update-20261111.json</code></td></tr>
-<tr><td>站点线上</td><td><code>npm run test:live</code> / <code>test:matrix</code> / <code>test:basepath</code></td><td class="ok">部署 <code>2ca86c0</code> 后 14 路由 axe 0 + 39 视口 + 语言切换真实点击，failures=0；控件 6/6；14 页 27 链 0 失败</td><td><code>evidence/live-e2e-2026-12-14.json</code>、<code>evidence/button-matrix-2026-12-14.json</code></td></tr>
+<tr><td>站点线上</td><td><code>npm run test:live</code> / <code>test:matrix</code> / <code>test:basepath</code></td><td class="ok">部署 <code>90b84e0</code> 后 14 路由 axe 0 + 39 视口 + 语言切换真实点击，failures=0；控件 6/6；14 页 27 链 0 失败</td><td><code>evidence/live-e2e-2026-12-14.json</code>、<code>evidence/button-matrix-2026-12-14.json</code></td></tr>
 <tr><td>站点本地</td><td><code>npm run test:e2e</code> / <code>test:content</code></td><td class="ok">Playwright 52/52；content 22/22</td><td>本次运行</td></tr>
 <tr><td>独立复审</td><td><code>python run.py review --review-base v6.8.1</code></td><td class="ok">12 个领域逐域 <code>claude -p</code> 复审，聚合 PASS</td><td><code>evidence/code-review.md</code> + 12 份分域报告</td></tr>
 </table>
@@ -107,7 +107,7 @@ client ──> 鉴权 ──> SSRF 顶层守卫 ──> route 决策 ──┬�
 <table>
 <tr><th>项</th><th>值</th></tr>
 <tr><td>复审基准</td><td><code>v6.8.1</code></td></tr>
-<tr><td>站点导出提交</td><td><code>ed2b4c6</code>（gh-pages <code>2ca86c0</code>，回滚点 <code>3096f6d</code>）</td></tr>
+<tr><td>站点导出提交</td><td><code>86491dd</code>（gh-pages <code>90b84e0</code>，回滚点 <code>2ca86c0</code>）</td></tr>
 <tr><td>版本线</td><td>6.8.2 五处同步：<code>docs/facts.json</code>、<code>docs/openapi.json</code>、<code>Dockerfile</code>、<code>docker-compose.yml</code>、<code>docs/项目规格.md</code></td></tr>
 <tr><td>强制推送</td><td class="ok">未使用</td></tr>
 </table>

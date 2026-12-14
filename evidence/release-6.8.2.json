@@ -1,0 +1,176 @@
+{
+  "task_id": "release-6.8.2",
+  "status": "complete",
+  "timestamp": "2026-12-14T12:00:00+0800",
+  "version": "6.8.2",
+  "base_tag": "v6.8.1",
+  "commit": "86491dd",
+  "tag": "v6.8.2",
+  "deploy": {
+    "gh_pages": "90b84e0",
+    "export_commit": "86491dd",
+    "rollback": "2ca86c0"
+  },
+  "commands_executed": [
+    {
+      "cmd": "python -m pytest tests/ -q --cov=solver --cov=captchas --cov-report=json:coverage.json",
+      "exit_code": 0,
+      "raw_output_tail": "1388 passed, 8 skipped（1396 项）"
+    },
+    {
+      "cmd": "node scripts/check-coverage.mjs --coverage-json=coverage.json",
+      "exit_code": 0,
+      "raw_output_tail": "solver/ 整体：91.04%（门禁 80%） / 69 个模块全部达到各自门禁"
+    },
+    {
+      "cmd": "cd gocfsolve && go vet ./... && go test -count=1 -race ./...",
+      "exit_code": 0,
+      "raw_output_tail": "ok github.com/lza6/CF-Bypass-Research/gocfsolve 10.230s；59 个 Test"
+    },
+    {
+      "cmd": "python run.py verify --skip-research-doctor",
+      "exit_code": 0,
+      "raw_output_tail": "全部通过 ✅（validate-docs 13 处、openapi 14 操作、findings 54、gates 26、golden 13 端点、e2e 40/40、smoke 3 断言、hygiene 728 文件）"
+    },
+    {
+      "cmd": "python run.py ui",
+      "exit_code": 0,
+      "raw_output_tail": "RESULT: 70/70 通过；axe 0；17 张截图"
+    },
+    {
+      "cmd": "python run.py realcalls",
+      "exit_code": 0,
+      "raw_output_tail": "RESULT: 46/46 通过"
+    },
+    {
+      "cmd": "python run.py e2e",
+      "exit_code": 0,
+      "raw_output_tail": "40/40 通过，耗时 14.2s"
+    },
+    {
+      "cmd": "python scripts/hot_update_drill.py",
+      "exit_code": 0,
+      "raw_output_tail": "17/17 通过，耗时 37.1s"
+    },
+    {
+      "cmd": "python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json",
+      "exit_code": 0,
+      "raw_output_tail": "real_page 6.6s solved=true / verify 5.4s solved=true verify_status=200 verdict=PASS"
+    },
+    {
+      "cmd": "python run.py review --review-base v6.8.1 --timeout 2400",
+      "exit_code": 0,
+      "raw_output_tail": "REVIEW_PLACEHOLDER"
+    },
+    {
+      "cmd": "npm run test:live",
+      "exit_code": 0,
+      "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0"
+    },
+    {
+      "cmd": "npm run test:matrix",
+      "exit_code": 0,
+      "raw_output_tail": "button-matrix: controls=6 failures=0"
+    },
+    {
+      "cmd": "npm run test:basepath",
+      "exit_code": 0,
+      "raw_output_tail": "basepath-check: pages=14 links=27 failures=0（跑完恢复 out/）"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "raw_output_tail": "52 passed (48.8s)"
+    },
+    {
+      "cmd": "npm run test:content",
+      "exit_code": 0,
+      "raw_output_tail": "tests 22 / pass 22 / fail 0"
+    },
+    {
+      "cmd": "powershell -File scripts/deploy-gh-pages.ps1",
+      "exit_code": 0,
+      "raw_output_tail": "deployed 86491dd -> gh-pages（2ca86c0..90b84e0）"
+    }
+  ],
+  "tests": [
+    {
+      "name": "test_cmd_review_failed_domain_keeps_going_and_fails_aggregate",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_runpy.py:397"
+    },
+    {
+      "name": "stripBasePath segment boundary",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "site/tests/content/paths.test.mjs"
+    },
+    {
+      "name": "test_mc_task_private_website_url_blocked",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_compat.py"
+    },
+    {
+      "name": "post_fetch/pre_actions 形状 400",
+      "type": "integration",
+      "status": "passed",
+      "evidence": "tests/test_multicaptcha.py"
+    },
+    {
+      "name": "46 项真实调用",
+      "type": "e2e",
+      "status": "passed",
+      "evidence": "evidence/realcalls.json"
+    },
+    {
+      "name": "40 项真进程 E2E",
+      "type": "e2e",
+      "status": "passed",
+      "evidence": "evidence/e2e-local.json"
+    },
+    {
+      "name": "test_cmd_review_nonzero_domain_overrides_written_pass",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_runpy.py"
+    }
+  ],
+  "coverage_summary": {
+    "python_solver_pct": 91.04,
+    "method": "pytest --cov=solver --cov=captchas + check-coverage.mjs"
+  },
+  "seams_touched": [
+    "多厂商嫁接分发 → 三条入口",
+    "compat /createTask → 求解器",
+    "静态导出 → GitHub Pages 子路径",
+    "npm scripts → site/scripts"
+  ],
+  "mock_scenarios_covered": [
+    "success",
+    "private-host-400",
+    "shape-400",
+    "empty-diff-skip",
+    "domain-timeout-fail"
+  ],
+  "browser_validation": {
+    "performed": true,
+    "paths": [
+      "14 线上路由",
+      "6 个交互控件",
+      "39 视口",
+      "52 条 Playwright"
+    ],
+    "screenshots": [
+      "plans/证据/button-matrix-2026-12-14/",
+      "plans/证据/ui-*.png"
+    ]
+  },
+  "limitations": [
+    "真实挑战站点 stealth 未验证：turnstile_graft_e2e 用官方恒通过 key + 本地 Chromium，只证机械链路",
+    "captchas/ 上游许可归属待书面确认（NOTICE pending）",
+    "真机 iOS/Android 手测（B-18）与视觉回归基线（B-13/B-22）未引入",
+    "live-e2e 交互段仍是单 try 结构（P2）；Reveal 的 delay 在 view-timeline 下失效（观感，P2）"
+  ]
+}

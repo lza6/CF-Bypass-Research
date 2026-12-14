@@ -18,14 +18,14 @@
 
 ## 3. 全量门禁（`run.py verify --skip-research-doctor` 实跑，accept 的 verify 轨同一套 15 步）
 
-- pytest 1389 passed / 8 skipped（1397 项），`solver/` 覆盖率 91%，逐模块门禁全过。
+- pytest 1388 passed / 8 skipped（1396 项），`solver/` 覆盖率 91%，逐模块门禁全过。
 - Go `go vet` 无输出、`go test -race` 全绿；compileall、validate-findings、validate-docs、validate-openapi、gates.selftest、repo hygiene 全绿。
 - 真进程 E2E 40/40、smoke（/health、/detect、SSRF 400）、service-report golden 13 端点一致。
 - 研究台 doctor 按 `--skip-research-doctor` 记录 SKIP（5 个 cfsolve 目标二进制未构建，不影响服务面）。
 
 ## 4. 站点（线上 6.8.2）
 
-- 部署：gh-pages `2ca86c0`（导出 `ed2b4c6`），回滚点 `3096f6d`；部署后 `/benchmarks/` 实测 1396。
+- 部署：gh-pages `90b84e0`（导出 `86491dd`），回滚点 `2ca86c0`；部署后 `/benchmarks/` 实测 1396。
 - `test:live`：14 路由 axe 0、39 组视口、语言切换真实点击、favicon 200，failures=0。
 - `test:matrix`：6/6 控件（重建本地无前缀产物后复跑，此前 4/6 失败是拿带前缀的 `out/` 在根路径服务所致）；本地静态站压测 6000 请求 / 0 错误。
 - `test:basepath`：14 页 27 链 0 失败；跑完恢复 `out/`（修复前会污染后续步骤）。

@@ -82,10 +82,10 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 |---|---|---|
 | 安全修复 | 已合入 | `3599144` route=auto 旁路守卫；`deb0cc6` compat 顶层 URL；`79ba975` pre_actions/形状；`57dd8c6` 部署脚本判定 |
 | 版本 | 6.8.2 | `cd07e16` facts/openapi/Dockerfile/compose/项目规格/站点 changelog |
-| 四类验收 | passed | `evidence/acceptance.json`：UI 70/70（axe 0、17 截图）、realcalls 46/46、E2E 40/40、正式复审 PASS（track sha `cd07e16`，站点工具修复提交在其后） |
-| 门禁 | 全绿 | pytest 1389 passed/8 skipped（1397 项）、solver 覆盖率 91.04%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、repo hygiene |
+| 四类验收 | passed | `evidence/acceptance.json`：UI 70/70（axe 0、17 截图）、realcalls 46/46、E2E 40/40、正式复审 PASS（代码树 `86491dd`；三轨证据在服务面未变的同一工作树重跑） |
+| 门禁 | 全绿 | pytest 1388 passed/8 skipped（1396 项）、solver 覆盖率 91.04%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、repo hygiene |
 | 站点 e2e | 52/52 本地；线上 `test:live` 14 路由 axe 0、39 视口、语言切换/ favicon 断言；`test:matrix` 6/6；`test:basepath` 14 页 27 链 0 失败（跑完自动恢复 out/） | `evidence/live-e2e-2026-12-14.json`、`evidence/button-matrix-2026-12-14.json` |
-| 部署 | gh-pages `2ca86c0`（导出 `ed2b4c6`）；回滚点 `3096f6d` | 线上 `/changelog/` 含 6.8.2、`/benchmarks/` 200 且 1396 |
+| 部署 | gh-pages `90b84e0`（导出 `86491dd`）；回滚点 `2ca86c0` | 线上 `/changelog/` 含 6.8.2、`/benchmarks/` 200 且 1396 |
 | 发布 | tag `v6.8.2` + Release | 见 GitHub Release 与 `reports/release-6.8.2.md` |
 | 遗留 | 真机 stealth 未验证（专有二进制/许可证缺失）；`captchas/` 许可归属待书面确认；backlog B-2/B-3/B-5/B-7/B-12..B-23 | `workflow_status.md` 批次节 |
 

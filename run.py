@@ -595,22 +595,11 @@ def cmd_review(a):
     if review_base and not review_base_ok(review_base):
         return 1
     timeout = int(getattr(a, "timeout", 0) or 1800)
-    only = [s.strip() for s in str(getattr(a, "only", "") or "").split(",") if s.strip()]
-    names = [area[0] for area in areas]
-    unknown = [n for n in only if n not in set(names)]
-    if unknown:
-        print(f"FAIL: --only 里有未知领域：{', '.join(unknown)}；可选：{', '.join(names)}",
-              file=sys.stderr)
-        return 1
     reports = []
     failed = []
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")
         extra = ["--base", review_base] if review_base else []
-        if only and name not in only:
-            # 单域重跑：其余领域沿用既有报告（每份报告首部有 generated_at）。
-            reports.append((name, out))
-            continue
         # 上一轮的报告先删：本轮某域超时/崩溃时旧文件还在，汇总会把上一轮的 PASS
         # 当成本轮结论（2026-12-14 site-app 超时即踩到这一点）。
         out.unlink(missing_ok=True)
@@ -639,13 +628,8 @@ def cmd_review(a):
             verdicts.append((name, "SKIP", out))
             continue
         verdicts.append((name, all_v[-1].upper() if all_v else "UNKNOWN", out))
-    # `--only ui` 且 ui 无 diff 时本轮零复审：不能拿旧报告冒充 PASS。
-    empty_only_round = bool(only) and not [
-        n for n, v, _ in verdicts if n in only and v != "SKIP"]
     judged = [v for _, v, _ in verdicts if v != "SKIP"]
-    if empty_only_round:
-        overall = "NOT-REVIEWED"
-    elif judged:
+    if judged:
         overall = "PASS" if all(v == "PASS" for v in judged) else "FAIL"
     else:
         overall = "NOT-REVIEWED"  # 全部领域空 diff：没有可判对象，不冒充 PASS 也不吓人
@@ -660,8 +644,6 @@ def cmd_review(a):
     skipped = sum(1 for _, v, _ in verdicts if v == "SKIP")
     lines += ["", f"VERDICT: {overall}", "",
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
-    if only:
-        lines += [f"本轮只重跑：{', '.join(only)}（其余领域沿用既有报告，见各报告 generated_at）", ""]
     uncovered = _review_uncovered(review_base, [p for _, ps in areas for p in ps])
     if uncovered:
         lines += [f"未归属任何领域的改动路径（不会被任何领域复审）：{', '.join(uncovered)}", ""]
@@ -728,7 +710,6 @@ def cmd_accept(a):
             out="evidence/code-review.md",
             review_base=getattr(a, "review_base", ""),
             timeout=getattr(a, "timeout", 1800),
-            only=getattr(a, "only", ""),
         ))
 
     rc = run_steps([
@@ -835,15 +816,11 @@ def build_parser():
                             help="复审基准（tag/commit）；空=审工作树。发版复盘用 `--review-base v6.7.3`")
             sp.add_argument("--timeout", type=int, default=1800,
                             help="单域复审进程超时秒数（默认 1800）")
-            sp.add_argument("--only", default="",
-                            help="只重跑这些领域（逗号分隔），其余沿用既有报告")
         if name == "review":
             sp.add_argument("--out", default="evidence/code-review.md",
                             help="复审报告落盘路径")
             sp.add_argument("--timeout", type=int, default=1800,
                             help="单域复审进程超时秒数（默认 1800）")
-            sp.add_argument("--only", default="",
-                            help="只重跑这些领域（逗号分隔），其余沿用既有报告")
             sp.add_argument("--review-base", default="",
                             help="复审基准（tag/commit）；空=审工作树（提交后为空 diff 会判 NOT-REVIEWED）")
         if name == "report":

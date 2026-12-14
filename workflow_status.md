@@ -285,9 +285,9 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 安全修复（开发期） | 已合入 | `3599144` route=auto 旁路守卫；`deb0cc6` compat 顶层 URL；`79ba975` pre_actions/形状；`57dd8c6` 部署脚本判定 |
 | 正式复审（`claude -p`，base v6.8.1） | 5 轮；每轮 P0/P1 清零后复验 | `evidence/code-review.md` 与各域报告 |
 | 四类验收 | **passed** | `evidence/acceptance.json`（UI 70/70、realcalls 46/46、E2E 40/40、复审 PASS；track sha `cd07e16`） |
-| 全量门禁 | pytest 1389 passed/8 skipped（1397 项）、solver 覆盖率 91%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、hygiene 全绿 | accept 日志 |
+| 全量门禁 | pytest 1388 passed/8 skipped（1396 项）、solver 覆盖率 91%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、hygiene 全绿 | accept 日志 |
 | 真机旁路 E2E | `turnstile_graft_e2e.py` real_page 6.2s / verify 5.8s 双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json`（本地 Chromium，机械链路） |
 | 站点 | 本地 Playwright 52/52；`test:basepath` 14 页 27 链（跑完恢复 out/）；content 22/22；压测 6000/0 错误 | `evidence/site-loadtest-2026-12-14.json`、`evidence/button-matrix-2026-12-14.json` |
-| 部署 | gh-pages `2ca86c0`（导出 `ed2b4c6`，回滚点 `3096f6d`）；线上 live 14 路由 axe 0 / 39 视口 / 语言切换 / favicon 200，failures=0 | `evidence/live-e2e-2026-12-14.json` |
+| 部署 | gh-pages `90b84e0`（导出 `86491dd`，回滚点 `2ca86c0`）；线上 live 14 路由 axe 0 / 39 视口 / 语言切换 / favicon 200，failures=0 | `evidence/live-e2e-2026-12-14.json` |
 | 发布 | tag `v6.8.2` + Release | `reports/release-6.8.2.md` |
 | 遗留 | 真机 stealth 未验（专有二进制缺失）；许可归属待书面确认；B-2/B-3/B-5/B-7/B-12..B-23 | backlog |
