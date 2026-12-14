@@ -423,11 +423,34 @@ def test_cmd_review_failed_domain_keeps_going_and_fails_aggregate(tmp_path, monk
 
     assert rc == 1, "有领域复审失败时汇总不得判 PASS"
     assert "VERDICT: FAIL" in text
-    assert "| site-app | UNKNOWN |" in text, "缺报告的领域必须记 UNKNOWN，不能沿用旧 PASS"
+    assert "| site-app | FAIL |" in text, "进程非 0 的领域必须记 FAIL，不能沿用旧 PASS"
     assert "site-app" in text.split("失败领域")[1], "汇总要写清哪个领域失败"
     assert not stale.exists(), "上一轮残留报告必须先删除"
     assert len(calls) == 12, "失败领域之后的领域照跑（12 个领域全覆盖）"
     assert calls[-1] == "tests/test_backends.py", "最后一个领域（tests-b）也要跑到"
+
+
+# 2026-12-14 复审 P1：子进程非 0 退出但已写出 PASS 报告时，汇总不得洗白成 PASS。
+def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch):
+    mod = _load_runpy()
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
+            args = cmd[2:]
+            out = Path(args[args.index("--out") + 1])
+            first_path = args[args.index("--paths") + 1]
+            out.write_text("P0: none\nP1: none\n\nVERDICT: PASS\n", encoding="utf-8")
+            return 1 if first_path == "run.py" or "run.py" in args else 0
+        raise AssertionError(f"unexpected subprocess: {{cmd[:3]}}")
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    out = tmp_path / "aggregate.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out)))
+    text = out.read_text(encoding="utf-8")
+
+    assert rc == 1, "有领域进程非 0 时汇总不得 PASS（哪怕它写出了 VERDICT: PASS）"
+    assert "| runtime-go | FAIL |" in text
+    assert "VERDICT: FAIL" in text
 
 
 # ── 复审基准透传（D-06，2026-12-13）────

@@ -17,4 +17,4 @@
 
 时间：2026-12-13（晚，子路径批次）。- 站点：lint/typecheck/build/verify:site(axe0)/content 12/tokens/contrast/seo/bundle(initial 203,103)/Playwright 50-50/test:basepath(25 内链 0 裸路径, 404 页断言) 全绿；部署 d56782c -> e0b6429；线上 test:live failures=0（14 路由 axe0、39 视口、6 导航点击 200、favicon 200），线上实测 H1 44px-700、禁 JS 3 卡 opacity1、320 静态标签 0。
 
-时间：2026-12-14（v6.8.2）。- pytest 1387 passed / 8 skipped（1395 项）、solver/ 91.04%（69 模块门禁全过）；ui 70/70、realcalls 46/46、e2e 40/40；graft 真机 real_page 6.6s / verify 5.4s 双 PASS；站点线上 test:live failures=0（14 路由 axe 0 / 39 视口 / 语言切换真实点击 / favicon 200）、matrix 6/6、basepath 14 页 27 链、Playwright 52/52、content 20/20、test:load 6000/0；CI ci+site-ci@7b0ab70 双绿；gh-pages 04f10bb。
+时间：2026-12-14（v6.8.2）。- pytest 1388 passed / 8 skipped（1396 项）、solver/ 91.04%（69 模块门禁全过）；ui 70/70、realcalls 46/46、e2e 40/40；graft 真机 real_page 6.6s / verify 5.4s 双 PASS；站点线上 test:live failures=0（14 路由 axe 0 / 39 视口 / 语言切换真实点击 / favicon 200）、matrix 6/6、basepath 14 页 27 链、Playwright 52/52、content 22/22、test:load 6000/0；CI ci+site-ci@7b0ab70 双绿；gh-pages 3096f6d（导出 c5c507f）。

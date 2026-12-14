@@ -512,10 +512,11 @@ def review_base_ok(ref: str) -> bool:
 
 
 def cmd_review(a):
-    """独立代码复审：按领域拆成三份 claude -p 复审，再汇总成一个 VERDICT。
+    """独立代码复审：按领域逐个跑 claude -p，再汇总成一个 VERDICT。
 
-    为什么不一次喂全量 diff：全量 ~700KB，单次 claude 复审会超时；拆成
-    solver / runtime / tests 三份，每份都能在超时内给出可读完的结论。
+    为什么不一次喂全量 diff：全量 ~700KB，单次 claude 复审会超时；按领域拆开
+    （当前 12 个），每份都能在超时内给出可读完的结论。单域失败不再中断整轮，
+    所以最坏耗时是「领域数 × --timeout」——claude 挂死时要按这个量级留 CI 超时。
     """
     script = ROOT / "scripts" / "review_diff.py"
     if not script.exists():
@@ -537,12 +538,17 @@ def cmd_review(a):
         # 逼近 1800s 超时；拆成三块，每块 diff 更小、失败可定位。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                        "run.py", ".github/workflows/ci.yml"]),
+                        "run.py", ".github"]),
         # package.json 的 script 指向 site/scripts/*，必须与它一起审：分到 site-app
         # 时复审只能看到「五个 npm 命令指向本 diff 里不存在的文件」（2026-12-14 连续
         # 三轮误判为缺文件，最后一轮直接判 P1）。site-ci.yml 同理与站点脚本同域。
+        # site 根目录的构建/测试配置也要有归属：漏列 = 改了没人审（2026-12-14 复审 P2）。
         ("site-app", ["site/app", "site/components", "site/lib", "site/content",
-                      "site/data", "site/next.config.ts", "site/public"]),
+                      "site/data", "site/public", "site/eslint.config.mjs",
+                      "site/lighthouserc.json", "site/lighthouserc.mobile.json",
+                      "site/next-env.d.ts", "site/next.config.ts",
+                      "site/playwright.config.ts", "site/postcss.config.mjs",
+                      "site/tsconfig.json"]),
         ("site-tooling", ["site/scripts", "site/tests", "site/README.md",
                           "site/package.json", ".github/workflows/site-ci.yml"]),
         ("scripts", ["scripts"]),
@@ -565,11 +571,20 @@ def cmd_review(a):
     if review_base and not review_base_ok(review_base):
         return 1
     timeout = int(getattr(a, "timeout", 0) or 1800)
+    only = [s.strip() for s in str(getattr(a, "only", "") or "").split(",") if s.strip()]
+    unknown = [n for n in only if n not in {area[0] for area in areas}]
+    if unknown:
+        print(f"FAIL: --only 里有未知领域：{', '.join(unknown)}", file=sys.stderr)
+        return 1
     reports = []
     failed = []
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")
         extra = ["--base", review_base] if review_base else []
+        if only and name not in only:
+            # 单域重跑：其余领域沿用既有报告（每份报告首部有 generated_at）。
+            reports.append((name, out))
+            continue
         # 上一轮的报告先删：本轮某域超时/崩溃时旧文件还在，汇总会把上一轮的 PASS
         # 当成本轮结论（2026-12-14 site-app 超时即踩到这一点）。
         out.unlink(missing_ok=True)
@@ -593,6 +608,10 @@ def cmd_review(a):
             # 只有标记而无任何行首 VERDICT 才算 SKIP。
             verdicts.append((name, "SKIP", out))
             continue
+        if name in failed:
+            # 进程非 0 退出：哪怕它已写出 `VERDICT: PASS`，也不能算通过（可能写到一半崩）。
+            verdicts.append((name, "FAIL", out))
+            continue
         verdicts.append((name, all_v[-1].upper() if all_v else "UNKNOWN", out))
     judged = [v for _, v, _ in verdicts if v != "SKIP"]
     if judged:
@@ -610,6 +629,8 @@ def cmd_review(a):
     skipped = sum(1 for _, v, _ in verdicts if v == "SKIP")
     lines += ["", f"VERDICT: {overall}", "",
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
+    if only:
+        lines += [f"本轮只重跑：{', '.join(only)}（其余领域沿用既有报告，见各报告 generated_at）", ""]
     if failed:
         lines += [f"失败领域（复审进程非 0 退出，报告缺失或残缺）：{', '.join(failed)}", ""]
     base.parent.mkdir(parents=True, exist_ok=True)
@@ -673,6 +694,7 @@ def cmd_accept(a):
             out="evidence/code-review.md",
             review_base=getattr(a, "review_base", ""),
             timeout=getattr(a, "timeout", 1800),
+            only=getattr(a, "only", ""),
         ))
 
     rc = run_steps([
@@ -779,11 +801,15 @@ def build_parser():
                             help="复审基准（tag/commit）；空=审工作树。发版复盘用 `--review-base v6.7.3`")
             sp.add_argument("--timeout", type=int, default=1800,
                             help="单域复审进程超时秒数（默认 1800）")
+            sp.add_argument("--only", default="",
+                            help="只重跑这些领域（逗号分隔），其余沿用既有报告")
         if name == "review":
             sp.add_argument("--out", default="evidence/code-review.md",
                             help="复审报告落盘路径")
             sp.add_argument("--timeout", type=int, default=1800,
                             help="单域复审进程超时秒数（默认 1800）")
+            sp.add_argument("--only", default="",
+                            help="只重跑这些领域（逗号分隔），其余沿用既有报告")
             sp.add_argument("--review-base", default="",
                             help="复审基准（tag/commit）；空=审工作树（提交后为空 diff 会判 NOT-REVIEWED）")
         if name == "report":

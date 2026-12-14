@@ -222,8 +222,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 部署与线上复验：`d56782c` → gh-pages `e0b6429`（Pages build success）；`test:live` **failures=0**（14 路由 axe 0、39 视口、6 个导航真实点击 200、favicon 200）；线上实测 H1 44px/700 vs lede 16px/400、禁 JS 3 张 reveal 卡片 opacity 1、320 静态场景可见标签 0、导航 href 全带前缀 | Done | `evidence/site-subpath-2026-12-13.json`；`evidence/live-e2e-2026-12-13.json`；截图 `plans/证据/live-e2e-2026-12-13/`（已人眼核对） |
 | 复审修复（第一轮 Request Changes）：404 页两个恢复链接前缀化并纳入 `test:basepath` 逐链接 200 断言；`@media print` 强制 reveal 可见 + print 媒体用例；`test:basepath` 扩到 14 路由（27 内链）；live 导航等待改 `waitForResponse(15s)`；README 措辞 | Done | Playwright 51/51；`test:basepath` pages=14 links=27 failures=0 |
 | 按钮级 UI 矩阵 `npm run test:matrix`：主题切换/步进器/墙场景/FAQ/复制/移动菜单，6 控件点击→状态断言→截图+JSON；截图已人眼核对 | Done | `evidence/button-matrix-2026-12-13.json`；`plans/证据/button-matrix-2026-12-13/`（6 张） |
-| 复审修复后二次部署： 9fd3c5 → gh-pages 26d1004（Pages build success）；	est:live 再次 failures=0；线上 404 页链接实测全部带前缀（/CF-Bypass-Research/、/CF-Bypass-Research/en/ 均 200） | Done | vidence/live-e2e-2026-12-13.json（navClicks 6×200）；线上直抓 404 页 |
-| 第三轮复审修复与前沿实践：矩阵证据改仓库相对路径；子路径门禁加 canonical/og/sitemap/JSON-LD 前缀断言；404 断言去重；verify:site 加 forced-colors/contrast-more 两种无障碍模式 axe；robustness 加 WCAG 1.4.12 文本间距用例（e2e 52/52）；site-ci 三个 actions 固定到 commit SHA（供应链投毒防护，CVE-2025-30066 类） | Done | vidence/button-matrix-2026-12-13.json（相对路径）、plans/证据/ui-v1/basepath-check.json（metadata）、site-verify.json（a11yModes） |
+| 复审修复后二次部署：`09fd3c5 → gh-pages 26d1004（Pages build success）；`test:live 再次 failures=0；线上 404 页链接实测全部带前缀（/CF-Bypass-Research/、/CF-Bypass-Research/en/ 均 200） | Done | `evidence/live-e2e-2026-12-13.json（navClicks 6×200）；线上直抓 404 页 |
+| 第三轮复审修复与前沿实践：矩阵证据改仓库相对路径；子路径门禁加 canonical/og/sitemap/JSON-LD 前缀断言；404 断言去重；verify:site 加 forced-colors/contrast-more 两种无障碍模式 axe；robustness 加 WCAG 1.4.12 文本间距用例（e2e 52/52）；site-ci 三个 actions 固定到 commit SHA（供应链投毒防护，CVE-2025-30066 类） | Done | `evidence/button-matrix-2026-12-13.json（相对路径）、plans/证据/ui-v1/basepath-check.json（metadata）、site-verify.json（a11yModes） |
 
 ## 批次：计划文档终版审计与清理（2026-12-13）
 
@@ -275,3 +275,19 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 复盘教训 | 「同一能力多入口」已两次漏守卫（C1 auto、三轮 compat）；长期方案=把校验下沉到 `solve_async` 单一收口，列为 P2 backlog | 本轮已三条入口全覆盖 + 用例钉住 |
 
 **新增可复跑资产**：`scripts/turnstile_graft_e2e.py`（本地页 + 官方测试 key，走 `handle_compat_bypass` 同一入口；`--json-out` 直接进 evidence）。verify 场景必须给带路径 `page_url` —— `route_glob` 对裸域会改写成 `/**`，把子路径一起拦截，POST 到不了本地端点（本轮实测踩到并写入脚本注释）。
+
+## 批次：v6.8.2 三入口 SSRF 守卫与四轨验收（2026-12-14）
+
+> 承接 12-13 拼装式 acceptance 事故：作废旧汇总，在 HEAD 用 `run.py accept` 重跑四轨（含正式 `claude -p` 分域复审），修复复审 P0/P1 后发布 6.8.2。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 安全修复（开发期） | 已合入 | `3599144` route=auto 旁路守卫；`deb0cc6` compat 顶层 URL；`79ba975` pre_actions/形状；`57dd8c6` 部署脚本判定 |
+| 正式复审（`claude -p`，base v6.8.1） | 5 轮；每轮 P0/P1 清零后复验 | `evidence/code-review.md` 与各域报告 |
+| 四类验收 | **passed** | `evidence/acceptance.json`（UI 70/70、realcalls 46/46、E2E 40/40、复审 PASS；track sha `cd07e16`） |
+| 全量门禁 | pytest 1388 passed/8 skipped（1396 项）、solver 覆盖率 91%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、hygiene 全绿 | accept 日志 |
+| 真机旁路 E2E | `turnstile_graft_e2e.py` real_page 6.2s / verify 5.8s 双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json`（本地 Chromium，机械链路） |
+| 站点 | 本地 Playwright 52/52；`test:basepath` 14 页 27 链（跑完恢复 out/）；content 22/22；压测 6000/0 错误 | `evidence/site-loadtest-2026-12-14.json`、`evidence/button-matrix-2026-12-14.json` |
+| 部署 | gh-pages `3096f6d`（导出 `c5c507f`，回滚点 `5e2f0af`）；线上 live 14 路由 axe 0 / 39 视口 / 语言切换 / favicon 200，failures=0 | `evidence/live-e2e-2026-12-14.json` |
+| 发布 | tag `v6.8.2` + Release | `reports/release-6.8.2.md` |
+| 遗留 | 真机 stealth 未验（专有二进制缺失）；许可归属待书面确认；B-2/B-3/B-5/B-7/B-12..B-23 | backlog |

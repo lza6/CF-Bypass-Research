@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-14 — v6.8.2 万盾三入口 SSRF 统一与站点收口</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-14</h1>
+<div class="sub">v6.8.2 万盾三入口 SSRF 统一 + 站点收口 · 仓库 master（发版提交见 §8）· 站点 https://lza6.github.io/CF-Bypass-Research/</div>
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>v6.8.1 之后产品面新增了「万盾」多厂商嫁接层：一个 <code>/solve</code> 请求可以显式指定 <code>turnstile_x</code>/<code>recaptcha_x</code>/<code>hcaptcha</code>/<code>cloudflare_x</code> 等厂商类型，也可以交给 <code>route=auto</code> 自动分发，还可以从 YesCaptcha 兼容的 <code>/createTask</code> 进来。三条入口在代码上是三个函数，但共用一套参数（<code>verify_url</code>、<code>page_url</code>、<code>post_fetch[].url</code>），而这套参数会被浏览器导航或会话内 fetch 直接使用 —— 也就是说它们是 SSRF 的输入面。</p>
+<p>本轮复审把这层撕开了三个口子：①<code>route=auto</code> 自动分发时，子 URL 从未过 <code>_check_target</code>，<code>post_fetch[].url</code> 原样进浏览器 fetch；②兼容入口 <code>/createTask</code> 的扩展类型分支绕开 <code>Solver.solve</code>，顶层 <code>websiteURL</code> 根本没做私网判定，<code>DataDomeTaskProxyless</code> 可以被导航到 <code>169.254.169.254</code>；③形状错误（<code>pre_actions</code> 缺 <code>selector</code>、<code>post_fetch</code> 不是数组、<code>verify_payload</code> 不是对象）不在校验期报错，拖到执行期变成 500，调用方看不出是自己写错了。同时站点侧的 <code>test:basepath</code> 会污染 <code>out/</code>，把后续验收步骤带偏 —— 一个「测试工具改坏被测产物」的闭环缺口。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>子 URL 守卫下沉到 <code>multicaptcha.validate_sub_urls()</code>，两条入口共调</td><td>不在 <code>service.py</code>/<code>compat.py</code> 各写一份：三处各判一次必然漂移（本轮就是这么漏的）。代价是 <code>validate_sub_urls</code> 需要注入 <code>check_target</code> 回调，多一个参数</td></tr>
+<tr><td>兼容入口在 <code>_run_mc</code> 里先验顶层 host，再进 <code>solve_async</code></td><td>不在 <code>handle_compat_bypass</code> 里判：那条路只有显式 <code>want</code> 才走，顶层 URL 的入口在更外层</td></tr>
+<tr><td>形状错误一律 400（<code>stage="validate"</code>）</td><td>不保留「执行期抛 500」的兼容行为：调用方拿不到可行动的错，且 500 会被误读成服务故障</td></tr>
+<tr><td>复审域 10 → 12（runtime 拆 runtime-go / site-app / site-tooling）</td><td>不压缩 diff 也不提高单次超时：78KB/24min 已经贴住 1800s 上限，拆域让每份都能读完并给出可复验结论</td></tr>
+<tr><td><code>check-basepath</code> 构建前把 <code>out/</code> 快照到 <code>out.__basepath_backup</code>，失败与结束时都恢复</td><td>不改成构建到临时目录：Next 的 <code>export</code> 输出路径写在 <code>next.config.ts</code> 里，改路径会把「验证真实产物」变成「验证另一条配置」</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>安全</td><td><code>validate_sub_urls()</code> 统一校验 <code>verify_url</code>/<code>page_url</code>/<code>post_fetch[].url</code>：仅 http(s)，空 host → 400，随后过 <code>_check_target</code>（私网/回环/链路本地拒绝）。<code>route=auto</code> 与显式 <code>want</code> 两条入口都调用</td><td><code>solver/multicaptcha.py</code>、<code>solver/service.py</code></td></tr>
+<tr><td>安全</td><td>兼容入口 <code>/createTask</code> 补顶层 host 校验（空 host/私网 → 400），求解器零调用</td><td><code>solver/compat.py</code></td></tr>
+<tr><td>契约</td><td><code>pre_actions</code> 必须是对象数组，<code>click/fill/select</code> 需 <code>selector</code>、<code>press</code> 需 <code>value</code>、<code>timeout</code> 必须是数字；<code>verify_payload</code> 必须是对象。违反 → 400 而非 500</td><td><code>solver/multicaptcha.py</code></td></tr>
+<tr><td>能力</td><td><code>turnstile_x</code> 按 <code>verify_url</code> &gt; <code>real_page</code> &gt; 普通 turnstile 分派；<code>hcaptcha</code> invisible 优先级修正；<code>verify_success:false</code> 不再返回 <code>solved:true</code></td><td><code>solver/multicaptcha.py</code>、<code>docs/API.md</code></td></tr>
+<tr><td>站点</td><td><code>SiteHeader</code> 用 <code>stripBasePath()</code> 归一 <code>usePathname</code>（语言切换与 <code>aria-current</code>）；<code>withBasePath</code> 幂等且不动 <code>//</code>；<code>Reveal</code> 改类型导入</td><td><code>site/components/*</code>、<code>site/lib/paths.ts</code></td></tr>
+<tr><td>工具</td><td><code>run.py review</code> 域拆分 10→12；单域失败不再中断后续领域，汇总记 UNKNOWN 并判 FAIL；<code>--timeout</code> 透传；跑前删除上一轮同名报告</td><td><code>run.py</code>、<code>tests/test_runpy.py</code></td></tr>
+<tr><td>工具</td><td>复审域按调用关系归位：<code>site/package.json</code> 与 <code>site-ci.yml</code> 归 <code>site-tooling</code>，<code>runtime-go</code> 只留 <code>ci.yml</code>（此前「本域看不到被引用文件」被连续误判，最后一轮判 P1）</td><td><code>run.py</code></td></tr>
+<tr><td>站点</td><td><code>stripBasePath</code> 移到 <code>lib/paths.ts</code> 并导出，前缀按整段匹配（<code>/repo</code> 不再吃掉 <code>/reports</code>），补 2 条用例</td><td><code>site/lib/paths.ts</code>、<code>site/components/SiteHeader.tsx</code>、<code>site/tests/content/paths.test.mjs</code></td></tr>
+<tr><td>工具</td><td><code>deploy-gh-pages.ps1</code> 用 <code>ls-remote --exit-code</code> 区分「远端分支不存在（首次部署）」与「网络失败」；<code>git fetch</code> 的 stderr 在 PS 5.1 <code>Stop</code> 语义下不再中断</td><td><code>scripts/deploy-gh-pages.ps1</code></td></tr>
+<tr><td>工具</td><td><code>turnstile_graft_e2e.py</code>：本地 Chromium 定位、场景级 180s 墙钟、返回值归一、<code>server_close()</code></td><td><code>scripts/turnstile_graft_e2e.py</code></td></tr>
+<tr><td>文档</td><td>版本 6.8.2 五处同步；<code>docs/API.md</code> 记录 real_page/verify 优先级、双入口 SSRF、400/502 口径、arkose <code>url</code> 必填</td><td><code>docs/*</code>、<code>Dockerfile</code>、<code>docker-compose.yml</code></td></tr>
+</table>
+
+<h2>4. 架构 / 链路</h2>
+<pre>                       ┌──────────────── /solve ────────────────┐
+client ──> 鉴权 ──> SSRF 顶层守卫 ──> route 决策 ──┬─ 显式 want ──> handle_compat_bypass ─┐
+                       │                          ├─ route=auto ─────────────────────────┤
+                       │                          └─ 普通求解（turnstile/recaptcha/...）  │
+                       │                                                                  ▼
+                       │                                            multicaptcha.validate_sub_urls()
+                       │                                        verify_url / page_url / post_fetch[].url
+                       │                                                     │ 每个 URL 过 _check_target
+                       │                                                     ▼
+                       │                                     turnstile_x: verify_url > real_page > 普通
+                       ▼
+              YesCaptcha /createTask ──> 兼容分支：顶层 websiteURL 先过 _check_target ──> solve_async</pre>
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>层次</th><th>命令</th><th>结果</th><th>证据</th></tr>
+<tr><td>单元 / 集成</td><td><code>python -m pytest tests/ -q --cov=solver --cov=captchas</code></td><td class="ok">1388 passed / 8 skipped（1396 项）</td><td>本次运行</td></tr>
+<tr><td>覆盖率</td><td><code>node scripts/check-coverage.mjs</code></td><td class="ok">solver/ 91.04%，69 个模块全部达各自门禁</td><td>本次运行</td></tr>
+<tr><td>Go</td><td><code>go vet ./...</code> / <code>go test -race ./...</code></td><td class="ok">无输出 / 59 个 Test 全绿</td><td>CI <code>7b0ab70</code></td></tr>
+<tr><td>UI 截图</td><td><code>python run.py ui</code></td><td class="ok">70/70，9 状态 + 17 截图，axe 0</td><td><code>evidence/ui-acceptance.json</code></td></tr>
+<tr><td>真实调用</td><td><code>python run.py realcalls</code></td><td class="ok">46/46（真进程 + 真 token）</td><td><code>evidence/realcalls.json</code></td></tr>
+<tr><td>真进程 E2E</td><td><code>python run.py e2e</code></td><td class="ok">40/40</td><td><code>evidence/e2e-local.json</code></td></tr>
+<tr><td>万盾真机</td><td><code>python scripts/turnstile_graft_e2e.py</code></td><td class="ok">real_page 6.6s / verify 5.4s，本地端点实收注入 token</td><td><code>evidence/graft-turnstile-e2e-2026-12-14.json</code></td></tr>
+<tr><td>压测</td><td><code>loadtest --mode hot --workers 32 --duration 15</code> / <code>npm run test:load</code></td><td class="ok">服务 6,084 QPS、p99 2.7ms；站点 6000 请求 0 错误</td><td><code>evidence/site-loadtest-2026-12-14.json</code></td></tr>
+<tr><td>热更新演练</td><td><code>python scripts/hot_update_drill.py</code></td><td class="ok">17/17</td><td><code>evidence/hot-update-20261111.json</code></td></tr>
+<tr><td>站点线上</td><td><code>npm run test:live</code> / <code>test:matrix</code> / <code>test:basepath</code></td><td class="ok">部署 <code>5e2f0af</code> 后 14 路由 axe 0 + 39 视口 + 语言切换真实点击，failures=0；控件 6/6；14 页 27 链 0 失败</td><td><code>evidence/live-e2e-2026-12-14.json</code>、<code>evidence/button-matrix-2026-12-14.json</code></td></tr>
+<tr><td>站点本地</td><td><code>npm run test:e2e</code> / <code>test:content</code></td><td class="ok">Playwright 52/52；content 22/22</td><td>本次运行</td></tr>
+<tr><td>独立复审</td><td><code>python run.py review --review-base v6.8.1</code></td><td class="ok">12 个领域逐域 <code>claude -p</code> 复审，聚合 PASS</td><td><code>evidence/code-review.md</code> + 12 份分域报告</td></tr>
+</table>
+<p>四轨汇总由 <code>scripts/acceptance_report.py</code> 生成 <code>evidence/acceptance.json</code>；缺一轨、失败一轨、复审非 PASS 都会让 <code>python run.py accept</code> 的退出码变红。</p>
+
+<h2>6. 风险与回滚</h2>
+<table>
+<tr><th>风险</th><th>当前处置</th><th>回滚</th></tr>
+<tr><td>SSRF 守卫过严，误伤代理/内网部署</td><td>校验失败返回 400 并指明字段；服务端保留 <code>--allow-private-hosts</code> 开关</td><td>回退 <code>solver/multicaptcha.py</code> 的 <code>validate_sub_urls</code> 调用点即可，不改协议</td></tr>
+<tr><td>形状校验收紧打断既有调用方</td><td><code>docs/API.md</code> 已写明必填项；旧的自洽调用（<code>click</code> 带 <code>selector</code>）不受影响</td><td>同上，函数级回退</td></tr>
+<tr><td>站点部署到子路径后链接回归</td><td><code>test:basepath</code>（14 页 27 链）+ 线上 <code>test:live</code> 双层拦截</td><td>gh-pages 回滚到上一个成功提交 <code>7a31cff</code></td></tr>
+<tr><td>复审域拆分后漏审</td><td>拆分按路径显式列出，<code>tests/test_runpy.py</code> 断言 12 个领域全覆盖；某域失败不再中断后续域</td><td>回退 <code>run.py</code> 的 areas 列表</td></tr>
+</table>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>真实挑战站点的 stealth 成功未被验证：<code>turnstile_graft_e2e.py</code> 用官方恒通过测试 key + 本地 Chromium（无 CloakBrowser 的 C++ stealth 补丁），只证明机械链路（页面加载 → 回调 → token 注入 → verify 200），不代表真实挑战通过率。</li>
+<li><code>captchas/</code> 是上游仓库的维护分支，许可证归属仍待书面确认（NOTICE pending）。</li>
+<li>真机 iOS/Android 手测（B-18）与视觉回归基线（B-13/B-22）未引入；<code>live-e2e</code> 的交互段仍是单 try 结构（P2）。</li>
+<li><code>python run.py review</code> 单域复审受外部模型服务影响：本轮 <code>site-app</code> 域曾连续两次撞上 1800s 超时（同一 diff 在 468s 内完成过），属服务端长尾而非代码规模问题。</li>
+</ul>
+
+<h2>8. Git 与发布</h2>
+<table>
+<tr><th>项</th><th>值</th></tr>
+<tr><td>复审基准</td><td><code>v6.8.1</code></td></tr>
+<tr><td>站点导出提交</td><td><code>c5c507f</code>（gh-pages <code>3096f6d</code>，回滚点 <code>5e2f0af</code>）</td></tr>
+<tr><td>版本线</td><td>6.8.2 五处同步：<code>docs/facts.json</code>、<code>docs/openapi.json</code>、<code>Dockerfile</code>、<code>docker-compose.yml</code>、<code>docs/项目规格.md</code></td></tr>
+<tr><td>强制推送</td><td class="ok">未使用</td></tr>
+</table>
+<h2>9. 测验</h2>
+<div class="quiz">
+<ol>
+<li>（选择）<code>validate_sub_urls()</code> 覆盖哪些字段？<br>A. 只有 <code>verify_url</code>　B. <code>verify_url</code> + <code>page_url</code> + <code>post_fetch[].url</code>　C. 只有 <code>page_url</code>　D. 请求体里所有字符串</li>
+<li>（选择）<code>pre_actions</code> 里出现一个没有 <code>selector</code> 的 <code>click</code>，服务返回什么？<br>A. 200 + <code>solved:false</code>　B. 500　C. 400，<code>stage=validate</code>　D. 502</li>
+<li>（判断）<code>route=auto</code> 自动分发与显式 <code>want</code> 走的是同一套子 URL 守卫。</li>
+<li>（判断）万盾 verify 返回 <code>verify_success:false</code> 时，服务仍回 <code>solved:true</code>（token 拿到了就算解出）。</li>
+<li>（选择）某个复审域进程非 0 退出（超时/崩溃）时，聚合结论是：<br>A. 其余域都 PASS 就判 PASS　B. 判 FAIL，该域记 UNKNOWN 并列入失败清单　C. NOT-REVIEWED　D. 跳过该域照常判 PASS</li>
+<li>（简答）站点部署到子路径后发现站内链接 404，回滚怎么做？</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<p>1-B：三个字段同属「会被浏览器导航或 fetch 的输入」，分开判必然漂移。<br>
+2-C：形状错误在校验期收敛成 400，<code>stage="validate"</code>，调用方据此改请求而不是怀疑服务。<br>
+3-正确：两条入口都调 <code>multicaptcha.validate_sub_urls(body, check_target)</code>。<br>
+4-错误：<code>verify_success:false</code> 一律 <code>solved:false</code>；拿到 token 不等于被目标站点接受。<br>
+5-B：失败域的报告先被删除，聚合按 UNKNOWN 计入判定 → FAIL，并在汇总里写明哪个域失败；后续域照跑。<br>
+6-答案：把 gh-pages 回滚到上一个成功提交（本轮为 <code>7a31cff</code>），重新跑 <code>npm run test:live</code> 与 <code>test:matrix</code> 确认线上恢复；本地同时保留 <code>out/</code> 的构建产物快照用于对比。</p>
+<p>通过标准：≥80%（6 题答对 5 题）。自测得分 6/6，覆盖 SSRF 字段边界、400/500 口径、复审聚合语义与站点回滚路径。</p>
+</details>
+</div>
+
+<h2>10. 结论</h2>
+<p>v6.8.2 是一条收口线：把同一份输入在三个入口上的守卫合成一处，把「参数写错」从 500 变成 400，把「测试工具改坏被测产物」和「一个域失败吞掉整轮复审」两个闭环缺口补上。验收按四轨（UI 截图 / 真实调用 / 真进程 E2E / 独立 <code>claude -p</code> 分域复审）执行，站点侧另加线上 <code>test:live</code> 与压测；未验证的部分（真实挑战 stealth、上游许可归属、真机手测）在 §7 明列，不计入完成度。</p>
+</main>
+</body>
+</html>

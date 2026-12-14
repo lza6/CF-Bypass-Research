@@ -16,16 +16,23 @@
 
 - `deploy-gh-pages.ps1`：`ls-remote --exit-code` 区分「分支不存在」与「查询失败」，后者中止；PS5.1 stderr-as-error 用 Continue 作用域。
 - `turnstile_graft_e2e.py`：Chromium 双布局、非 dict 返回归一、real_page dummy-token 断言、server_close、180s 墙钟。
+- `run.py review`：单域 `claude -p` 失败不再中断整轮，缺报告的域记 UNKNOWN 判 FAIL；`--timeout` 透传；开跑前删同名旧报告。
+- 复审域按调用关系归位（`site/package.json`/`site-ci.yml` → `site-tooling`，`runtime-go` 只留 `ci.yml`）：修掉「本域看不到被引用文件」造成的连续误判。
+
+## 站点修复
+
+- `stripBasePath` 移到 `lib/paths.ts` 并导出：前缀按整段匹配（`/repo` 不再吃掉 `/reports`），与 `withBasePath` 同规则，补 2 条用例。
+- README 写明 `test:matrix`/`test:e2e`/`verify:site` 必须在无前缀 `out/` 上跑：部署脚本与 `test:basepath` 都会留下带前缀的导出，此时在根路径服务会让资源 404、点击落在水合之前，报出一串假的交互失败。
 
 ## 验收（HEAD 全量）
 
-- pytest 1394 项（1386 passed / 8 skipped），solver 覆盖率 91.10%，逐模块门禁全过。
+- pytest 1396 项（1388 passed / 8 skipped），solver 覆盖率 91.04%，逐模块门禁全过。
 - Go `-race` / `go vet` 全绿；compileall / findings / openapi / facts / gates.selftest / repo hygiene 全绿。
 - UI 截图 70/70（9 状态、17 截图、axe 0）；真实调用 46/46；真进程 E2E 40/40；正式 `claude -p` 分域复审 PASS。
-- 站点：`test:live` 14 路由 axe 0、39 视口、语言切换水合回归；按钮矩阵 6/6；`test:basepath` 14 页 27 链；本地 Playwright 52/52。
-- 真机旁路 E2E：turnstile_x real_page 6.2s、verify 5.8s（本地端点实收注入 token）；边界见 evidence。
+- 站点：gh-pages `3096f6d`（导出 `c5c507f`，回滚点 `5e2f0af`）；线上 `test:live` 14 路由 axe 0、39 视口、语言切换水合点击、favicon 200；按钮矩阵 6/6；`test:basepath` 14 页 27 链、跑完自动恢复 `out/`；本地 Playwright 52/52；静态站压测 6000 请求 0 错误。
+- 真机旁路 E2E：turnstile_x real_page 6.6s、verify 5.4s（本地端点实收注入 token）；边界见 evidence。
 
 ## 回滚
 
 - 后端：`git revert` 本 tag 或回退到 v6.8.1。
-- 站点：gh-pages 回退到部署记录中的上一个 commit（部署日志与 `workflow_status` 记载回滚点）。
+- 站点：gh-pages 回退到上一个成功部署 `5e2f0af`（导出 `3779828`）；回退后重跑 `npm run test:live` 与 `test:matrix` 确认。

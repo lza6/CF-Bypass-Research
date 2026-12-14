@@ -73,6 +73,22 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | v6.8.0 证据缺口 | 已关闭 | 本批 acceptance 覆盖 `v6.7.3..HEAD` 全部发布 diff（含 6.8.0 功能） |
 | 遗留 | 真实站交互点击未打（`policy.md` §2 预算纪律）；服务无生产主机，未做生产部署 | 见 `workflow_status.md` 批次记录与最终报告 |
 
+## 0.4 批次登记：v6.8.2 三入口 SSRF 守卫与四轨验收（2026-12-14）
+
+> 增量登记。本批把万盾接线的开发期审查升级为项目正式 `claude -p` 分域复审（base `v6.8.1`），
+> 清掉 12-13 的拼装式 acceptance 证据，并发布 6.8.2。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 安全修复 | 已合入 | `3599144` route=auto 旁路守卫；`deb0cc6` compat 顶层 URL；`79ba975` pre_actions/形状；`57dd8c6` 部署脚本判定 |
+| 版本 | 6.8.2 | `cd07e16` facts/openapi/Dockerfile/compose/项目规格/站点 changelog |
+| 四类验收 | passed | `evidence/acceptance.json`：UI 70/70（axe 0、17 截图）、realcalls 46/46、E2E 40/40、正式复审 PASS（track sha `cd07e16`，站点工具修复提交在其后） |
+| 门禁 | 全绿 | pytest 1388 passed/8 skipped（1396 项）、solver 覆盖率 91.04%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、repo hygiene |
+| 站点 e2e | 52/52 本地；线上 `test:live` 14 路由 axe 0、39 视口、语言切换/ favicon 断言；`test:matrix` 6/6；`test:basepath` 14 页 27 链 0 失败（跑完自动恢复 out/） | `evidence/live-e2e-2026-12-14.json`、`evidence/button-matrix-2026-12-14.json` |
+| 部署 | gh-pages `3096f6d`（导出 `c5c507f`）；回滚点 `5e2f0af` | 线上 `/changelog/` 含 6.8.2、`/benchmarks/` 200 且 1395 |
+| 发布 | tag `v6.8.2` + Release | 见 GitHub Release 与 `reports/release-6.8.2.md` |
+| 遗留 | 真机 stealth 未验证（专有二进制/许可证缺失）；`captchas/` 许可归属待书面确认；backlog B-2/B-3/B-5/B-7/B-12..B-23 | `workflow_status.md` 批次节 |
+
 ## 1. 当前基线（2026-11-30 审计实测）
 
 | 项 | 值 | 口径 |

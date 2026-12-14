@@ -7,13 +7,13 @@
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1395** | `python -m pytest tests/ -q` | 1387 passed + 8 skipped（2026-12-14 复跑；v6.8.2） |
+| Python 用例 | **1396** | `python -m pytest tests/ -q` | 1388 passed + 8 skipped（2026-12-14 复跑；v6.8.2） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 69 个模块门槛全通过，solver/ 91.04%（2026-12-14 复跑） |
 | Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |
 | E2E 冒烟 | 3 个断言 | `.\run.ps1 smoke` | ✅ |
-| **E2E 真进程** | **40 项断言** | `.\run.ps1 e2e`（= `python scripts/e2e_local.py`） | **40/40**（31.2s），落盘 `evidence/e2e-local-20261111.json` |
+| **E2E 真进程** | **40 项断言** | `.\run.ps1 e2e`（= `python scripts/e2e_local.py`） | **40/40**（14.2s，2026-12-14 复跑），落盘 `evidence/e2e-local.json` |
 | **热更新/滚动重启演练** | **17 项断言** | `python scripts/hot_update_drill.py` | **17/17**（52.7s，2026-11-11 复跑），落盘 `evidence/hot-update-20261111.json` |
 | 容器 E2E | 3 worker + 6 端点 + 滚动 | `docker compose up -d` | 见 `evidence/v47-container.md` |
 | 离线压测 | 3 模式 | `python scripts/loadtest.py` | hot **4929 QPS** / p99 3.43ms / cold 8/8 零拒绝 / share 每轮 1 solve（2026-11-11 复跑） |
@@ -123,7 +123,7 @@
 | UI 截图验收 | `python run.py ui`（`scripts/verify_ui_e2e.py`） | **70/70**，9 种状态（ready / wedged / degraded / stale / no-token / invalid-token / audit / unreachable / proxy）+ 每按钮真实点击 + 键盘 Tab + axe 深浅主题 + 320/360 窄屏 | `plans/证据/ui-*.png` |
 | 真实调用验收 | `python run.py realcalls`（`scripts/verify_real_calls.py`） | **46/46**（+HEAD / OPTIONS / 405 / keep-alive / chunked） | `evidence/realcalls.json` |
 | 真实 E2E 验收 | `python run.py e2e`（`scripts/e2e_local.py`） | **40/40** | `evidence/e2e-local.json` |
-| 万盾真机 E2E | `python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json` | real_page 5.2s / verify 5.3s（本地端点实收注入 token）双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json` |
+| 万盾真机 E2E | `python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json` | real_page 6.6s / verify 5.4s（本地端点实收注入 token）双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json` |
 | 服务契约 golden | `python run.py report`（`scripts/service_report.py`） | 13 端点形状一致 | `docs/golden/service-report.golden.json` |
 | 出口 IP 实测 | `python run.py egress`（`scripts/doctor.py --verify-egress`） | 见 CHANGELOG v6.3.0 | 控制台输出 |
 | 流量录制（真浏览器） | `python scripts/record_traffic.py --real` | 本机 chromium × 本地站，预算 1/2/3/5/6 各档严格 | `<out>/manifest.json` |
