@@ -73,9 +73,11 @@ canonical URLs.
 `npm run test:live -- <baseUrl> <jsonOut> <shotDir>`. It writes repo-relative
 paths and exits 1 on any route/interaction/viewport failure. `test:load`
 targets `http://127.0.0.1:3101`, so start `npm run serve:out` first; numbers are
-a local floor, not a capacity claim for the CDN. `test:basepath` rebuilds `out/`
-with the deploy prefix — rebuild with an empty `SITE_BASE_PATH` before running
-`verify:site`/`test:e2e`, which serve the export at the domain root.
+a local floor, not a capacity claim for the CDN. `test:basepath` and `scripts/deploy-gh-pages.ps1` both rebuild `out/` with the
+deploy prefix; rebuild with an empty `SITE_BASE_PATH` before running
+`verify:site`/`test:e2e`/`test:matrix`, which serve the export at the domain
+root. A prefixed export served at the root 404s every asset, so clicks land
+before hydration and the matrix reports misleading interaction failures.
 
 ## Environment
 
