@@ -438,14 +438,13 @@ def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch)
         if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
             args = cmd[2:]
             out = Path(args[args.index("--out") + 1])
-            first_path = args[args.index("--paths") + 1]
             if "run.py" in args:
                 # 进程非 0 且只留下 EMPTY-DIFF 标记：必须记 FAIL，不能被当成 SKIP 剔除
                 out.write_text("EMPTY-DIFF: 本领域没有待审代码。\n", encoding="utf-8")
                 return 1
             out.write_text("P0: none\nP1: none\n\nVERDICT: PASS\n", encoding="utf-8")
             return 0
-        raise AssertionError(f"unexpected subprocess: {{cmd[:3]}}")
+        raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
 
     monkeypatch.setattr(mod, "run", fake_run)
     out = tmp_path / "aggregate.md"
@@ -490,6 +489,29 @@ def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
     assert seen, "至少应发起一次领域复审"
     assert all("--base" in c and c[c.index("--base") + 1] == "v6.7.3" for c in seen)
     assert "VERDICT: PASS" in out.read_text(encoding="utf-8")
+
+
+# 2026-12-14 复审 P1：未归属检查在写 VERDICT 行之后覆盖 overall，导致报告写 PASS、
+# 进程退 1。证据文件与退出码必须同源。
+def test_cmd_review_uncovered_code_fails_and_report_matches_exit(tmp_path, monkeypatch):
+    mod = _load_runpy()
+
+    def fake_run(cmd):
+        out = Path(cmd[cmd.index("--out") + 1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("VERDICT: PASS\n", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    monkeypatch.setattr(mod, "review_base_ok", lambda ref: True)
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: ["solver/orphan.py"])
+    out = tmp_path / "code-review.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out), review_base="v6.8.1"))
+    text = out.read_text(encoding="utf-8")
+    assert rc == 1, "存在未归属代码时必须判失败"
+    assert "VERDICT: FAIL" in text, "报告里的结论必须和退出码一致"
+    assert "VERDICT: PASS" not in text
+    assert "solver/orphan.py" in text
 
 
 def test_cmd_review_rejects_unparseable_base(tmp_path):

@@ -528,8 +528,10 @@ def _review_uncovered(review_base: str, paths: list[str]) -> list[str]:
             out = subprocess.check_output(
                 ["git", "status", "--porcelain"], cwd=str(ROOT),
                 text=True, errors="replace")
-    except (OSError, subprocess.CalledProcessError):
-        return []
+    except (OSError, subprocess.CalledProcessError) as exc:
+        # 门禁失败必须关闭：算不出未归属集合时，静默返回 [] 会让改动无声通过。
+        print(f"FAIL: 未归属检查无法执行（git 失败）：{exc}", file=sys.stderr)
+        return ["<git 失败：未归属检查未执行>"]
     uncovered = []
     for line in out.splitlines():
         rel = line if review_base else line[3:]
@@ -647,6 +649,12 @@ def cmd_review(a):
         overall = "PASS" if all(v == "PASS" for v in judged) else "FAIL"
     else:
         overall = "NOT-REVIEWED"  # 全部领域空 diff：没有可判对象，不冒充 PASS 也不吓人
+    # 未归属检查必须在写 VERDICT 行**之前**：否则报告里留下的是覆盖前的结论，
+    # 而进程按覆盖后的 FAIL 退出，证据文件与退出码对不上（第 17 轮 P1）。
+    uncovered = _review_uncovered(review_base, [p for _, ps in areas for p in ps])
+    if uncovered:
+        # 有代码改动不属于任何领域 = 没人审，直接判 FAIL（不是提醒）。
+        overall = "FAIL"
     lines = ["# 独立代码复审汇总", "",
              "| 领域 | 结论 | 详细报告 |", "|---|---|---|"]
     for name, verdict, out in verdicts:
@@ -658,10 +666,7 @@ def cmd_review(a):
     skipped = sum(1 for _, v, _ in verdicts if v == "SKIP")
     lines += ["", f"VERDICT: {overall}", "",
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
-    uncovered = _review_uncovered(review_base, [p for _, ps in areas for p in ps])
     if uncovered:
-        # 有代码改动不属于任何领域 = 没人审，直接判 FAIL（不是提醒）。
-        overall = "FAIL"
         lines += [f"未归属任何领域的代码改动：{', '.join(uncovered)}", ""]
     if failed:
         lines += [f"失败领域（复审进程非 0 退出，报告缺失或残缺）：{', '.join(failed)}", ""]
