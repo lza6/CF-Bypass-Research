@@ -539,12 +539,14 @@ class TaskRegistry:
             # 第三条入口也接同一套校验：顶层 URL 的 SSRF 守卫 + 扩展类型字段 + 子 URL。
             # compat 的嫁接分支**绕过 Solver.solve**，不补这一道就是四条入口里唯一不校验
             # 目标 host 的（复审三轮 Blocking：DataDomeTask 可导航到云元数据端点）。
-            _host = _host_of(spec.url)
+            # 先验字段形状再做 host 解析：`url` 是数字/对象时 validate_request 直接 400，
+            # 不会在 `_host_of` 里抛 TypeError 变成 500（复审 P2）。
+            mc.validate_request(body)
+            _host = _host_of(spec.url if isinstance(spec.url, str) else "")
             if not _host:
                 raise SolveError(ErrorCode.INVALID_REQUEST,
                                  f"无法解析域名: {spec.url}", stage="validate")
             self._solver._check_target(_host)
-            mc.validate_request(body)
             mc.validate_sub_urls(body, self._solver._check_target)
             result = _asyncio.run(mc.solve_async(body, timeout_s=COMPAT_SOLVE_TIMEOUT))
         except SolveError as e:

@@ -148,9 +148,17 @@ def validate_request(body: dict) -> None:
     # arkose 的 origin 就是顶层 url（solve_arkose 的形参叫 page_url）；两个字段名字
     # 不对称，容易让调用方以为该传 page_url —— 这里两个都收，url 优先。
     url = body.get("url") or (body.get("page_url") if type_ == "arkose" else "") or ""
+    if url and not isinstance(url, str):
+        # 非字符串（数字/对象）在这里就 400：否则后面 host_of() 会在执行期抛 TypeError → 500。
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "url 必须是 http(s) 绝对地址", stage="validate")
     if not url and type_ not in _SELF_URL:
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 url", stage="validate")
+    if url and not host_of(url):
+        # 与子 URL 的 _assert_sub_url 同一条：`http://` 这类空 host 也是 400，不是 502。
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, f"无法解析域名: {url}", stage="validate")
     if type_ in ("turnstile_x", "recaptcha_x", "hcaptcha") and not body.get("sitekey"):
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 sitekey", stage="validate")
@@ -512,7 +520,8 @@ def handle_compat_bypass(
 
     mc_body = dict(body)          # 不可变：不改调用方的 dict（它后面主链路还要用）
     mc_body["type"] = want
-    url = mc_body.get("url") or ""
+    # 与 validate_request / solve_async 同一条解析规则：arkose 的 origin 也认 page_url。
+    url = mc_body.get("url") or (mc_body.get("page_url") if want == "arkose" else "") or ""
     # 自带规范 URL 的类型（botguard/perimeterx/aliyun）允许省略 url
     if url or want not in SELF_URL_TYPES:
         if not isinstance(url, str) or not url.startswith(("http://", "https://")):
