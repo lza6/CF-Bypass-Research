@@ -145,7 +145,9 @@ def validate_request(body: dict) -> None:
             stage="validate",
             hint="扩展类型带 _x 后缀以避开主链路 want 名；不带后缀的（hcaptcha/datadome 等）无冲突直接用",
         )
-    url = body.get("url") or ""
+    # arkose 的 origin 就是顶层 url（solve_arkose 的形参叫 page_url）；两个字段名字
+    # 不对称，容易让调用方以为该传 page_url —— 这里两个都收，url 优先。
+    url = body.get("url") or (body.get("page_url") if type_ == "arkose" else "") or ""
     if not url and type_ not in _SELF_URL:
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 url", stage="validate")
@@ -219,7 +221,7 @@ async def solve_async(body: dict, timeout_s: float = 0) -> dict:
             sys.path.insert(0, str(_REPO_ROOT))
     deadline = timeout_s or body.get("timeout_s") or _DEFAULT_TIMEOUTS.get(type_, 60)
     proxy = body.get("proxy") or ""
-    url = body.get("url") or ""
+    url = body.get("url") or (body.get("page_url") if type_ == "arkose" else "") or ""
     sitekey = body.get("sitekey") or ""
 
     task_id = id(body)

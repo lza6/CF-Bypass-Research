@@ -482,6 +482,8 @@ def test_cmd_review_forwards_base_and_aggregates(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "run", fake_run)
     # CI 浅克隆没有 tag；这里测"透传+聚合"，ref 验明由 review_base_ok 自己的用例覆盖
     monkeypatch.setattr(mod, "review_base_ok", lambda ref: True)
+    # 本用例只验「透传 + 聚合」；未归属路径判定由其它用例/真实运行覆盖。
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
     out = tmp_path / "code-review.md"
     rc = mod.cmd_review(argparse.Namespace(out=str(out), review_base="v6.7.3"))
     assert rc == 0

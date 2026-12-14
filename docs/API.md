@@ -144,7 +144,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | `perimeterx` | `_px3` cookie | — | 可选 `render_flow`（默认 `outlook_signup`）触发 press-hold 闸门 |
 | `akamai` | `_abck` cookie | `url` | 走 `bmak` 遥测 sensor |
 | `aliyun` | `{sceneId, certifyId, deviceToken, data}` | `scene_id` + `prefix` | 拖动轨迹时序敏感，**强制子进程**执行（实测主线程以外 0/12） |
-| `arkose` | `fc_token` | `public_key` + `url` | FunCaptcha 视觉拼图，ONNX 分类；`url` 决定 origin，缺它求解器直接失败；可选 `game_type`（默认 `4`） |
+| `arkose` | `fc_token` | `public_key` + `url`（或 `page_url`，二者等价，`url` 优先） | FunCaptcha 视觉拼图，ONNX 分类；origin 取 `url`（内部映射到 `solve_arkose(page_url=…)`），缺它直接失败；可选 `game_type`（默认 `4`） |
 
 共同契约：
 

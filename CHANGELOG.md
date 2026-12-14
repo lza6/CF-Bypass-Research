@@ -24,6 +24,7 @@
 
 - **子 URL SSRF 守卫漏了第二条入口（独立复审 C1）**：`post_fetch[].url` / `verify_url` / `page_url` 的校验此前只装在显式 `want` 的旁路（`handle_compat_bypass`），`route=auto` 命中万盾厂商自动分发时 `post_fetch` 原样进求解器并被浏览器会话 fetch，守卫可绕过。现下沉为 `multicaptcha.validate_sub_urls()`，两条入口共调。
 - `post_fetch` 非数组/元素缺 `url`、`verify_payload` 非对象、子 URL 空 host（`http://`）不再拖到执行期报 500，统一 400。
+- `arkose` 的 origin 同时接受 `url` 与 `page_url`（`url` 优先）——内部形参叫 `page_url`，两个名字容易让调用方传错；`docs/API.md` 同步。
 - `arkose` 从自兜底 URL 类型移除：`solve_arkose` 缺 `page_url` 会直接失败，url 对它是必填，`docs/API.md` 同步（此前照文档只传 `public_key` 会得到 200 solved:false）。
 
 ### 验收
