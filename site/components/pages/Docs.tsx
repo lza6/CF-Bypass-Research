@@ -51,7 +51,7 @@ export default function Docs({ locale }: { locale: Locale }) {
         </p>
       </Section>
 
-      <Section tight>
+      <Section title={locale === "zh" ? "凭据复用" : "Clearance reuse"} tight>
         <p>
           {locale === "zh"
             ? "cf_clearance 复用：一次求解返回 cookie 与 user_agent；默认 30 分钟内用同一对回放，不启动浏览器。超过窗口后请求触发 403 自愈并重解一次。"

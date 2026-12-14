@@ -3,10 +3,11 @@
 // independent claude -p review to end in VERDICT: PASS. Run in site-ci so a
 // dangling pointer or a self-declared pass cannot land silently.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const SUMMARY = `${ROOT}evidence/site-acceptance.json`;
+const SUMMARY = process.env.ACCEPTANCE_SUMMARY || `${ROOT}evidence/site-acceptance.json`;
 const errors = [];
 
 function fail(msg) {
@@ -24,7 +25,7 @@ if (!['passed', 'partial', 'failed'].includes(summary.overall)) {
   fail(`overall must be passed|partial|failed, got ${summary.overall}`);
 }
 
-const TRACKS = ['gate', 'ui', 'e2e', 'review'];
+const TRACKS = ['gate', 'ui', 'realcalls', 'e2e', 'review'];
 for (const track of TRACKS) {
   const t = summary.tracks?.[track];
   if (!t) {
@@ -73,6 +74,83 @@ if (summary.overall === 'passed') {
       fail(`review report lacks a line-start VERDICT: PASS (${pointer})`);
     }
   }
+}
+
+// Freshness: the summary must describe the site code that is actually in this
+// checkout, not a previous batch. A stale summary used to pass because only
+// pointer existence and VERDICT lines were checked.
+function git(args) {
+  return execFileSync('git', ['-C', ROOT, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+const PROD_PATHS = [
+  'site/app',
+  'site/components',
+  'site/content',
+  'site/data',
+  'site/lib',
+  'site/public',
+  'site/next.config.ts',
+  'site/package.json',
+];
+const generatedAt = Date.parse(summary.generated_at || '');
+if (!summary.generated_at || Number.isNaN(generatedAt)) {
+  fail('generated_at is missing or invalid');
+} else if (generatedAt > Date.now() + 86_400_000) {
+  fail('generated_at is in the future');
+}
+if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.code_sha)) {
+  fail('code_sha must be a git sha');
+} else {
+  try {
+    git(['cat-file', '-e', `${summary.code_sha}^{commit}`]);
+  } catch {
+    fail(`code_sha is not in this checkout: ${summary.code_sha}`);
+  }
+  try {
+    git(['merge-base', '--is-ancestor', summary.code_sha, 'HEAD']);
+  } catch {
+    fail(`code_sha ${summary.code_sha} is not an ancestor of HEAD`);
+  }
+  if (summary.export_sha !== summary.code_sha) {
+    fail('export_sha must equal code_sha');
+  }
+  try {
+    const changed = git(['diff', '--name-only', `${summary.code_sha}..HEAD`, '--', ...PROD_PATHS]);
+    if (changed) {
+      const first = changed.split(String.fromCharCode(10)).slice(0, 5).join(', ');
+      fail(`site production files changed after code_sha: ${first}`);
+    }
+  } catch (error) {
+    fail(`cannot diff code_sha..HEAD: ${error.message}`);
+  }
+  if (!Number.isNaN(generatedAt)) {
+    try {
+      const commitMs = Date.parse(git(['show', '-s', '--format=%cI', summary.code_sha]));
+      if (generatedAt < commitMs) fail('generated_at predates code_sha');
+    } catch {
+      fail('cannot read code_sha commit time');
+    }
+  }
+}
+if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) {
+  fail('deploy.gh_pages must be a git sha');
+}
+if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {
+  fail('tests.e2e_local must be a positive integer');
+}
+try {
+  const facts = JSON.parse(readFileSync(`${ROOT}docs/facts.json`, 'utf8'));
+  if (summary.facts?.python_tests !== facts.python_tests) {
+    fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json ${facts.python_tests}`);
+  }
+} catch (error) {
+  fail(`cannot read docs/facts.json: ${error.message}`);
+}
+if (summary.tracks?.review?.covered_sha !== summary.code_sha) {
+  fail('review.covered_sha must equal code_sha');
 }
 
 if (errors.length) {

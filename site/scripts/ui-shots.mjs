@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:3100';
 // Resolve against this script so the output lands in the repo regardless of cwd.
-const OUT = process.argv[3] || fileURLToPath(new URL('../../plans/证据/site-v2', import.meta.url));
+const OUT = process.argv[3] || fileURLToPath(new URL('../../plans/证据/site-v2-2026-12-14', import.meta.url));
 mkdirSync(OUT, { recursive: true });
 
 const VIEWPORTS = [
@@ -21,16 +21,30 @@ const VIEWPORTS = [
 ];
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'how', path: '/how-it-works/' },
   { name: 'benchmarks', path: '/benchmarks/' },
-  { name: 'en', path: '/en/' },
+  { name: 'docs', path: '/docs/' },
+  { name: 'security', path: '/security/' },
+  { name: 'changelog', path: '/changelog/' },
+  { name: 'styleguide', path: '/styleguide/' },
+  { name: 'en-home', path: '/en/' },
+  { name: 'en-how', path: '/en/how-it-works/' },
+  { name: 'en-benchmarks', path: '/en/benchmarks/' },
+  { name: 'en-docs', path: '/en/docs/' },
+  { name: 'en-security', path: '/en/security/' },
+  { name: 'en-changelog', path: '/en/changelog/' },
+  { name: 'en-styleguide', path: '/en/styleguide/' },
 ];
 
 // Full-page captures are expensive (7000-9000px tall); keep them only where
 // the whole document matters: the two extreme viewports for the home page,
 // and the 1024 table page. Everything else is viewport-only.
+// Full-page captures: every route at 1024 (the widest review surface), plus the
+// two extreme home viewports. Other viewports stay viewport-only to keep the
+// matrix light enough to review.
 const FULLPAGE = (vpName, pageName) =>
-  (pageName === 'home' && (vpName === '320' || vpName === '1440')) ||
-  (pageName === 'benchmarks' && vpName === '1024');
+  vpName === '1024' ||
+  (pageName === 'home' && (vpName === '320' || vpName === '1440'));
 
 const browser = await chromium.launch();
 const shots = [];
@@ -62,6 +76,11 @@ try {
         if (applied !== theme) {
           failures += 1;
           console.error(`THEME MISMATCH ${theme} ${vp.name} ${p.name}: got ${applied}`);
+        }
+        const h1Count = await page.locator('h1').count();
+        if (h1Count !== 1) {
+          failures += 1;
+          console.error(`H1 COUNT ${theme} ${vp.name} ${p.name}: ${h1Count}`);
         }
         const full = FULLPAGE(vp.name, p.name);
         await shoot(page, `${theme}-${vp.name}-${p.name}-${full ? 'full' : 'vp'}.jpg`, full);

@@ -55,6 +55,45 @@ test("WCAG 1.4.12 text spacing does not cause horizontal overflow at 320px", asy
   }
 });
 
+test("every route stays inside 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const routes = [
+    "/",
+    "/how-it-works/",
+    "/benchmarks/",
+    "/docs/",
+    "/security/",
+    "/changelog/",
+    "/styleguide/",
+    "/en/",
+    "/en/how-it-works/",
+    "/en/benchmarks/",
+    "/en/docs/",
+    "/en/security/",
+    "/en/changelog/",
+    "/en/styleguide/",
+  ];
+  for (const route of routes) {
+    await page.goto(route, { waitUntil: "networkidle" });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${route}: horizontal overflow at 320px`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("200% root font size does not overflow the narrow layout", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const route of ["/", "/docs/"]) {
+    await page.goto(route, { waitUntil: "networkidle" });
+    await page.addStyleTag({ content: "html { font-size: 32px; }" });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${route}: overflow at 200% font size`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("reveal blocks render when printing", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await page.goto("/");

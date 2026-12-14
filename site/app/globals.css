@@ -201,6 +201,11 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
 .section__head p { margin: 12px 0 0; color: var(--muted); }
 
 .grid { display: grid; gap: var(--space-4); }
+/* Grid items default to min-width:auto, so one long token (code/version/URL)
+   can widen the track past the 320px container. Keep the track constrained and
+   let prose break inside cards. */
+.grid > * { min-width: 0; }
+.card h3, .card p { overflow-wrap: anywhere; }
 .grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card {

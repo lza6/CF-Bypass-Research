@@ -68,6 +68,9 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
   });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+    origin: new URL(BASE).origin,
+  });
   await context.addInitScript({ content: axeSource });
   const page = await context.newPage();
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
@@ -259,6 +262,101 @@ try {
     const persisted = await page.evaluate(() => document.documentElement.dataset.theme);
     i.themeOk = before !== after && persisted === after;
     if (!i.themeOk) fail(`theme toggle ${before}->${after}, persisted=${persisted}`);
+
+    // Every remaining interactive control on the deployed artifact: copy,
+    // FAQ, footer/CTA links, scene node, and the mobile menu. Local e2e asserts
+    // the same behaviour, but the accepted evidence must come from the host that
+    // users actually load.
+    await page.goto(url('/docs/'), { waitUntil: 'networkidle', timeout: 45_000 });
+    const copyButton = page.locator('.code__bar button').first();
+    i.copyBefore = (await copyButton.innerText()).trim();
+    await copyButton.click();
+    await page
+      .waitForFunction(
+        () => {
+          const button = document.querySelector('.code__bar button');
+          return button && /已复制|Copied/.test(button.textContent || '');
+        },
+        { timeout: 5_000 }
+      )
+      .catch(() => {});
+    i.copyAfter = (await copyButton.innerText()).trim();
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    i.copyOk =
+      /复制|Copy/.test(i.copyBefore) &&
+      /已复制|Copied/.test(i.copyAfter) &&
+      clipboard.length > 0;
+    if (!i.copyOk) fail(`copy button before=${i.copyBefore} after=${i.copyAfter} clip=${clipboard.length}`);
+
+    await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+    const faq = page.locator('.faq details').first();
+    await faq.locator('summary').click();
+    i.faqOpened = await faq.evaluate((details) => details.open);
+    await faq.locator('summary').click();
+    i.faqClosed = !(await faq.evaluate((details) => details.open));
+    i.faqOk = i.faqOpened && i.faqClosed;
+    if (!i.faqOk) fail(`FAQ open=${i.faqOpened} close=${i.faqClosed}`);
+
+    const footerHrefs = await page
+      .locator('.footer a[href^="/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    i.footerHrefs = footerHrefs;
+    i.footerPrefixed = footerHrefs.length > 0 && footerHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    i.footerOk = i.footerPrefixed;
+    for (const href of footerHrefs) {
+      const target = await fetch(new URL(href, BASE)).catch(() => null);
+      if (!target || target.status !== 200) {
+        i.footerOk = false;
+        fail(`footer link ${href}: ${target ? target.status : 'network error'}`);
+      }
+    }
+    if (!i.footerPrefixed) fail(`footer hrefs not prefixed: ${JSON.stringify(footerHrefs)}`);
+
+    const ctaHrefs = await page
+      .locator('.hero__actions a[href^="/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+    i.ctaHrefs = ctaHrefs;
+    i.ctaOk = ctaHrefs.length >= 2 && ctaHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    for (const href of ctaHrefs) {
+      const target = await fetch(new URL(href, BASE)).catch(() => null);
+      if (!target || target.status !== 200) {
+        i.ctaOk = false;
+        fail(`CTA link ${href}: ${target ? target.status : 'network error'}`);
+      }
+    }
+    if (!i.ctaOk) fail(`CTA hrefs: ${JSON.stringify(ctaHrefs)}`);
+
+    const sceneButton = page.locator('.scene__controls button').first();
+    i.sceneInitial = (await sceneButton.getAttribute('aria-pressed')) === 'true';
+    await sceneButton.click();
+    i.scenePressed = (await sceneButton.getAttribute('aria-pressed')) === 'true';
+    i.scenePanel = (await page.locator('.scene__panel').first().innerText()).trim();
+    i.sceneOk = i.sceneInitial && i.scenePressed && i.scenePanel.length > 0;
+    if (!i.sceneOk) fail(`scene control initial=${i.sceneInitial} pressed=${i.scenePressed}`);
+
+    {
+      const mobile = await browser.newContext({ viewport: { width: 360, height: 800 } });
+      const mobilePage = await mobile.newPage();
+      await mobilePage.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
+      const menu = mobilePage.locator('details.mobile-menu');
+      await menu.locator('summary').click();
+      i.menuOpen = await menu.evaluate((details) => details.open);
+      const menuHref = await menu.locator('nav a').first().getAttribute('href');
+      const menuNav = mobilePage
+        .waitForResponse((response) => response.request().isNavigationRequest(), { timeout: 15_000 })
+        .catch(() => null);
+      await menu.locator('nav a').first().click();
+      const menuResponse = await menuNav;
+      i.menuHref = menuHref;
+      i.menuStatus = menuResponse ? menuResponse.status() : null;
+      i.menuOk =
+        i.menuOpen &&
+        !!menuHref &&
+        menuHref.startsWith(`${basePath}/`) &&
+        i.menuStatus === 200;
+      if (!i.menuOk) fail(`mobile menu open=${i.menuOpen} href=${menuHref} status=${i.menuStatus}`);
+      await mobile.close();
+    }
 
     for (const shot of [
       { name: 'live-e2e-1024-dark-home.jpg', width: 1024, height: 900, light: false },

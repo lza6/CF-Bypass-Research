@@ -131,7 +131,7 @@ try {
   ]) {
     const modeContext = await browser.newContext(mode.options);
     const modePage = await modeContext.newPage();
-    for (const route of ['/', '/benchmarks/']) {
+    for (const route of ROUTES) {
       await modePage.route('**/axe.min.js', (routeHandler) =>
         routeHandler.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource })
       );

@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-13T13:27:05.995Z",
+  "generatedAt": "2026-12-14T12:21:52.517Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.8.1",
+      "title": "版本记录 — CF Solver｜6.8.2",
       "h1": 1,
-      "description": "6.8.1：复审可审已提交 diff（--review-base，发版后仍可复裁）；真浏览器探针支持 --headed 验证有头点击坐标；v6.8.0 四类验收证据补齐并登记到状态源。",
+      "description": "6.8.2：万盾三条入口统一 SSRF 守卫（route=auto、YesCaptcha 嫁接、子 URL）；turnstile_x/hcaptcha 接线 real_page 与 verify；参数错误统一 400；站点语言水合回归；四类验收 HEAD 重跑。",
       "canonical": "https://ci.cf-solver.dev/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.8.1",
+      "title": "Changelog — CF Solver | 6.8.2",
       "h1": 1,
-      "description": "6.8.1: reviews can target committed diffs (--review-base); probe gains --headed; v6.8.0 acceptance evidence completed and recorded.",
+      "description": "6.8.2: one SSRF guard for all three dispatch entries; turnstile_x/hcaptcha real_page+verify; shape errors return 400; language-toggle hydration regression.",
       "canonical": "https://ci.cf-solver.dev/en/changelog/",
       "alternates": 3,
       "robots": "",
@@ -194,7 +194,67 @@
     },
     {
       "mode": "forced-colors",
+      "route": "/how-it-works/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
       "route": "/benchmarks/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/docs/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/security/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/changelog/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/styleguide/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/how-it-works/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/benchmarks/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/docs/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/security/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/changelog/",
+      "violations": []
+    },
+    {
+      "mode": "forced-colors",
+      "route": "/en/styleguide/",
       "violations": []
     },
     {
@@ -204,7 +264,67 @@
     },
     {
       "mode": "contrast-more",
+      "route": "/how-it-works/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
       "route": "/benchmarks/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/docs/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/security/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/changelog/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/styleguide/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/how-it-works/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/benchmarks/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/docs/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/security/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/changelog/",
+      "violations": []
+    },
+    {
+      "mode": "contrast-more",
+      "route": "/en/styleguide/",
       "violations": []
     }
   ]
