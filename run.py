@@ -512,19 +512,29 @@ def review_base_ok(ref: str) -> bool:
 
 
 def _review_uncovered(review_base: str, paths: list[str]) -> list[str]:
-    """base..HEAD 里不属于任何领域路径的改动：只告警，不阻断（新文件最容易漏）。"""
-    if not review_base:
-        return []
+    """本轮改到、却不属于任何领域的**代码**文件（docs/证据类不算）。
+
+    working-tree 模式也要算：默认 `run.py review` 不带 --base，正是最容易漏的模式。
+    非空即判 FAIL —— 改了没人审比复审挂了更危险（第 11 轮 P1）。
+    """
+    exts = (".py", ".go", ".mjs", ".cjs", ".js", ".ts", ".tsx",
+            ".yml", ".yaml", ".ps1", ".sh", ".rs")
     try:
-        out = subprocess.check_output(
-            ["git", "diff", "--name-only", f"{review_base}..HEAD"],
-            cwd=str(ROOT), text=True, errors="replace")
+        if review_base:
+            out = subprocess.check_output(
+                ["git", "diff", "--name-only", f"{review_base}..HEAD"],
+                cwd=str(ROOT), text=True, errors="replace")
+        else:
+            out = subprocess.check_output(
+                ["git", "status", "--porcelain"], cwd=str(ROOT),
+                text=True, errors="replace")
     except (OSError, subprocess.CalledProcessError):
         return []
     uncovered = []
-    for rel in out.splitlines():
-        rel = rel.strip()
-        if not rel:
+    for line in out.splitlines():
+        rel = line if review_base else line[3:]
+        rel = rel.split(" -> ")[-1].strip()
+        if not rel or not rel.lower().endswith(exts):
             continue
         if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in paths):
             continue
@@ -548,7 +558,10 @@ def cmd_review(a):
     if not base.is_absolute():
         base = ROOT / base
     areas = [
-        ("service", ["solver/service.py"]),
+        # 万盾嫁接层（multicaptcha/compat）是本批的安全修复本体，必须有人审；
+        # 早先只列 service.py，它们一直在所有领域之外（第 11 轮未归属告警抓到）。
+        ("service", ["solver/service.py", "solver/multicaptcha.py",
+                     "solver/compat.py"]),
         ("ui", ["solver/statuspage.py", "solver/console_html.py",
                 "solver/ui_tokens.py", "solver/_page_common.py"]),
         ("core-detect", ["solver/detect.py"]),
@@ -562,7 +575,8 @@ def cmd_review(a):
         # （2026-12-14 第 9 轮 P1）。其余 workflow 由下面「未归属路径」告警兜住。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                        "run.py", ".github/workflows/ci.yml"]),
+                        "run.py", ".github/workflows/ci.yml",
+                        "Dockerfile", "docker-compose.yml"]),
         # package.json 的 script 指向 site/scripts/*，必须与它一起审：分到 site-app
         # 时复审只能看到「五个 npm 命令指向本 diff 里不存在的文件」（2026-12-14 连续
         # 三轮误判为缺文件，最后一轮直接判 P1）。site-ci.yml 同理与站点脚本同域。
@@ -646,7 +660,9 @@ def cmd_review(a):
               f"（{len(judged)} 个领域有实 diff 参审，{skipped} 个领域空 diff 记 SKIP）", ""]
     uncovered = _review_uncovered(review_base, [p for _, ps in areas for p in ps])
     if uncovered:
-        lines += [f"未归属任何领域的改动路径（不会被任何领域复审）：{', '.join(uncovered)}", ""]
+        # 有代码改动不属于任何领域 = 没人审，直接判 FAIL（不是提醒）。
+        overall = "FAIL"
+        lines += [f"未归属任何领域的代码改动：{', '.join(uncovered)}", ""]
     if failed:
         lines += [f"失败领域（复审进程非 0 退出，报告缺失或残缺）：{', '.join(failed)}", ""]
     base.parent.mkdir(parents=True, exist_ok=True)

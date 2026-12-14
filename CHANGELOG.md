@@ -12,6 +12,7 @@
 - `deploy-gh-pages.ps1`：用 `ls-remote --exit-code` 区分「远端分支不存在」与「fetch 失败」，后者直接中止；PS5.1 的 stderr-as-error 用 Continue 作用域包裹。
 - `run.py review`：单域 `claude -p` 失败/超时不再中断整轮 —— 其余领域照跑，缺报告的域记 UNKNOWN 判 FAIL 并在汇总列出；`--timeout` 透传到 `review_diff.py`（默认 1800s）；开跑前删除同名旧报告，避免上一轮 PASS 冒充本轮。用例 `test_cmd_review_failed_domain_keeps_going_and_fails_aggregate` 钉住。
 - 复审域按调用关系归位：`site/package.json` 与 `site-ci.yml` 归 `site-tooling`（前者指向的脚本都在 `site/scripts/`），`runtime-go` 只留 `ci.yml`——修掉「本域看不到被引用文件」导致的连续误判。
+- 复审域补漏：`solver/multicaptcha.py`、`solver/compat.py`（本批安全修复本体）此前不在任何领域，现归 `service`；`Dockerfile`/`docker-compose.yml` 归 `runtime-go`。新增「未归属领域的代码改动」判定：非空直接 FAIL（working-tree 模式也算）。
 - 站点：`stripBasePath` 从 `SiteHeader` 移到 `lib/paths.ts` 并导出，前缀按整段匹配（`/repo` 不再吃掉 `/reports`）与 `withBasePath` 同规则，补 2 条用例。
 - `turnstile_graft_e2e.py`：Chromium 路径双布局+版本解析、非 dict 返回归一、real_page 也断言 dummy token、服务端 `server_close`、场景 180s 墙钟上限；evidence 增加回调桩边界说明。
 - 四类验收在 HEAD 重跑：pytest 1396 项（1388 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
