@@ -519,24 +519,28 @@ def _review_uncovered(review_base: str, paths: list[str]) -> list[str]:
     """
     exts = (".py", ".go", ".mjs", ".cjs", ".js", ".ts", ".tsx",
             ".yml", ".yaml", ".ps1", ".sh", ".rs")
+    # 无扩展名的构建入口（Dockerfile/Makefile）也要算代码：只看后缀会让新加的
+    # `site/Dockerfile` 这类文件绕过整道门禁。
+    names = ("Dockerfile", "Makefile", "Procfile", "Justfile", "Taskfile")
     try:
+        rels = []
         if review_base:
-            out = subprocess.check_output(
+            rels += subprocess.check_output(
                 ["git", "diff", "--name-only", f"{review_base}..HEAD"],
-                cwd=str(ROOT), text=True, errors="replace")
-        else:
-            out = subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=str(ROOT),
-                text=True, errors="replace")
+                cwd=str(ROOT), text=True, errors="replace").splitlines()
+        # 未提交的工作树改动同样没人审：base 模式只覆盖 base..HEAD，默认模式本来就
+        # 只有工作树，两种模式都在这里取一次。
+        rels += [ln[3:] for ln in subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=str(ROOT),
+            text=True, errors="replace").splitlines() if len(ln) > 3]
     except (OSError, subprocess.CalledProcessError) as exc:
         # 门禁失败必须关闭：算不出未归属集合时，静默返回 [] 会让改动无声通过。
         print(f"FAIL: 未归属检查无法执行（git 失败）：{exc}", file=sys.stderr)
         return ["<git 失败：未归属检查未执行>"]
     uncovered = []
-    for line in out.splitlines():
-        rel = line if review_base else line[3:]
-        rel = rel.split(" -> ")[-1].strip()
-        if not rel or not rel.lower().endswith(exts):
+    for line in rels:
+        rel = line.split(" -> ")[-1].strip()
+        if not rel or not (rel.lower().endswith(exts) or rel.rsplit("/", 1)[-1] in names):
             continue
         if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in paths):
             continue
