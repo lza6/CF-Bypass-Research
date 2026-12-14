@@ -26,6 +26,7 @@ import glob
 import http.server
 import json
 import os
+import re
 import socketserver
 import sys
 import threading
@@ -79,11 +80,17 @@ class _Server(socketserver.ThreadingTCPServer):
 
 
 def _local_chromium() -> str:
-    pattern = os.path.expandvars(r"%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe")
-    cands = sorted(glob.glob(pattern), key=lambda p: int(p.split("chromium-")[1].split(os.sep)[0]))
+    root = os.path.expandvars(r"%LOCALAPPDATA%\ms-playwright")
+    cands = glob.glob(os.path.join(root, "chromium-*", "chrome-win*", "chrome.exe"))
+    def _ver(path: str) -> int:
+        m = re.search(r"chromium-(\d+)", path)
+        return int(m.group(1)) if m else -1
+    cands = [c for c in cands if _ver(c) >= 0]
     if not cands:
-        raise SystemExit("找不到本机 Playwright Chromium；先 `playwright install chromium`")
-    return cands[-1]
+        raise SystemExit(
+            "找不到本机 Playwright Chromium；先 `playwright install chromium`"
+            f"（已查 {root}/chromium-*/chrome-win*/chrome.exe）")
+    return max(cands, key=_ver)
 
 
 def main() -> int:
@@ -102,12 +109,29 @@ def main() -> int:
     base = f"http://127.0.0.1:{port}"
     results: dict[str, dict] = {}
 
-    def run(name: str, body: dict) -> dict:
+    def run(name: str, body: dict, wall_s: float = 180.0) -> dict:
         t0 = time.time()
-        try:
-            r = handle_compat_bypass(body, check_target=lambda h: None, entry_for=lambda h: None)
-        except Exception as e:  # noqa: BLE001 - 证据脚本：异常即场景失败
+        box: dict = {}
+
+        def _call() -> None:
+            try:
+                box["r"] = handle_compat_bypass(
+                    body, check_target=lambda h: None, entry_for=lambda h: None)
+            except Exception as e:  # noqa: BLE001 - 证据脚本：异常即场景失败
+                box["e"] = e
+
+        th = threading.Thread(target=_call, daemon=True)
+        th.start()
+        th.join(wall_s)
+        if th.is_alive():
+            r = {"solved": False, "error": f"scenario wall-clock timeout {wall_s}s"}
+        elif "e" in box:
+            e = box["e"]
             r = {"solved": False, "error": f"{type(e).__name__}: {e}"}
+        else:
+            r = box.get("r")
+        if not isinstance(r, dict):
+            r = {"solved": False, "error": f"unexpected return {type(r).__name__}"}
         results[name] = {
             "elapsed_s": round(time.time() - t0, 1),
             "solved": bool(r.get("solved")),
@@ -126,8 +150,11 @@ def main() -> int:
                        "verify_payload": {"probe": "e2e"}, "timeout_s": 45})
     finally:
         srv.shutdown()
+        srv.server_close()
 
     hits = list(_Handler.hits)
+    ok_real_page = results.get("real_page", {}).get("solved") and \
+        str(results.get("real_page", {}).get("token_prefix", "")).startswith("XXXX.DUMMY.TOKEN")
     ok_verify = (results.get("verify", {}).get("solved")
                  and results["verify"].get("verify_status") == 200
                  and any(h["path"] == "/verify" and h["token"].startswith("XXXX.DUMMY.TOKEN")
@@ -135,9 +162,10 @@ def main() -> int:
     summary = {"task_id": "T-GRAFT-E2E", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                "sitekey": SITEKEY, "override": "CLOAKBROWSER_BINARY_PATH",
                "scenarios": results, "verify_hits": hits,
-               "verdict": "PASS" if (results.get("real_page", {}).get("solved") and ok_verify) else "FAIL",
+               "verdict": "PASS" if (ok_real_page and ok_verify) else "FAIL",
                "limits": ["本地 Chromium 无 CloakBrowser C++ stealth 补丁",
-                          "官方测试 key 恒通过：证明机械链路，不代表真实挑战成功率"]}
+                          "官方测试 key 恒通过：证明机械链路，不代表真实挑战成功率",
+                          "check_target/entry_for 用放宽的桩（只为本机 127.0.0.1 放行）；生产 SSRF 分支由 pytest 覆盖"]}
     print("VERDICT", summary["verdict"])
     if args.json_out:
         out = Path(args.json_out)

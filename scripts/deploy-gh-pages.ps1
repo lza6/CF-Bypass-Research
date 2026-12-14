@@ -41,18 +41,25 @@ $siteDirty = @(git -C $root status --porcelain -- site).Count -gt 0
 if ($siteDirty) { $sha = "$sha-dirty" }
 $worktree = Join-Path $env:TEMP ('ghp-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 
-# 先在本地拿到最新 gh-pages（首次部署时远程分支不存在）。
-# PS5.1 会把原生命令写到 stderr 的进度行当错误，$ErrorActionPreference='Stop' 下直接中断；
-# 这一段单独放到 Continue，退出码仍由后续 rev-parse / worktree 的检查负责。
+# 先确认远端 gh-pages 是否存在。fetch 失败 ≠ 分支不存在——把网络/权限错误
+# 当成"首次部署"会把全新历史推上去，所以用 ls-remote 分类：0=存在，2=不存在，
+# 其他=查询失败，中止。PS5.1 会把原生 stderr 当错误，这两段单独放在 Continue。
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-git -C $root fetch $Remote gh-pages 2>&1 | Out-Null
+git -C $root ls-remote --exit-code --heads $Remote gh-pages 2>&1 | Out-Null
+$lsRc = $LASTEXITCODE
 $ErrorActionPreference = $prevEap
-$remoteBranch = (git -C $root rev-parse --verify --quiet "$Remote/gh-pages")
-if ($remoteBranch) {
+if ($lsRc -eq 0) {
+  $ErrorActionPreference = 'Continue'
+  git -C $root fetch $Remote gh-pages 2>&1 | Out-Null
+  $fetchRc = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  if ($fetchRc -ne 0) { throw "cannot fetch $Remote/gh-pages (exit $fetchRc)" }
   git -C $root worktree add -B gh-pages $worktree "$Remote/gh-pages"
-} else {
+} elseif ($lsRc -eq 2) {
   git -C $root worktree add -b gh-pages $worktree
+} else {
+  throw "cannot query $Remote/gh-pages (exit $lsRc); refusing to guess whether it exists"
 }
 if ($LASTEXITCODE) { throw 'cannot create gh-pages worktree' }
 

@@ -111,7 +111,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-12-13",
+  updatedAt: "2026-12-14",
 } as const;
 
 export const PAGES: Record<
@@ -186,9 +186,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.8.1",
+      title: "版本记录 — CF Solver｜6.8.2",
       description:
-        "6.8.1：复审可审已提交 diff（--review-base，发版后仍可复裁）；真浏览器探针支持 --headed 验证有头点击坐标；v6.8.0 四类验收证据补齐并登记到状态源。",
+        "6.8.2：万盾三条入口统一 SSRF 守卫（route=auto、YesCaptcha 嫁接、子 URL）；turnstile_x/hcaptcha 接线 real_page 与 verify；参数错误统一 400；站点语言水合回归；四类验收 HEAD 重跑。",
     },
   },
   nav: {
@@ -440,6 +440,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.8.2",
+        date: "2026-12-14",
+        body: "安全与契约：万盾三条分发入口（/solve 显式 want、route=auto 自动分发、YesCaptcha /createTask 嫁接分支）统一走同一道 SSRF 守卫，顶层 URL 与 post_fetch/verify_url/page_url 子 URL 一律校验；turnstile_x 接线 real_page 与 verify_url+verify_payload，hcaptcha 接线 real_page；pre_actions/post_fetch/verify_payload 形状错误、arkose 缺 url 统一 400。站点：语言切换按 usePathname 归一 basePath，静态扫描之外补水合后真实点击回归。验收：pytest 1394 项 / 覆盖率 91% / Go -race / UI 70 / 真实调用 46 / E2E 40 / 正式 claude -p 分域复审 PASS，四类验收证据在 HEAD 重跑。",
+      },
+      {
         version: "6.8.1",
         date: "2026-12-13",
         body: "工程与验收：run.py review|accept 新增 --review-base，复审可针对 tag..HEAD 的已提交 diff（此前提交后工作树为空，只能得到 NOT-REVIEWED，发版后无法复裁）；真浏览器探针新增 --headed 验证有头点击坐标；v6.8.0 代码补跑 UI 70 / 真实调用 46 / E2E 40 / 独立复审，证据登记到状态源。",
@@ -573,9 +578,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.8.1",
+      title: "Changelog — CF Solver | 6.8.2",
       description:
-        "6.8.1: reviews can target committed diffs (--review-base); probe gains --headed; v6.8.0 acceptance evidence completed and recorded.",
+        "6.8.2: one SSRF guard for all three dispatch entries; turnstile_x/hcaptcha real_page+verify; shape errors return 400; language-toggle hydration regression.",
     },
   },
   nav: {
@@ -842,6 +847,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.8.2",
+        date: "2026-12-14",
+        body: "Security and contract: one SSRF guard now covers all three multicaptcha dispatch entries (/solve explicit want, route=auto auto-dispatch, YesCaptcha /createTask graft branch), including the top-level URL and post_fetch/verify_url/page_url sub-URLs; turnstile_x wires real_page and verify_url+verify_payload, hcaptcha wires real_page; malformed pre_actions/post_fetch/verify_payload and arkose without url return 400. Site: the language toggle normalizes basePath from usePathname, with a hydrated click regression beyond the static scan. Acceptance: 1394 pytest cases / 91% coverage / Go -race / UI 70 / real calls 46 / E2E 40 / formal per-domain claude -p review PASS, all four tracks rerun on HEAD.",
+      },
       {
         version: "6.8.1",
         date: "2026-12-13",

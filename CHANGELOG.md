@@ -1,5 +1,18 @@
 ## [Unreleased]
 
+## [6.8.2] - 2026-12-14
+
+### 安全与契约（本轮）
+
+- 万盾三条分发入口统一 SSRF 守卫：`/solve` 显式 want、`route=auto` 自动分发、YesCaptcha `/createTask` 嫁接分支；顶层 URL 与 `post_fetch[].url` / `verify_url` / `page_url` 子 URL 一律 `check_target`，形状错误（非数组、缺 url、`verify_payload` 非对象、`pre_actions` 字段类型、arkose 缺 url）统一 400。
+- `turnstile_x` 接线 `real_page` 与 `verify_url`+`verify_payload`；`hcaptcha` 接线 `real_page`。
+
+### 工具与验收
+
+- `deploy-gh-pages.ps1`：用 `ls-remote --exit-code` 区分「远端分支不存在」与「fetch 失败」，后者直接中止；PS5.1 的 stderr-as-error 用 Continue 作用域包裹。
+- `turnstile_graft_e2e.py`：Chromium 路径双布局+版本解析、非 dict 返回归一、real_page 也断言 dummy token、服务端 `server_close`、场景 180s 墙钟上限；evidence 增加回调桩边界说明。
+- 四类验收在 HEAD 重跑：pytest 1394 项（1386 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
+
 ### 修复
 
 - **compat 嫁接分支缺顶层 SSRF 守卫（复审三轮 Blocking）**：`/createTask` 的扩展类型分支绕过 `Solver.solve`，`websiteURL` 从未过 `_check_target`——`DataDomeTaskProxyless` 可被导航到云元数据端点。`_run_mc` 补顶层 host 校验（空 host→400、私网→400），用例 `test_mc_task_private_website_url_blocked` 断言错误码与求解器零调用。
