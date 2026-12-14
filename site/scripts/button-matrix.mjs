@@ -5,7 +5,7 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PORT = 3104;
@@ -16,6 +16,7 @@ const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHOTS = fileURLToPath(new URL(`../../plans/证据/button-matrix-${STAMP}`, import.meta.url));
 const EVIDENCE = fileURLToPath(new URL(`../../evidence/button-matrix-${STAMP}.json`, import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
+mkdirSync(dirname(EVIDENCE), { recursive: true });
 
 let server = null;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));

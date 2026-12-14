@@ -173,6 +173,26 @@ try {
       if (!ok) fail(`nav click ${href}: ${status}`);
     }
     i.navOk = i.navClicks.every((entry) => entry.ok);
+
+    // 语言切换的目标由 usePathname() 拼出——静态扫描只能看到 SSR href，
+    // 看不到水合后的值。真点一次，要求落到本地化 URL 且 200。
+    await page.goto(`${BASE}docs/`, { waitUntil: 'networkidle', timeout: 45_000 });
+    const langLink = page.locator('header a', { hasText: /^EN$/ }).first();
+    i.langHref = await langLink.getAttribute('href');
+    const langNav = page
+      .waitForResponse((r) => r.request().isNavigationRequest(), { timeout: 15_000 })
+      .catch(() => null);
+    await langLink.click();
+    const langResponse = await langNav;
+    i.langUrl = page.url();
+    i.langStatus = langResponse ? langResponse.status() : null;
+    i.langOk =
+      i.langHref === `${basePath}/en/docs/` &&
+      i.langUrl.includes(`${basePath}/en/docs/`) &&
+      i.langStatus === 200;
+    if (!i.langOk) {
+      fail(`language toggle href=${i.langHref} landed=${i.langUrl} status=${i.langStatus}`);
+    }
     await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
 
     // 404 page: unknown paths must keep their recovery links inside the deploy

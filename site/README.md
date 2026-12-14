@@ -81,7 +81,7 @@ with the deploy prefix — rebuild with an empty `SITE_BASE_PATH` before running
 
 | Variable | Use |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | Required for a production build. Canonical/OG/hreflang/sitemap origin, origin only (no path). |
+| `NEXT_PUBLIC_SITE_URL` | Required for a production build. Canonical/OG/hreflang/sitemap origin. A path prefix is allowed only when it equals `SITE_BASE_PATH` (GitHub Pages project pages); a mismatch fails the build. |
 | `SITE_ALLOW_PLACEHOLDER` | Set to `1` for a local-only build: `NEXT_PUBLIC_SITE_URL` may be unset, canonical uses `http://localhost:3000`, and the footer renders a "local preview" notice. |
 | `SITE_BASE_PATH` | Build-time asset and link prefix for sub-path hosting (GitHub Pages project pages). When set, `check-env` rejects a disagreement with the path inside `NEXT_PUBLIC_SITE_URL`; an empty prefix with a path URL is caught by `verify:out`. In-site links are prefixed through `lib/paths.ts` (`withBasePath`), and `npm run test:basepath` rebuilds with a prefix and follows every internal link (including the 404 page). |
 | `SITE_BASE_URL` | Base URL used by `verify:site` and `test:e2e`. |
