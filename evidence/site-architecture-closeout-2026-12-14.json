@@ -1,0 +1,186 @@
+{
+  "task_id": "site-architecture-closeout-2026-12-14",
+  "status": "local-verified-review-approved",
+  "timestamp": "2026-12-14T08:28:52.549117+00:00",
+  "baseline": {
+    "commit": "7dad27e",
+    "note": "站点四项缺陷已在前序批次落地；本批为剩余架构收口"
+  },
+  "commands_executed": [
+    {
+      "cmd": "npm run typecheck",
+      "exit_code": 0,
+      "raw_output_tail": "tsc --noEmit (clean)"
+    },
+    {
+      "cmd": "npm run lint",
+      "exit_code": 0,
+      "raw_output_tail": "eslint . (no findings)"
+    },
+    {
+      "cmd": "npm run test:content",
+      "exit_code": 0,
+      "raw_output_tail": "tests 22 / pass 22 / fail 0"
+    },
+    {
+      "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build",
+      "exit_code": 0,
+      "raw_output_tail": "check-out OK: 12 indexable pages, 2 noindex pages, 404 noindex, OG 1200x630"
+    },
+    {
+      "cmd": "npm run csp && npm run verify:csp",
+      "exit_code": 0,
+      "raw_output_tail": "CSP OK: 17 html files, 18 hashes"
+    },
+    {
+      "cmd": "npm run test:tokens",
+      "exit_code": 0,
+      "raw_output_tail": "token check OK: 39 files scanned, 0 hardcoded colors"
+    },
+    {
+      "cmd": "npm run test:contrast",
+      "exit_code": 0,
+      "raw_output_tail": "contrast OK: dark/light text tokens >= 4.5, focus ring >= 3"
+    },
+    {
+      "cmd": "npm run test:seo",
+      "exit_code": 0,
+      "raw_output_tail": "SEO freshness OK: 18 rows, reviewed 2 days ago"
+    },
+    {
+      "cmd": "npm run test:bundle",
+      "exit_code": 0,
+      "raw_output_tail": "initial 203727 / 256000 B; three 243420 / 266240 B; css 7548 / 25600 B"
+    },
+    {
+      "cmd": "npm run verify:site",
+      "exit_code": 0,
+      "raw_output_tail": "routes checked: 14; axe violations: 0; reduced-motion static; webgl-disabled static"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "raw_output_tail": "52 passed (48.5s)"
+    },
+    {
+      "cmd": "npm run test:matrix",
+      "exit_code": 0,
+      "raw_output_tail": "button-matrix: controls=6 failures=0"
+    },
+    {
+      "cmd": "npm run test:basepath",
+      "exit_code": 0,
+      "raw_output_tail": "basepath-check: pages=14 links=27 failures=0"
+    },
+    {
+      "cmd": "node scripts/load-test.mjs http://127.0.0.1:3101 6000 32",
+      "exit_code": 0,
+      "raw_output_tail": "6000 requests, 0 errors, 2113.1 rps, p95 25.72ms, p99 28.89ms"
+    },
+    {
+      "cmd": "npm run lighthouse",
+      "exit_code": 0,
+      "raw_output_tail": "desktop: / and /en/ 100/100/100/100; LCP 1.2s; CLS 0; TBT 40ms"
+    },
+    {
+      "cmd": "npm run lighthouse:mobile",
+      "exit_code": 0,
+      "raw_output_tail": "mobile: / and /en/ 100/100/100/100; LCP 1.2s; CLS 0; TBT 40ms"
+    }
+  ],
+  "files_changed": [
+    "site/components/SiteShell.tsx (new)",
+    "site/app/(zh)/layout.tsx",
+    "site/app/(en)/en/layout.tsx",
+    "site/lib/metadata.ts",
+    "site/lib/fonts.ts",
+    "site/lib/routes.ts",
+    "site/content/site.ts",
+    "site/components/pages/Benchmarks.tsx",
+    "site/app/globals.css"
+  ],
+  "tests": [
+    {
+      "name": "content parity + basepath unit tests",
+      "type": "unit",
+      "status": "pass",
+      "evidence": "22/22"
+    },
+    {
+      "name": "Playwright routes/controls/robustness/viewport",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "52/52"
+    },
+    {
+      "name": "axe per route",
+      "type": "a11y",
+      "status": "pass",
+      "evidence": "14 routes, 0 violations"
+    },
+    {
+      "name": "subpath link gate",
+      "type": "integration",
+      "status": "pass",
+      "evidence": "14 pages, 27 links, 0 failures"
+    },
+    {
+      "name": "button matrix",
+      "type": "ui",
+      "status": "pass",
+      "evidence": "6 controls, 0 failures"
+    },
+    {
+      "name": "Lighthouse desktop/mobile",
+      "type": "performance",
+      "status": "pass",
+      "evidence": "100 x4 desktop and mobile, LCP 1.2s, CLS 0"
+    },
+    {
+      "name": "static load test",
+      "type": "load",
+      "status": "pass",
+      "evidence": "6000 req, 32 concurrency, 0 errors, p95 25.72ms"
+    },
+    {
+      "name": "copy control touch target",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "boundingBox height >= 44px assertion in site.spec.ts"
+    }
+  ],
+  "coverage_summary": {
+    "line_coverage": null,
+    "note": "静态站不产生代码覆盖率；以 e2e/门禁覆盖替代"
+  },
+  "seams_touched": [
+    "root layout html/body + fonts class + shared chrome",
+    "metadata/icons with basePath",
+    "benchmarks card primitive and chart/section title",
+    "code block copy control target size"
+  ],
+  "mock_scenarios_covered": {
+    "note": "无外部付费 API；全部为本地静态构建与真实浏览器"
+  },
+  "browser_validation": {
+    "local_playwright": "52/52",
+    "no_js_visible": "robustness.spec passes",
+    "h1_hierarchy": "robustness.spec asserts H1 >= 28px and > body",
+    "scene_labels": "robustness.spec asserts overlay hidden on static tier"
+  },
+  "limitations": [
+    "LHCI/Playwright 使用本机 Chromium 与软件渲染，未覆盖真机 iOS/Android",
+    "压测为本机 node 静态服务器（无 gzip/CDN），是地板值，不是生产容量承诺",
+    "线上部署与 live E2E 在提交后执行，结果另行写入本节 live 字段与 workflow_status"
+  ],
+  "independent_review": {
+    "reviewer": "read-only subagent (general-purpose)",
+    "verdict": "Approve",
+    "critical_issues": 0,
+    "required_changes": 0,
+    "notes": [
+      "Suggested a bounding-box assertion for the copy button; added and passing.",
+      "rootViewport shared object is safe while metadata is read-only."
+    ]
+  }
+}

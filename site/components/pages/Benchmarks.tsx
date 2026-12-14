@@ -4,7 +4,7 @@ import { BENCHMARKS, formatValue, sourceUrl } from "@/data/benchmarks";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import BarChart from "@/components/BarChart";
-import { Notice, Section, TableWrap } from "@/components/ui";
+import { Card, Notice, Section, TableWrap } from "@/components/ui";
 
 export default function Benchmarks({ locale }: { locale: Locale }) {
   const d = DICT[locale];
@@ -26,7 +26,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
       <JsonLd data={breadcrumb(locale, "benchmarks")} />
       <Section titleAs="h1" title={d.benchmarks.title} lede={d.benchmarks.lede}>
         <div className="grid grid--2">
-          <div className="card">
+          <Card>
             <h3>{d.benchmarks.methodTitle}</h3>
             <ul
               style={{
@@ -40,9 +40,9 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
-          <div className="card">
-            <h3>{d.benchmarks.tableTitle}</h3>
+          </Card>
+          <Card>
+            <h3>{d.benchmarks.chartTitle}</h3>
             <BarChart
               items={chart}
               title={
@@ -51,7 +51,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                   : "Solve latency (seconds, lower is better)"
               }
             />
-          </div>
+          </Card>
         </div>
       </Section>
 

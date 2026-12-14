@@ -1,8 +1,27 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { DICT, PAGES, SITE, type Locale, type NavKey } from '@/content/site';
+import { withBasePath } from '@/lib/paths';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 export const metadataBase = new URL(SITE_URL);
+
+export const rootViewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#06080d' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f7fb' },
+  ],
+  colorScheme: 'dark light',
+  viewportFit: 'cover',
+};
+
+export function rootMetadata(locale: Locale): Metadata {
+  return {
+    metadataBase,
+    title: SITE.name,
+    description: DICT[locale].meta.home.description,
+    icons: { icon: withBasePath('/favicon.svg') },
+  };
+}
 
 export function ogImageFor(locale: Locale): string {
   return locale === 'zh' ? '/og/zh.png' : '/og/en.png';

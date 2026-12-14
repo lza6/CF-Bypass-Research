@@ -322,7 +322,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: now
 .code__bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
 .code__bar span { color: var(--muted); font-size: 12px; }
 .code__bar button {
-  margin-left: auto; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
+  margin-left: auto; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; font-size: 12px;
 }
 .code pre { margin: 0; padding: 16px; overflow-x: auto; font: 13px/1.55 var(--font-mono); }

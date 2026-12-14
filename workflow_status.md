@@ -288,6 +288,24 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 全量门禁 | pytest 1388 passed/8 skipped（1396 项）、solver 覆盖率 91%、Go `-race`/`vet`、compileall、findings、openapi、facts、gates.selftest、hygiene 全绿 | accept 日志 |
 | 真机旁路 E2E | `turnstile_graft_e2e.py` real_page 6.2s / verify 5.8s 双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json`（本地 Chromium，机械链路） |
 | 站点 | 本地 Playwright 52/52；`test:basepath` 14 页 27 链（跑完恢复 out/）；content 22/22；压测 6000/0 错误 | `evidence/site-loadtest-2026-12-14.json`、`evidence/button-matrix-2026-12-14.json` |
-| 部署 | gh-pages `90b84e0`（导出 `86491dd`，回滚点 `2ca86c0`）；线上 live 14 路由 axe 0 / 39 视口 / 语言切换 / favicon 200，failures=0 | `evidence/live-e2e-2026-12-14.json` |
+| 部署 | gh-pages `9944895`（导出 `7dad27e`，回滚点 `90b84e0`）；线上 live 14 路由 axe 0 / 39 视口 / 语言切换 / favicon 200，failures=0 | `evidence/live-e2e-2026-12-14.json` |
 | 发布 | tag `v6.8.2` + Release | `reports/release-6.8.2.md` |
 | 遗留 | 真机 stealth 未验（专有二进制缺失）；许可归属待书面确认；B-2/B-3/B-5/B-7/B-12..B-23 | backlog |
+
+## 批次：站点架构收口——共享 chrome、清理与全量验收（2026-12-14）
+
+> 承接 v6.8.2 站点四修（basePath 链接层 / 子页 H1 / CSS Reveal / 场景标签），线上 gh-pages `9944895`。本轮补上架构审查第 5 项（双 root layout 重复）与低风险清理，本地全量门禁通过后部署复验。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 共享 chrome | `components/SiteShell.tsx` 承担 skip-link/ThemeScript/Header/main/Footer；双 root layout 49→25 行，仅保留 lang/metadata | `site/components/SiteShell.tsx`、`app/(zh)/layout.tsx`、`app/(en)/en/layout.tsx` |
+| 共享 metadata | `rootMetadata(locale)` + `rootViewport` + `fontClassName` 收口；favicon 走 `withBasePath` | `site/lib/metadata.ts`、`site/lib/fonts.ts` |
+| 死代码清理 | `lib/routes.ts` 只留 `allRoutes`；删 `dict()`、`metricsTitle`、`quickstartTitle`（均无引用） | `site/lib/routes.ts`、`site/content/site.ts` |
+| 信息卫生 | Benchmarks 卡片改用 `Card` 原语；图表卡与数据表不再共用一个标题（新增 `chartTitle`）；复制按钮 36→44px | `site/components/pages/Benchmarks.tsx`、`site/app/globals.css` |
+| 静态门禁 | typecheck / lint / content 22 / CSP 17 文件 18 hash / tokens 39 文件 0 硬编码 / contrast / SEO 18 行 / bundle 203,727+243,420+7,548 B 全过 | 本批命令输出 |
+| E2E 与站点验收 | Playwright **52/52**（路由、控件、无 JS、11 视口、safe-area）；`verify:site` 14 路由 axe 0；按钮矩阵 6/0 | `evidence/site-architecture-closeout-2026-12-14.json` |
+| 子路径门禁 | `test:basepath` 重建带前缀产物：14 页 27 链 0 失败（跑完恢复 `out/`） | 同上 |
+| 压测 | 本地静态服务器 6000 请求 / 32 并发：0 错误、2,113 rps、p95 25.72ms、p99 28.89ms | `evidence/site-loadtest-2026-12-14.json` |
+| Lighthouse | 桌面 `/` 与 `/en/` 100/100/100/100（LCP 1.2s、CLS 0、TBT 40ms）；移动同两项 100/100/100/100（LCP 1.2s、CLS 0、TBT 40ms） | `.lighthouseci*` |
+| 独立复审 | 进行中：只读子代理复审本轮 diff | 结果完成后补记 |
+| 部署 | 待提交后执行 gh-pages 热更新并跑 live E2E | 完成后补记 |

@@ -28,3 +28,5 @@ export const fontMono = localFont({
   display: "swap",
   preload: false,
 });
+
+export const fontClassName = `${fontDisplay.variable} ${fontMono.variable}`;

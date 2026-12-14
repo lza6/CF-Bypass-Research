@@ -290,6 +290,10 @@ test("copy button writes the snippet and announces it", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/docs/", { waitUntil: "networkidle" });
   const button = page.locator(".code__bar button").first();
+  const box = await button.boundingBox();
+  expect(box).not.toBeNull();
+  // 44px is the site-wide touch target contract; the copy control used to be 36px.
+  expect(box!.height).toBeGreaterThanOrEqual(44);
   // The button is the live region itself (aria-live=polite); exact text matches
   // are required because "已复制" contains "复制".
   await expect(button).toHaveAttribute("aria-live", "polite");

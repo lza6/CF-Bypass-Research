@@ -34,7 +34,6 @@ export type Dict = {
     stageHint: string;
     ctaPrimary: string;
     ctaSecondary: string;
-    metricsTitle: string;
     metrics: { benchmarkId: string; label: string }[];
     capabilitiesTitle: string;
     capabilities: { title: string; body: string }[];
@@ -70,11 +69,11 @@ export type Dict = {
     limitationsTitle: string;
     limitations: string[];
     tableTitle: string;
+    chartTitle: string;
   };
   docs: {
     title: string;
     lede: string;
-    quickstartTitle: string;
     quickstart: string[];
     endpointsTitle: string;
     endpoints: { path: string; body: string }[];
@@ -209,7 +208,6 @@ const zh: Dict = {
     lede: "一次求解，30 分钟内用同一对 cookie + UA 回放；缓存热路径 p99 2.93ms。纯协议 cfsolve 打头，pydoll / Camoufox / FlareSolverr 按序兜底。",
     ctaPrimary: "在本地跑起来",
     ctaSecondary: "查看 API 文档",
-    metricsTitle: "三个能复核的数字",
     stageCurrent: "当前节点：",
     stageHint: "静态演示：文案与 /how-it-works 同源，不含实时数据。",
     metrics: [
@@ -366,11 +364,11 @@ const zh: Dict = {
       "不代表长期稳定：CF 会轮换挑战脚本，2026-11-03 的新脚本仍有 stage2 卡点。",
     ],
     tableTitle: "数据表",
+    chartTitle: "延迟对比",
   },
   docs: {
     title: "文档入口",
     lede: "站内只做入口；完整 API、字段、错误码在仓库 docs/ 与 openapi.json。",
-    quickstartTitle: "快速开始",
     quickstart: [
       ".\\run.ps1 start  # 首次启动自动生成 token 并写入 ./.env",
       "curl http://127.0.0.1:8878/health  # 期望 state=ready",
@@ -601,7 +599,6 @@ const en: Dict = {
     lede: "Solve once, replay for 30 minutes with the same cookie + UA pair; p99 2.93ms on the cached hot path. Pure-protocol cfsolve first, then pydoll / Camoufox / FlareSolverr.",
     ctaPrimary: "Run it locally",
     ctaSecondary: "API docs",
-    metricsTitle: "Three numbers you can check",
     stageCurrent: "Current node: ",
     stageHint: "Static demo: text matches /how-it-works; no live data.",
     metrics: [
@@ -771,11 +768,11 @@ const en: Dict = {
       "They are not permanent: Cloudflare rotates challenge scripts, and the 2026-11-03 script still has a stage2 blocker.",
     ],
     tableTitle: "Data table",
+    chartTitle: "Latency comparison",
   },
   docs: {
     title: "Docs entry",
     lede: "This site is an entry point only; the full API, fields, and error codes live in the repository docs/ and openapi.json.",
-    quickstartTitle: "Quickstart",
     quickstart: [
       ".\\run.ps1 start  # first start generates a token and writes ./.env",
       "curl http://127.0.0.1:8878/health  # expect state=ready",
@@ -957,7 +954,3 @@ const en: Dict = {
 };
 
 export const DICT: Record<Locale, Dict> = { zh, en };
-
-export function dict(locale: Locale): Dict {
-  return DICT[locale];
-}
