@@ -21,7 +21,7 @@
 ## 1.5 公开站（site/）台账（2026-12-15）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2026-12-15（本机 Windows，root build `NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev`；线上 gh-pages `8f4d506`，导出 `d18c60d`）。
+> 最近一次全链实测：2026-12-15 性能批次（本机 Windows，root build `NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev`；线上 gh-pages `29112d4`，导出 `33381b5`）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|
@@ -33,7 +33,7 @@
 | 对比度 | `npm run test:contrast` | 双主题 | 文本 ≥4.5、focus ≥3 |
 | SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 18 行、未来日期双向拒绝 |
 | 产物/SEO 校验 | `npm run verify:out` | out/ | canonical/hreflang/sitemap/robots/JSON-LD/OG 全过 |
-| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | initial 203,799 / three 243,420 / css 7,575 B，均 ≤ 预算 |
+| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | 逐路由 max 144,094 / three 243,420 / css 7,575 / fonts 71,580 B，均 ≤ 预算（2026-12-15，`33381b5`） |
 | 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；forced-colors/contrast-more 14 路由；reduced-motion/无 WebGL 均 static |
 | 场景控件 | `scene controls select a node…` 等 4 用例 | `site/tests/e2e/site.spec.ts` | 通过 |
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
@@ -44,10 +44,10 @@
 | 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 27 内链 0 裸路径（2026-12-15） |
 | 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-15.json`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 2,333 RPS / p95 20.58ms / p99 27.48ms |
-| Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 98–100 / 100 / 100 / 100（LCP 1.2–1.6s、CLS 0） |
-| Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 98–100 / 100 / 100 / 100（LCP 1.2–1.6s、CLS 0） |
+| Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 291–356 ms、TBT 0、CLS 0；2026-12-15 `33381b5`） |
+| Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 99–100 / 100 / 100 / 100（LCP 1.20–1.26 s、TBT 81–94 ms、CLS 0；同上） |
 | UI 截图 | `node scripts/ui-shots.mjs` | `plans/证据/site-v2-2026-12-14/` | 14 路由 × 4 视口 × 双主题 + 4 交互态 = 116 张，failures=0；逐图记录见 `evidence/site-ui-acceptance.json` |
-| 独立代码复审 | `review_diff.py --base 7dad27e --paths site`（claude -p） | `evidence/code-review-site-2026-12-15-r4.md` | 见复审结论（轮次记录在 workflow_status） |
+| 独立代码复审 | `review_diff.py --base 6c93a85^ --paths site`（claude -p） | `evidence/code-review-site-2026-12-15-perf-r2.md` | r1 FAIL（1 P1 + 6 P2，全部处置）→ r2 PASS（0/0/0），覆盖 `33381b5` |
 | 四轨汇总 | `node scripts/check-acceptance.mjs` | `evidence/site-acceptance.json` | 新鲜度校验（code_sha/export/deploy/facts/审查覆盖） |
 ## 2. 验收项 → 用例映射| 验收项 | 用例 | 文件 | 状态 |
 |---|---|---|---|

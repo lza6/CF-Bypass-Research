@@ -379,3 +379,24 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 非 md 引用 | `evidence/{landing-page-2026-12-12,site-frontend-2026-12-11}.json` 的 `files_changed` 保留原名——当时批次的实际改动记录，属证据 | manifest §5 |
 | 回滚 | `git checkout <sha> -- 计划书/<name>.md` 或复制归档副本 | manifest §1 |
 | 门禁 | `check-acceptance` 仍通过（本轮不动站点代码） | 本地实跑 |
+
+## 批次：公开站前端性能落地（2026-12-15 第五批次，`33381b5`）
+
+> 依据 `计划书/前端性能审计与优化计划-20261212.md`。首访按路由口径 160,197 → 144,094 B（−10.1%）；线上 gh-pages `29112d4`。
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| P-01 Reveal/motion | Done | 工作树已是纯 CSS；motion 依赖与 6 个传递包移除 |
+| P-02 SiteHeader props | Done | `SiteHeader.tsx` / `SiteShell.tsx`；唯一调用点 |
+| P-03 逐路由预算 + 守卫 | Done | `check-bundle.mjs`；空导出/悬空引用 exit 1（fixture 实测）；CSS→路由 max、字体→`fontsRawBytes` |
+| P-04 3D 延后 | Done | `SceneShell.tsx`：load+1.5 s，7.5 s 绝对上限 |
+| P-05 字体复核 | Done | 1 preload、3 size-adjust、CLS 0；71,580/90,000 B |
+| P-06 缓存 | Blocked | GH Pages max-age=600，`_headers` 无效；待 D-1 授权迁 CF Pages |
+| P-07 压缩口径 | Recorded | 未新增 CI 步骤 |
+| 本地门禁 | Done | lint/typecheck/build/csp/bundle/content/tokens/contrast/seo/verify:site/E2E 54/basepath 14-27-0 全绿 |
+| LHCI 双档 | Done | 桌面 100（LCP 291–356 ms、TBT 0）；移动 99–100（LCP 1.20–1.26 s、TBT 81–94 ms）；CLS 0 |
+| 复审 | Done | r1 FAIL（1 P1 + 6 P2）→ 修复 → r2 PASS；`evidence/code-review-site-2026-12-15-perf-r2.md` |
+| 部署 + 线上验收 | Done | `deploy: static export 33381b5` → `29112d4`；live 14 路由 / 39 视口 / failures=0 |
+| 门禁抖动修复 | Done | `verify-site.mjs` axe 前等入场动画收敛（480 ms 淡入实测 4.07，稳态 >4.5）；连跑 3 次 0 违规 |
+| 剩余 | — | 预算收紧 145,000 待 CI 连续 3 次稳定；P-06 待授权 |
+

@@ -1,11 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T07:14:03.431Z",
-  "code_sha": "7d36ba2",
-  "export_sha": "7d36ba2",
+  "generated_at": "2026-12-15T12:32:00.000Z",
+  "code_sha": "33381b5",
+  "export_sha": "33381b5",
   "deploy": {
-    "gh_pages": "7a8f835",
-    "pages_run": "1467016097",
+    "gh_pages": "29112d4",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
@@ -16,35 +15,35 @@
     "content": 22
   },
   "overall": "passed",
-  "overall_reason": "r4 的 5 条 P2 中 4 条已闭环（B-24/25/26/27，B-28 记录为不做）：验收门禁新增部署与导出绑定、SHA 归一、页面数字直读；线上移动菜单改点非当前路由（/how-it-works/ 200 且落地）。r5/r6/r7 三轮复审，r7 PASS（0 P0/0 P1，3 条 P2 登记 B-29..B-31）。",
+  "overall_reason": "前端性能批次：首访按路由 160,197 → 144,094 B（−10.1%），motion 依赖移除，3D 墙改 load+1.5 s 并加 7.5 s 上限；逐路由预算门禁补空导出/悬空引用守卫。独立复审 r1 FAIL（1 P1 + 6 P2，全部处置）→ r2 PASS。部署 29112d4 与导出 33381b5 绑定，线上 14 路由 / 39 视口 0 失败，Lighthouse 桌面 100、移动 99–100，CLS 0。P-06（缓存）待 D-1 授权。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "lint/typecheck 干净；门禁反向自测 4 条（错部署/事实漂移/不存在部署必红，40 位 vs 短 SHA 必绿）；deploy 7a8f835 标题绑定 code_sha 7d36ba2",
+      "note": "lint/typecheck 干净；build + csp 17 HTML/18 hash；bundle 逐路由 max 144,094/155,000、three 243,420/266,240、css 7,575/12,000、fonts 71,580/90,000；content 22/22、tokens/contrast/seo 通过；basepath 14 页 27 链 0 失败；deploy 29112d4 标题绑定 33381b5",
       "evidence": [
-        "evidence/site-acceptance-batch-2026-12-15-p2.json",
-        "evidence/site-four-track-acceptance-2026-12-15.json",
-        "plans/证据/ui-v1/site-verify.json"
+        "evidence/site-performance-2026-12-15.json",
+        "plans/证据/ui-v1/site-verify.json",
+        "plans/证据/ui-v1/basepath-check.json"
       ]
     },
     "ui": {
       "status": "passed",
-      "note": "14 路由 × 4 视口 × 双主题 + 4 交互态 = 116 张；320 全路由/200% 字号断言；逐图记录见 evidence",
+      "note": "本批视觉面无改动，行为变化由 E2E 覆盖；截图取自本批部署（1024 dark home、320 light home），axe 深浅双模 14 路由 0 违规",
       "evidence": [
-        "evidence/site-ui-acceptance.json"
+        "evidence/live-e2e-2026-12-15.json"
       ],
-      "screenshots": "plans/证据/site-v2-2026-12-14/"
+      "screenshots": "plans/证据/live-e2e-2026-12-15/"
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上真浏览器真交互（部署 7a8f835 验收）：14 路由/39 视口/failures=0；移动菜单点击非当前路由 /how-it-works/ 200 且落地；复制精确内容、FAQ、页脚、CTA、场景、导航、语言、404、主题、步进器全绿；首跑一次 networkidle 45s 超时，重跑复现 0 失败",
+      "note": "线上真浏览器（部署 29112d4）：14 路由 / 39 视口 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单均真实点击",
       "evidence": [
         "evidence/live-e2e-2026-12-15.json"
       ]
     },
     "e2e": {
       "status": "passed",
-      "note": "本地 Playwright 54/54（site/viewport/controls/robustness）；线上 14 路由/39 视口/failures=0；basepath 14 页 27 链",
+      "note": "本地 Playwright 54/54（site/viewport/controls/robustness，含 no-JS Reveal 可见、reduced-motion 无 canvas、CLS）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 27 链 0 失败",
       "evidence": [
         "site/tests/e2e/site.spec.ts",
         "site/tests/e2e/viewport.spec.ts",
@@ -55,10 +54,10 @@
     },
     "review": {
       "status": "passed",
-      "covered_sha": "7d36ba2",
-      "note": "claude -p 独立进程三轮：r5 PASS（4 条 P2，其中 3 条已修）、r6 FAIL（2 P1 + 2 P2，全部修复）、r7 PASS（0 P0/0 P1，3 条 P2 登记 B-29..B-31）；三轮后按 3 轮上限收口。r5/r6 报告留在 evidence/ 供追溯，本次汇总以 r7 为准。",
+      "covered_sha": "33381b5",
+      "note": "claude -p 两轮：r1 FAIL（1 P1：预算门禁缺空导出/悬空引用守卫；6 条 P2，其中 SiteHeader 必填 prop 经 grep 证实唯一调用点后不改），修复后 r2 PASS（P0/P1/P2 none）。r1 报告保留供追溯。",
       "evidence": [
-        "evidence/code-review-site-2026-12-15-r7.md"
+        "evidence/code-review-site-2026-12-15-perf-r2.md"
       ]
     }
   }

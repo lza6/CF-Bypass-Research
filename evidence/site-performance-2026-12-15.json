@@ -1,0 +1,136 @@
+{
+  "task_id": "site-performance-2026-12-15",
+  "status": "done",
+  "timestamp": "2026-12-15T12:24:00Z",
+  "code_sha": "33381b5",
+  "export_sha": "33381b5",
+  "deploy_gh_pages": "29112d4",
+  "scope": "计划书/前端性能审计与优化计划-20261212.md 的 P-01..P-05（P-06 待 Cloudflare 授权，P-07 仅记录口径）；发布链路：两轮独立复审、gh-pages 部署、线上 14 路由验收",
+  "commands_executed": [
+    { "cmd": "npm run lint", "exit_code": 0, "raw_output_tail": "eslint . (no findings)" },
+    { "cmd": "npm run typecheck", "exit_code": 0, "raw_output_tail": "tsc --noEmit (no output)" },
+    {
+      "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build",
+      "exit_code": 0,
+      "raw_output_tail": "gen-og: zh.png / en.png; check-out OK: https://ci.cf-solver.dev, 12 indexable pages, 2 noindex pages, 404 noindex, OG 1200x630"
+    },
+    {
+      "cmd": "npm run csp && npm run verify:csp",
+      "exit_code": 0,
+      "raw_output_tail": "inline script hashes: 18; html files: 17; CSP OK: 17 html files, 18 hashes"
+    },
+    {
+      "cmd": "node scripts/check-bundle.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "bundle OK: max route 144094 / 155000 B, three 243420 / 266240 B, css 7575 / 12000 B, fonts 71580 / 90000 B, trend: route-sum 2345246 B, all-chunk 431116 B, css-export 7575 B"
+    },
+    { "cmd": "npm run test:content", "exit_code": 0, "raw_output_tail": "pass 22 fail 0" },
+    { "cmd": "npm run test:tokens", "exit_code": 0, "raw_output_tail": "token check OK: 39 files scanned, 0 hardcoded colors" },
+    { "cmd": "npm run test:contrast", "exit_code": 0, "raw_output_tail": "contrast OK: dark/light text tokens >= 4.5, focus ring >= 3" },
+    { "cmd": "npm run test:seo", "exit_code": 0, "raw_output_tail": "SEO freshness OK: 18 rows, reviewed 3 days ago (limit 120)" },
+    {
+      "cmd": "npm run verify:site",
+      "exit_code": 0,
+      "raw_output_tail": "routes checked: 14; axe violations: 0; reduced-motion: static/canvas 0; webgl-disabled: static/canvas 0; site verification OK"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "raw_output_tail": "54 passed (1.1m) — site/viewport/controls/robustness"
+    },
+    {
+      "cmd": "npx lhci autorun",
+      "exit_code": 0,
+      "raw_output_tail": "desktop: / perf 100 LCP 356ms TBT 0 CLS 0; /en/ perf 100 LCP 291ms TBT 0 CLS 0 (a11y/bp/seo 100)"
+    },
+    {
+      "cmd": "npm run lighthouse:mobile",
+      "exit_code": 0,
+      "raw_output_tail": "mobile: / perf 99 LCP 1264ms TBT 94ms CLS 0; /en/ perf 100 LCP 1202ms TBT 81ms CLS 0 (a11y/bp/seo 100)"
+    },
+    {
+      "cmd": "npm run test:basepath",
+      "exit_code": 0,
+      "raw_output_tail": "serve-static 3103 -> out; basepath-check: pages=14 links=27 failures=0"
+    },
+    {
+      "cmd": "powershell -File scripts/deploy-gh-pages.ps1",
+      "exit_code": 0,
+      "raw_output_tail": "deployed 33381b5 -> gh-pages 29112d4 (Pages URL: https://lza6.github.io/CF-Bypass-Research/)"
+    },
+    {
+      "cmd": "npm run test:live",
+      "exit_code": 0,
+      "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0"
+    },
+    {
+      "cmd": "uv run python scripts/review_diff.py --base 6c93a85^ --paths site/ --effort high",
+      "exit_code": 0,
+      "raw_output_tail": "round 1 VERDICT: FAIL (1 P1 + 6 P2); fixes applied; round 2 VERDICT: PASS (P0/P1/P2 none)"
+    }
+  ],
+  "measurements": {
+    "metric": "per-route first-visit JS gzip -9 (scripts each exported HTML references, nomodule excluded)",
+    "before_max_route_gzip_bytes": 160197,
+    "after_max_route_gzip_bytes": 144094,
+    "delta_bytes": -16103,
+    "delta_percent": -10.05,
+    "before_note": "same-metric first run on the pre-change export left in site/out; recorded before the new gate shipped",
+    "three_chunk_gzip_bytes": 243420,
+    "three_note": "unchanged size; P-04 delays the fetch instead of shrinking the chunk",
+    "css_max_route_gzip_bytes": 7575,
+    "fonts_raw_bytes": 71580,
+    "font_preloads_on_home": 1,
+    "font_note": "Bricolage Grotesque preload only; IBM Plex Mono not preloaded; 3 size-adjust fallback faces present",
+    "budgets": {
+      "maxRouteInitialJsGzipBytes": 155000,
+      "threeChunkGzipBytes": 266240,
+      "cssMaxRouteGzipBytes": 12000,
+      "fontsRawBytes": 90000
+    },
+    "all_chunks_js_gzip_bytes_trend": 431116
+  },
+  "phases": [
+    { "id": "P-01", "status": "done", "note": "Reveal 在工作树里已是纯 CSS 滚动驱动 + SSR 可见，无需重写；删除 motion 依赖（package.json / lockfile / npm 树归零）" },
+    { "id": "P-02", "status": "done", "note": "SiteHeader 不再 import DICT，nav 由 SiteShell 以 props 下发；唯一调用点即 SiteShell" },
+    { "id": "P-03", "status": "done", "note": "check-bundle 改逐路由口径；CSS 按路由最大值、字体按 woff2 原始字节；空导出/悬空引用显式失败（复审 P1 修复）" },
+    { "id": "P-04", "status": "done", "note": "wall 场景 load + 1.5s 后挂载，7.5s 绝对上限防慢网永久静态；pipeline 的 IntersectionObserver 不变" },
+    { "id": "P-05", "status": "done", "note": "字体单列预算 71,580/90,000 B；首页仅 1 个字体 preload；CLS 0.00000 双档" },
+    { "id": "P-06", "status": "blocked", "note": "GitHub Pages 只有 max-age=600 且不读 _headers；迁 Cloudflare Pages 需 D-1 授权" },
+    { "id": "P-07", "status": "recorded", "note": "CI 的 python http.server 无压缩，移动分是下界；未新增 CI 步骤" }
+  ],
+  "files_changed": [
+    "site/components/SiteHeader.tsx",
+    "site/components/SiteShell.tsx",
+    "site/components/SceneShell.tsx",
+    "site/scripts/check-bundle.mjs",
+    "site/scripts/verify-site.mjs",
+    "site/package.json",
+    "site/package-lock.json"
+  ],
+  "tests": [
+    { "name": "Playwright full suite", "type": "e2e", "status": "pass", "evidence": "54/54, 1.1m" },
+    { "name": "verify:site axe + media modes", "type": "integration", "status": "pass", "evidence": "3 consecutive runs, 14 routes, 0 violations" },
+    { "name": "basepath links", "type": "integration", "status": "pass", "evidence": "14 pages / 27 links / 0 failures" },
+    { "name": "live E2E on deployed Pages", "type": "e2e", "status": "pass", "evidence": "14 routes / 39 viewports / 0 failures" },
+    { "name": "bundle budget gate self-test", "type": "unit", "status": "pass", "evidence": "broken fixture (missing script + stylesheet) exits 1 with named references" }
+  ],
+  "review": {
+    "rounds": 2,
+    "r1": "evidence/code-review-site-2026-12-15-perf.md — FAIL: 1 P1 (gate false-green) + 6 P2",
+    "r2": "evidence/code-review-site-2026-12-15-perf-r2.md — PASS: P0/P1/P2 none",
+    "adjudicated": "SiteHeader required-prop P2 rejected after verifying SiteShell is the only call site; other findings fixed"
+  },
+  "browser_validation": {
+    "lighthouse_desktop": "100 / 100 / 100 / 100, LCP 356/291 ms, TBT 0, CLS 0",
+    "lighthouse_mobile": "99–100 / 100 / 100 / 100, LCP 1264/1202 ms, TBT 94/81 ms, CLS 0",
+    "live_deploy": "https://lza6.github.io/CF-Bypass-Research/ @ gh-pages 29112d4",
+    "screenshots": "plans/证据/live-e2e-2026-12-15/"
+  },
+  "limitations": [
+    "Lighthouse 在本机 Windows 上跑，未做真实用户 RUM 与生产带宽采样；CI 的静态服务器无 gzip，移动分只会更低",
+    "P-06 未做：GitHub Pages 的 10 分钟缓存与 _headers 不生效是平台限制，迁 Cloudflare Pages 待授权",
+    "预算收紧到 145,000 B 按计划留到连续 3 次 CI 稳定后执行",
+    "three chunk 体积未降（243,420 B），本批只推迟请求时机；首屏窗口不再与它抢带宽"
+  ]
+}
