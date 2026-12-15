@@ -380,25 +380,32 @@ try {
       const mobilePage = await mobile.newPage();
       await mobilePage.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
       const menu = mobilePage.locator('details.mobile-menu');
+      const startUrl = mobilePage.url();
       await menu.locator('summary').click();
       i.menuOpen = await menu.evaluate((details) => details.open);
-      const menuHref = await menu.locator('nav a').first().getAttribute('href');
+      // Click a link that is NOT the current page: the first nav item is Home,
+      // which is where this context already is, so waiting for it landed on a
+      // trivially-satisfied URL and proved nothing.
+      const menuLink = menu.locator('nav a:not([aria-current="page"])').first();
+      const menuHref = await menuLink.getAttribute('href');
       const menuTarget = menuHref ? new URL(menuHref, BASE).href : null;
-      await menu.locator('nav a').first().click();
+      await menuLink.click();
       await mobilePage
         .waitForURL((target) => target.href === menuTarget, { timeout: 15_000 })
         .catch(() => {});
       i.menuHref = menuHref;
       i.menuStatus = menuHref ? await fetchStatus(menuHref) : null;
       i.menuLanded = mobilePage.url() === menuTarget;
+      i.menuIsOtherRoute = !!menuTarget && menuTarget !== startUrl;
       i.menuOk =
         i.menuOpen &&
+        i.menuIsOtherRoute &&
         !!menuHref &&
         menuHref.startsWith(`${basePath}/`) &&
         i.menuStatus === 200 &&
         i.menuLanded;
       if (!i.menuOk) {
-        fail(`mobile menu open=${i.menuOpen} href=${menuHref} status=${i.menuStatus} landed=${i.menuLanded}`);
+        fail(`mobile menu open=${i.menuOpen} otherRoute=${i.menuIsOtherRoute} href=${menuHref} status=${i.menuStatus} landed=${i.menuLanded}`);
       }
       await mobile.close();
     }

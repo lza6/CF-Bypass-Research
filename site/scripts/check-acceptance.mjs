@@ -85,6 +85,16 @@ function git(args) {
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
 }
+// Short and full forms of one commit are the same commit. Comparing the raw
+// strings made a 7-char export_sha fail against a 40-char code_sha.
+function fullSha(sha) {
+  if (typeof sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(sha)) return null;
+  try {
+    return git(['rev-parse', `${sha}^{commit}`]);
+  } catch {
+    return null;
+  }
+}
 const PROD_PATHS = [
   'site/app',
   'site/components',
@@ -125,8 +135,10 @@ if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.cod
   } catch {
     fail(`code_sha ${summary.code_sha} is not an ancestor of HEAD`);
   }
-  if (summary.export_sha !== summary.code_sha) {
-    fail('export_sha must equal code_sha');
+  const codeFull = fullSha(summary.code_sha);
+  const exportFull = fullSha(summary.export_sha);
+  if (!exportFull || exportFull !== codeFull) {
+    fail(`export_sha ${summary.export_sha} does not resolve to code_sha ${summary.code_sha}`);
   }
   try {
     const changed = git(['diff', '--name-only', `${summary.code_sha}..HEAD`, '--', ...PROD_PATHS]);
@@ -167,6 +179,19 @@ if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) 
   } catch {
     fail(`checkout lacks the gh-pages ref for ${summary.deploy.gh_pages}; fetch origin gh-pages`);
   }
+  // Bind the recorded deploy to the recorded export: deploy-gh-pages.ps1 writes
+  // the subject "deploy: static export <sha>", so a summary naming a deploy that
+  // does not correspond to its code_sha is caught here instead of only checking
+  // that the commit object exists.
+  const exportSubjectSha = fullSha(summary.code_sha);
+  try {
+    const subject = git(['show', '-s', '--format=%s', summary.deploy.gh_pages]);
+    if (!exportSubjectSha || !subject.includes(`static export ${exportSubjectSha.slice(0, 7)}`)) {
+      fail(`deploy.gh_pages subject "${subject}" does not name code_sha ${summary.code_sha}`);
+    }
+  } catch (error) {
+    fail(`cannot read deploy.gh_pages subject: ${error.message}`);
+  }
 }
 if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {
   fail('tests.e2e_local must be a positive integer');
@@ -179,12 +204,23 @@ if (typeof summary.code_sha === 'string' && /^[0-9a-f]{7,40}$/.test(summary.code
     if (summary.facts?.python_tests !== facts.python_tests) {
       fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
     }
+    // The page renders site/data/benchmarks.ts, not facts.json. Assert the
+    // rendered number too so this gate alone cannot pass while /benchmarks
+    // displays a count that contradicts the facts source.
+    const benchmarks = git(['show', `${summary.code_sha}:site/data/benchmarks.ts`]);
+    const rendered = benchmarks.match(/id:\s*"tests\.python"[\s\S]{0,240}?value:\s*(\d+)/);
+    if (!rendered) {
+      fail('cannot find tests.python in site/data/benchmarks.ts at code_sha');
+    } else if (Number(rendered[1]) !== facts.python_tests) {
+      fail(`rendered tests.python ${rendered[1]} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
+    }
   } catch (error) {
     fail(`cannot read docs/facts.json at code_sha: ${error.message}`);
   }
 }
-if (summary.tracks?.review?.covered_sha !== summary.code_sha) {
-  fail('review.covered_sha must equal code_sha');
+const reviewFull = fullSha(summary.tracks?.review?.covered_sha);
+if (!reviewFull || reviewFull !== fullSha(summary.code_sha)) {
+  fail('review.covered_sha must resolve to code_sha');
 }
 
 if (errors.length) {
