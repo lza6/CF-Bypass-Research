@@ -60,6 +60,9 @@ jobs:
       - name: Bundle budget
         run: npm run test:bundle
 
+      - name: Fetch gh-pages deploy ref
+        run: git -C .. fetch --depth=1 origin gh-pages
+
       - name: Acceptance pointers
         run: node scripts/check-acceptance.mjs
 

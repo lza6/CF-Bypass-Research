@@ -121,6 +121,16 @@ try {
 
   // 2. Landing-page interactions on the deployed artifact.
   const i = report.interactions;
+  const fetchStatus = async (href) => {
+    try {
+      const response = await fetch(new URL(href, BASE), {
+        signal: AbortSignal.timeout(10_000),
+      });
+      return response.status;
+    } catch {
+      return null;
+    }
+  };
   try {
     await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
     i.h1Em = (await page.locator('h1 em').first().innerText()).trim();
@@ -269,7 +279,11 @@ try {
     // users actually load.
     await page.goto(url('/docs/'), { waitUntil: 'networkidle', timeout: 45_000 });
     const copyButton = page.locator('.code__bar button').first();
+    const expectedCopy = (
+      await page.locator('.code pre').first().innerText()
+    ).replace(/\r\n/g, '\n').trim();
     i.copyBefore = (await copyButton.innerText()).trim();
+    await page.evaluate(() => navigator.clipboard.writeText('')).catch(() => {});
     await copyButton.click();
     await page
       .waitForFunction(
@@ -281,12 +295,16 @@ try {
       )
       .catch(() => {});
     i.copyAfter = (await copyButton.innerText()).trim();
-    const clipboard = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    const clipboard = (
+      await page.evaluate(() => navigator.clipboard.readText()).catch(() => '')
+    ).replace(/\r\n/g, '\n').trim();
     i.copyOk =
       /复制|Copy/.test(i.copyBefore) &&
       /已复制|Copied/.test(i.copyAfter) &&
-      clipboard.length > 0;
-    if (!i.copyOk) fail(`copy button before=${i.copyBefore} after=${i.copyAfter} clip=${clipboard.length}`);
+      clipboard === expectedCopy;
+    if (!i.copyOk) {
+      fail(`copy button before=${i.copyBefore} after=${i.copyAfter} clip=${clipboard.length}/${expectedCopy.length}`);
+    }
 
     await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
     const faq = page.locator('.faq details').first();
@@ -304,10 +322,10 @@ try {
     i.footerPrefixed = footerHrefs.length > 0 && footerHrefs.every((href) => href && href.startsWith(`${basePath}/`));
     i.footerOk = i.footerPrefixed;
     for (const href of footerHrefs) {
-      const target = await fetch(new URL(href, BASE)).catch(() => null);
-      if (!target || target.status !== 200) {
+      const status = await fetchStatus(href);
+      if (status !== 200) {
         i.footerOk = false;
-        fail(`footer link ${href}: ${target ? target.status : 'network error'}`);
+        fail(`footer link ${href}: ${status}`);
       }
     }
     if (!i.footerPrefixed) fail(`footer hrefs not prefixed: ${JSON.stringify(footerHrefs)}`);
@@ -318,21 +336,29 @@ try {
     i.ctaHrefs = ctaHrefs;
     i.ctaOk = ctaHrefs.length >= 2 && ctaHrefs.every((href) => href && href.startsWith(`${basePath}/`));
     for (const href of ctaHrefs) {
-      const target = await fetch(new URL(href, BASE)).catch(() => null);
-      if (!target || target.status !== 200) {
+      const status = await fetchStatus(href);
+      if (status !== 200) {
         i.ctaOk = false;
-        fail(`CTA link ${href}: ${target ? target.status : 'network error'}`);
+        fail(`CTA link ${href}: ${status}`);
       }
     }
     if (!i.ctaOk) fail(`CTA hrefs: ${JSON.stringify(ctaHrefs)}`);
 
-    const sceneButton = page.locator('.scene__controls button').first();
-    i.sceneInitial = (await sceneButton.getAttribute('aria-pressed')) === 'true';
-    await sceneButton.click();
-    i.scenePressed = (await sceneButton.getAttribute('aria-pressed')) === 'true';
-    i.scenePanel = (await page.locator('.scene__panel').first().innerText()).trim();
-    i.sceneOk = i.sceneInitial && i.scenePressed && i.scenePanel.length > 0;
-    if (!i.sceneOk) fail(`scene control initial=${i.sceneInitial} pressed=${i.scenePressed}`);
+    const sceneButtons = page.locator('.scene__controls button');
+    const scenePanel = page.locator('.scene__panel').first();
+    i.sceneInitial = (await sceneButtons.first().getAttribute('aria-pressed')) === 'true';
+    i.sceneBefore = (await scenePanel.innerText()).trim();
+    await sceneButtons.nth(1).click();
+    i.scenePressed = (await sceneButtons.nth(1).getAttribute('aria-pressed')) === 'true';
+    i.scenePanel = (await scenePanel.innerText()).trim();
+    i.sceneOk =
+      i.sceneInitial &&
+      i.scenePressed &&
+      i.scenePanel.length > 0 &&
+      i.scenePanel !== i.sceneBefore;
+    if (!i.sceneOk) {
+      fail(`scene control initial=${i.sceneInitial} pressed=${i.scenePressed} panelChanged=${i.scenePanel !== i.sceneBefore}`);
+    }
 
     {
       const mobile = await browser.newContext({ viewport: { width: 360, height: 800 } });
@@ -342,19 +368,23 @@ try {
       await menu.locator('summary').click();
       i.menuOpen = await menu.evaluate((details) => details.open);
       const menuHref = await menu.locator('nav a').first().getAttribute('href');
-      const menuNav = mobilePage
-        .waitForResponse((response) => response.request().isNavigationRequest(), { timeout: 15_000 })
-        .catch(() => null);
+      const menuTarget = menuHref ? new URL(menuHref, BASE).href : null;
       await menu.locator('nav a').first().click();
-      const menuResponse = await menuNav;
+      await mobilePage
+        .waitForURL((target) => target.href === menuTarget, { timeout: 15_000 })
+        .catch(() => {});
       i.menuHref = menuHref;
-      i.menuStatus = menuResponse ? menuResponse.status() : null;
+      i.menuStatus = menuHref ? await fetchStatus(menuHref) : null;
+      i.menuLanded = mobilePage.url() === menuTarget;
       i.menuOk =
         i.menuOpen &&
         !!menuHref &&
         menuHref.startsWith(`${basePath}/`) &&
-        i.menuStatus === 200;
-      if (!i.menuOk) fail(`mobile menu open=${i.menuOpen} href=${menuHref} status=${i.menuStatus}`);
+        i.menuStatus === 200 &&
+        i.menuLanded;
+      if (!i.menuOk) {
+        fail(`mobile menu open=${i.menuOpen} href=${menuHref} status=${i.menuStatus} landed=${i.menuLanded}`);
+      }
       await mobile.close();
     }
 

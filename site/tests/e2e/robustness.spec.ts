@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { PAGES } from "../../content/site";
 
 // Guards the three defects the 2026-12-12 architecture audit found on the live
 // build: hidden SSR content, subpage H1s rendering like body text, and clipped
@@ -57,22 +58,8 @@ test("WCAG 1.4.12 text spacing does not cause horizontal overflow at 320px", asy
 
 test("every route stays inside 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  const routes = [
-    "/",
-    "/how-it-works/",
-    "/benchmarks/",
-    "/docs/",
-    "/security/",
-    "/changelog/",
-    "/styleguide/",
-    "/en/",
-    "/en/how-it-works/",
-    "/en/benchmarks/",
-    "/en/docs/",
-    "/en/security/",
-    "/en/changelog/",
-    "/en/styleguide/",
-  ];
+  // Derive from the route manifest so a new page joins this gate automatically.
+  const routes = [...new Set(Object.values(PAGES).flatMap((page) => [page.zh, page.en]))];
   for (const route of routes) {
     await page.goto(route, { waitUntil: "networkidle" });
     const overflow = await page.evaluate(

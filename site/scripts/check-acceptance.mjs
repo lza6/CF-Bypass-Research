@@ -123,8 +123,13 @@ if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.cod
       const first = changed.split(String.fromCharCode(10)).slice(0, 5).join(', ');
       fail(`site production files changed after code_sha: ${first}`);
     }
+    const dirty = git(['status', '--porcelain', '--', ...PROD_PATHS]);
+    if (dirty) {
+      const first = dirty.split(String.fromCharCode(10)).slice(0, 5).join(' | ');
+      fail(`uncommitted site production changes: ${first}`);
+    }
   } catch (error) {
-    fail(`cannot diff code_sha..HEAD: ${error.message}`);
+    fail(`cannot diff/status production paths: ${error.message}`);
   }
   if (!Number.isNaN(generatedAt)) {
     try {
@@ -137,17 +142,25 @@ if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.cod
 }
 if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) {
   fail('deploy.gh_pages must be a git sha');
+} else {
+  try {
+    git(['cat-file', '-e', `${summary.deploy.gh_pages}^{commit}`]);
+  } catch {
+    fail(`deploy.gh_pages not in history (fetch gh-pages first): ${summary.deploy.gh_pages}`);
+  }
 }
 if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {
   fail('tests.e2e_local must be a positive integer');
 }
 try {
-  const facts = JSON.parse(readFileSync(`${ROOT}docs/facts.json`, 'utf8'));
+  const facts = JSON.parse(
+    git(['show', `${summary.code_sha}:docs/facts.json`])
+  );
   if (summary.facts?.python_tests !== facts.python_tests) {
-    fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json ${facts.python_tests}`);
+    fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
   }
 } catch (error) {
-  fail(`cannot read docs/facts.json: ${error.message}`);
+  fail(`cannot read docs/facts.json at code_sha: ${error.message}`);
 }
 if (summary.tracks?.review?.covered_sha !== summary.code_sha) {
   fail('review.covered_sha must equal code_sha');
