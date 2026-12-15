@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import ThemeScript from "@/components/ThemeScript";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import type { Locale } from "@/content/site";
+import { DICT, type Locale } from "@/content/site";
 
 // Shared chrome for the two root layouts. Each locale keeps its own root layout
 // (required for static-exported / and /en), but skip link, theme bootstrap,
@@ -22,7 +22,7 @@ export default function SiteShell({
         {skipLabel}
       </a>
       <ThemeScript />
-      <SiteHeader locale={locale} />
+      <SiteHeader locale={locale} nav={DICT[locale].nav} />
       <main id="main">{children}</main>
       <SiteFooter locale={locale} />
     </>

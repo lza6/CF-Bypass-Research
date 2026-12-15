@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DICT, NAV_KEYS, PAGES, SITE, type Locale } from "@/content/site";
+import { NAV_KEYS, PAGES, SITE, type Dict, type Locale } from "@/content/site";
 import { stripBasePath, withBasePath } from "@/lib/paths";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -15,8 +15,13 @@ function languageTarget(locale: Locale, pathname: string): string {
   return pathname.replace(/^\/en/, "") || "/";
 }
 
-export default function SiteHeader({ locale }: { locale: Locale }) {
-  const d = DICT[locale];
+export default function SiteHeader({
+  locale,
+  nav,
+}: {
+  locale: Locale;
+  nav: Dict["nav"];
+}) {
   const pathname = stripBasePath(usePathname());
   const other: Locale = locale === "zh" ? "en" : "zh";
   const [scrolled, setScrolled] = useState(false);
@@ -77,7 +82,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
                 href={withBasePath(path)}
                 aria-current={active ? "page" : undefined}
               >
-                {d.nav[key]}
+                {nav[key]}
               </a>
             );
           })}
@@ -89,24 +94,24 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
             href={withBasePath(languageTarget(locale, pathname))}
             hrefLang={other === "zh" ? "zh-CN" : "en"}
             lang={other === "zh" ? "zh-CN" : "en"}
-            aria-label={`${other === "zh" ? "中" : "EN"} — ${d.nav.language}`}
-            title={d.nav.language}
+            aria-label={`${other === "zh" ? "中" : "EN"} — ${nav.language}`}
+            title={nav.language}
           >
             {other === "zh" ? "中" : "EN"}
           </a>
-          <ThemeToggle label={d.nav.theme} />
+          <ThemeToggle label={nav.theme} />
           <a
             className="icon-button"
             href={SITE.repo}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`GH — ${d.nav.github}`}
-            title={d.nav.github}
+            aria-label={`GH — ${nav.github}`}
+            title={nav.github}
           >
             GH
           </a>
           <details className="mobile-menu">
-            <summary aria-label={d.nav.menu}>
+            <summary aria-label={nav.menu}>
               <span aria-hidden="true">☰</span>
             </summary>
             <nav
@@ -120,7 +125,7 @@ export default function SiteHeader({ locale }: { locale: Locale }) {
                     href={withBasePath(path)}
                     aria-current={pathname === path ? "page" : undefined}
                   >
-                    {d.nav[key]}
+                    {nav[key]}
                   </a>
                 );
               })}

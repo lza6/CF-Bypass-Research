@@ -259,25 +259,19 @@ export default function SceneShell({
       io.observe(el);
       return () => io.disconnect();
     }
-    const ric = (
-      window as Window & {
-        requestIdleCallback?: (
-          cb: () => void,
-          opts?: { timeout: number },
-        ) => number;
-      }
-    ).requestIdleCallback;
-    if (ric) {
-      const id = ric(() => setArmed(true), { timeout: 2000 });
-      return () => {
-        const cic = (
-          window as Window & { cancelIdleCallback?: (id: number) => void }
-        ).cancelIdleCallback;
-        if (cic) cic(id);
-      };
-    }
-    const timer = window.setTimeout(() => setArmed(true), 600);
-    return () => window.clearTimeout(timer);
+    // The wall scene sits in the hero, so arming on the first idle slot pulled
+    // the 242 KB three bundle into the first-paint window. Arm 1.5 s after load
+    // instead; the static SVG covers the gap.
+    let timer: number | undefined;
+    const arm = () => {
+      timer = window.setTimeout(() => setArmed(true), 1500);
+    };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+    return () => {
+      window.removeEventListener("load", arm);
+      window.clearTimeout(timer);
+    };
   }, [tier, variant]);
 
   const Fallback =
