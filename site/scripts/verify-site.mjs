@@ -99,12 +99,23 @@ async function checkRoute(page, route) {
 // does not have (measured: 4.07 during the fade vs >4.5 after). Wait, bounded,
 // for running animations so the result is deterministic.
 async function settleAnimations(page) {
-  await page.evaluate(() =>
-    Promise.race([
-      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+  await page.evaluate(() => {
+    const finite = document.getAnimations().filter((a) => {
+      // Scroll-driven timelines never "finish" while their range is offscreen,
+      // and looping animations never resolve `finished`; both would only burn
+      // the 2 s cap on every scan.
+      const timing = a.effect?.getComputedTiming();
+      return (
+        a.timeline === document.timeline &&
+        a.playState !== "idle" &&
+        Number.isFinite(timing?.iterations ?? 1)
+      );
+    });
+    return Promise.race([
+      Promise.all(finite.map((a) => a.finished.catch(() => {}))),
       new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]),
-  );
+    ]);
+  });
 }
 
 const browser = await chromium.launch({

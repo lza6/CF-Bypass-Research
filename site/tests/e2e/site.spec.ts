@@ -5,6 +5,7 @@ declare global {
     __cls: number;
     __CF_SCENE_METRICS?: boolean;
     __sceneFrames?: number;
+    __wallMountedAt?: number | null;
   }
 }
 
@@ -214,18 +215,38 @@ test("3D scene renders on pointer input and goes idle when still", async ({
 });
 
 test("wall scene arms after load, not during first paint", async ({ page }) => {
+  // Record the mount moment inside the page: sampling from the driver after
+  // `load` races the 1.5 s window on a loaded runner.
+  await page.addInitScript(() => {
+    window.__wallMountedAt = null;
+    new MutationObserver(() => {
+      const wall = document.querySelector('[data-variant="wall"]');
+      if (wall?.querySelector("canvas") && window.__wallMountedAt === null) {
+        window.__wallMountedAt = performance.now();
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto("/", { waitUntil: "load" });
   const tier = await page
     .locator('[data-variant="wall"]')
     .getAttribute("data-scene");
   test.skip(tier !== "full", `scene tier is ${tier} in this environment`);
 
-  // Right after `load` the deferred chunk must not have mounted a canvas; the
-  // static diagram covers the gap.
-  expect(await page.locator('[data-variant="wall"] canvas').count()).toBe(0);
+  // The deferred chunk must not mount a canvas during first paint; the static
+  // diagram covers the gap until the 1.5 s arm delay has passed.
   await expect(page.locator('[data-variant="wall"] canvas')).toHaveCount(1, {
     timeout: 10_000,
   });
+  const delta = await page.evaluate(() => {
+    const mounted = window.__wallMountedAt;
+    const nav = performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined;
+    return mounted == null || !nav ? null : mounted - nav.loadEventEnd;
+  });
+  expect(delta, "mount time was not recorded").not.toBeNull();
+  expect(delta, "canvas mounted before the arm delay").toBeGreaterThanOrEqual(
+    1400,
+  );
 });
 
 test("layout shift stays below 0.05", async ({ page }) => {
