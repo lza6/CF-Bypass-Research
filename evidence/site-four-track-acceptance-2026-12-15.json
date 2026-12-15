@@ -1,0 +1,145 @@
+{
+  "task_id": "site-four-track-acceptance-2026-12-15",
+  "status": "completed",
+  "timestamp": "2026-12-15T01:26:17.937176+00:00",
+  "code_sha": "d18c60d",
+  "deploy_sha": "8f4d506",
+  "commands_executed": [
+    {
+      "cmd": "npm run lint",
+      "exit_code": 0,
+      "raw_output_tail": "eslint . (no findings)"
+    },
+    {
+      "cmd": "npm run typecheck",
+      "exit_code": 0,
+      "raw_output_tail": "tsc --noEmit (clean)"
+    },
+    {
+      "cmd": "npm run test:content",
+      "exit_code": 0,
+      "raw_output_tail": "22 passed / 0 failed"
+    },
+    {
+      "cmd": "NODE_ENV=production NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev npm run build",
+      "exit_code": 0,
+      "raw_output_tail": "12 indexable + 2 noindex + 404; OG 1200x630"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "raw_output_tail": "54 passed (1.1m)"
+    },
+    {
+      "cmd": "npm run verify:site",
+      "exit_code": 0,
+      "raw_output_tail": "14 routes, axe 0, forced-colors + contrast-more all routes"
+    },
+    {
+      "cmd": "npm run test:matrix",
+      "exit_code": 0,
+      "raw_output_tail": "controls=6 failures=0"
+    },
+    {
+      "cmd": "npm run test:basepath",
+      "exit_code": 0,
+      "raw_output_tail": "pages=14 links=27 failures=0"
+    },
+    {
+      "cmd": "node scripts/load-test.mjs http://127.0.0.1:3101 6000 32",
+      "exit_code": 0,
+      "raw_output_tail": "6000 req / 32 concurrency / 0 errors / 2333 rps / p95 20.58ms / p99 27.48ms"
+    },
+    {
+      "cmd": "npm run lighthouse && npm run lighthouse:mobile",
+      "exit_code": 0,
+      "raw_output_tail": "desktop and mobile 98-100 / 100 / 100 / 100; LCP 1.2-1.6s; CLS 0"
+    },
+    {
+      "cmd": "node scripts/ui-shots.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "116 images, failures=0"
+    },
+    {
+      "cmd": "npm run test:live",
+      "exit_code": 0,
+      "raw_output_tail": "routes=14 axe=0 viewports=39 failures=0; copy/FAQ/footer/CTA/scene/menu all true"
+    }
+  ],
+  "files_changed": [
+    "site/app/globals.css",
+    "site/components/pages/Docs.tsx",
+    "site/scripts/check-acceptance.mjs",
+    "site/scripts/live-e2e.mjs",
+    "site/scripts/ui-shots.mjs",
+    "site/scripts/verify-site.mjs",
+    "site/tests/e2e/robustness.spec.ts",
+    ".github/workflows/site-ci.yml"
+  ],
+  "tests": [
+    {
+      "name": "Playwright all specs",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "54/54"
+    },
+    {
+      "name": "320 every route + 200% font",
+      "type": "layout",
+      "status": "pass",
+      "evidence": "robustness.spec.ts"
+    },
+    {
+      "name": "axe + forced-colors + contrast-more",
+      "type": "a11y",
+      "status": "pass",
+      "evidence": "14 routes"
+    },
+    {
+      "name": "subpath links",
+      "type": "integration",
+      "status": "pass",
+      "evidence": "14 pages / 27 links"
+    },
+    {
+      "name": "live controls",
+      "type": "live-e2e",
+      "status": "pass",
+      "evidence": "copy/FAQ/footer/CTA/scene/menu true"
+    },
+    {
+      "name": "static load",
+      "type": "load",
+      "status": "pass",
+      "evidence": "2333 rps, p95 20.58ms, 0 errors"
+    },
+    {
+      "name": "Lighthouse",
+      "type": "performance",
+      "status": "pass",
+      "evidence": "98-100/100/100/100"
+    }
+  ],
+  "coverage_summary": {
+    "line_coverage": null,
+    "note": "静态站无代码覆盖率；以门禁与 E2E 覆盖替代"
+  },
+  "seams_touched": [
+    "grid min-width and card wrapping",
+    "docs section structure",
+    "acceptance freshness gate",
+    "live interaction harness",
+    "screenshot route derivation"
+  ],
+  "browser_validation": {
+    "local_playwright": "54/54",
+    "live": "14 routes / 39 viewports / failures=0",
+    "screenshots": "116"
+  },
+  "limitations": [
+    "真机 iOS/Android 无设备",
+    "代码块在 320 走内部横向滚动（有意保留）",
+    "headless SwiftShader 3D 观感不代表 GPU",
+    "并行后端批次未提交，项目级验收不在本批范围"
+  ]
+}

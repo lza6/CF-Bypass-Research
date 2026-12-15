@@ -310,3 +310,21 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 独立复审 | **Approve**：无 Critical/Required；建议的复制按钮尺寸断言已补并随 52/52 通过；`rootViewport` 共享对象在只读 metadata 下无风险 | 复审记录见本轮对话；`site.spec.ts` 断言 |
 | 提交与部署 | `2d6bd55`（站点收口）+ `48ae59c`（测试数 1397 同步）；gh-pages `1cd3e86`；Pages run `49255069595` success；线上 live E2E 14 路由 axe 0 / 39 视口 failures=0，H1 44px/700、导航带前缀、禁 JS opacity=1、favicon 200、benchmark 1397 | `evidence/live-e2e-2026-12-14.json`、`evidence/site-architecture-closeout-2026-12-14.json` |
 | CI | `site-ci` 与 `ci` 双绿（49254026854 / 49254026908）；首轮 ci 因 facts 1396≠实测 1397 失败，`48ae59c` 修复 | GitHub Actions |
+
+## 批次：四轨验收真实性收口与全路由 UI 审计（2026-12-15）
+
+> 承接 12-14 站点架构收口。目标不是再改功能，而是把“四类验收”从旧证据/自称通过改成当前 HEAD 的真实证据，并补上深度 UI 审计。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 验收新鲜度门禁 | `check-acceptance` 现校验 code_sha/export/deploy SHA、facts@code_sha、未提交生产改动、审查覆盖；旧 12-12 汇总已实测 FAIL | `site/scripts/check-acceptance.mjs`、`.github/workflows/site-ci.yml` |
+| 全路由截图 | 14 路由 × 4 视口 × 双主题 + 4 交互态 = **116 张**，failures=0 | `plans/证据/site-v2-2026-12-14/` |
+| 截图审计发现并修复 | changelog 卡片被长 token 撑出 320 容器（18px）→ grid `min-width:0` + 卡片断词；复跑 0 失败；线上 320 changelog/docs overflow=0 | commit `7b7380a` |
+| UI 结构修复 | Docs 的 cf_clearance 复用段落原为无标题孤立块 → 新增“凭据复用/Clearance reuse”节标题 | `site/components/pages/Docs.tsx` |
+| 本地门禁 | typecheck/lint/content 22、build、CSP 18 hash、tokens 39/0、contrast、SEO 18、bundle 203,799+243,420+7,575 B | 本批命令 |
+| E2E | 本地 **54/54**（新增 320 全路由 + 200% 字号）；verify:site 14 路由 axe 0，forced-colors/contrast-more 覆盖 14 路由；matrix 6/0；basepath 14 页 27 链 0 失败 | `site/tests/e2e/robustness.spec.ts`、`plans/证据/ui-v1/site-verify.json` |
+| 压测 | 6000 请求 / 32 并发：0 错误、2,333 RPS、p95 20.58ms、p99 27.48ms | `evidence/site-loadtest-2026-12-14.json` |
+| Lighthouse | 桌面与移动 98–100 / 100 / 100 / 100，LCP 1.2–1.6s、CLS 0 | `.lighthouseci*` |
+| 线上交互 | 部署 gh-pages `654b2a3`（导出 `704e81f`）；live 14 路由/39 视口/failures=0；复制（精确内容）、FAQ、页脚、CTA、场景、移动菜单、导航、语言、404、主题、步进器全部真实点击 | `evidence/live-e2e-2026-12-15.json` |
+| 独立复审 | claude -p 三轮：r1 FAIL（3 P1）、r2 FAIL（1 P1/5 P2）、r3 运行结果见 `evidence/code-review-site-2026-12-15-r3.md` | 复审报告 |
+| 四轨汇总 | `evidence/site-acceptance.json` 更新为当前 code/deploy/测试数/审查报告，并新增 realcalls 轨 | 待最终回填 |

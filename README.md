@@ -29,7 +29,7 @@
 
 - 线上：<https://lza6.github.io/CF-Bypass-Research/>（GitHub Pages 占位部署；正式域待 D-1 凭证）
 - 本地：`cd site && npm ci && npm run build && npm run preview`
-- 门禁：`lint / typecheck / build / CSP / content / tokens / contrast / seo / bundle / verify:site / Playwright 46 用例 / LHCI 双档 / axe 0`，命令表见 `site/README.md`
+- 门禁：`lint / typecheck / build / CSP / content / tokens / contrast / seo / bundle / verify:site / Playwright 54 用例 / LHCI 双档 / axe 0`，命令表见 `site/README.md`
 - 验收：四轨汇总 `evidence/site-acceptance.json`；台账见 `test_ledger.md` §1.5；计划文档见 `计划书/`
 - 站点与求解服务无运行时耦合：站上不持任何凭证，也不提供在线求解入口
 
@@ -318,7 +318,7 @@ test_ledger.md          # 测试台账：每个验收项对应哪些用例
 evidence/               # 验收证据（真实命令 + 真实输出），一个任务卡一个 json
 .github/workflows/ci.yml# CI：python(覆盖率门槛) + go(vet/test -race) + findings 三 job，全程离线
 site/                   # 公开站：Next.js 16 静态导出双语站（14 路由，独立于 Python 服务，不调用任何后端）
-                        #   构建/门禁/验收命令与证据见 site/README.md（38 个 Playwright 用例 + LHCI 双档 + axe）
+                        #   构建/门禁/验收命令与证据见 site/README.md（54 个 Playwright 用例 + LHCI 双档 + axe）
 Dockerfile              # 容器镜像（camoufox 二进制在 build 阶段 fetch；3.54GB 含插件预热）
 docker-compose.yml      # 多 worker + 共享缓存卷
 plans/

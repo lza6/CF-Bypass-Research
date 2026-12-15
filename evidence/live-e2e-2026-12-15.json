@@ -1,0 +1,693 @@
+{
+  "base": "https://lza6.github.io/CF-Bypass-Research/",
+  "generatedAt": "2026-12-15T05:30:37.363Z",
+  "routes": [
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/how-it-works/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/docs/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/security/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/changelog/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/styleguide/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 0,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/how-it-works/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/benchmarks/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/docs/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/security/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/changelog/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 1,
+      "axeViolations": [],
+      "consoleErrors": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/styleguide/",
+      "ok": true,
+      "status": 200,
+      "h1": 1,
+      "canonical": 0,
+      "axeViolations": [],
+      "consoleErrors": []
+    }
+  ],
+  "axe": [
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/how-it-works/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/docs/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/security/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/changelog/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/styleguide/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/how-it-works/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/benchmarks/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/docs/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/security/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/changelog/",
+      "violations": []
+    },
+    {
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/styleguide/",
+      "violations": []
+    }
+  ],
+  "interactions": {
+    "h1Em": "Cloudflare 过盾",
+    "h1EmOk": true,
+    "navHrefs": [
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/how-it-works/",
+      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/security/",
+      "/CF-Bypass-Research/changelog/"
+    ],
+    "navPrefixed": true,
+    "faviconHref": "/CF-Bypass-Research/favicon.svg",
+    "faviconPrefixed": true,
+    "faviconStatus": 200,
+    "faviconOk": true,
+    "navClicks": [
+      {
+        "href": "/CF-Bypass-Research/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/how-it-works/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/benchmarks/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/docs/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/security/",
+        "status": 200,
+        "ok": true
+      },
+      {
+        "href": "/CF-Bypass-Research/changelog/",
+        "status": 200,
+        "ok": true
+      }
+    ],
+    "navOk": true,
+    "langHref": "/CF-Bypass-Research/en/docs/",
+    "langUrl": "https://lza6.github.io/CF-Bypass-Research/en/docs/",
+    "langStatus": 200,
+    "langOk": true,
+    "notFoundStatus": 404,
+    "notFoundHrefs": [
+      "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/en/"
+    ],
+    "notFoundOk": true,
+    "nodeCount": 8,
+    "initialPressed": true,
+    "clickPressed": true,
+    "clickActive": "Camoufox",
+    "noteText": "当前节点：Camoufox",
+    "clickOk": true,
+    "keyPressed": true,
+    "keyActive": "Detect",
+    "keyOk": true,
+    "themeOk": true,
+    "copyBefore": "复制",
+    "copyAfter": "已复制",
+    "copyOk": true,
+    "faqOpened": true,
+    "faqClosed": true,
+    "faqOk": true,
+    "footerHrefs": [
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/security/",
+      "/CF-Bypass-Research/benchmarks/"
+    ],
+    "footerPrefixed": true,
+    "footerOk": true,
+    "ctaHrefs": [
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/how-it-works/",
+      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/security/"
+    ],
+    "ctaOk": true,
+    "sceneInitial": true,
+    "sceneBefore": "jsd 18.43 s · glassdoor.co.uk；同站 A/B；cfsolve",
+    "scenePressed": true,
+    "scenePanel": "managed 19.56 s · 同一目标与时间窗；浏览器对照组",
+    "sceneOk": true,
+    "menuOpen": true,
+    "menuHref": "/CF-Bypass-Research/",
+    "menuStatus": 200,
+    "menuLanded": true,
+    "menuOk": true
+  },
+  "viewports": [
+    {
+      "width": 320,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 320,
+      "scrollWidth": 320,
+      "containerWidth": 292,
+      "expected": 292,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 320,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 320,
+      "scrollWidth": 320,
+      "containerWidth": 292,
+      "expected": 292,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 320,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 320,
+      "scrollWidth": 320,
+      "containerWidth": 292,
+      "expected": 292,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 360,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 360,
+      "scrollWidth": 360,
+      "containerWidth": 332,
+      "expected": 332,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 360,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 360,
+      "scrollWidth": 360,
+      "containerWidth": 332,
+      "expected": 332,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 360,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 360,
+      "scrollWidth": 360,
+      "containerWidth": 332,
+      "expected": 332,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 414,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 414,
+      "scrollWidth": 414,
+      "containerWidth": 386,
+      "expected": 386,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 414,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 414,
+      "scrollWidth": 414,
+      "containerWidth": 386,
+      "expected": 386,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 414,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 414,
+      "scrollWidth": 414,
+      "containerWidth": 386,
+      "expected": 386,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 640,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 640,
+      "scrollWidth": 640,
+      "containerWidth": 612,
+      "expected": 612,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 640,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 640,
+      "scrollWidth": 640,
+      "containerWidth": 612,
+      "expected": 612,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 640,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 640,
+      "scrollWidth": 640,
+      "containerWidth": 612,
+      "expected": 612,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 641,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 641,
+      "scrollWidth": 641,
+      "containerWidth": 601,
+      "expected": 601,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 641,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 641,
+      "scrollWidth": 641,
+      "containerWidth": 601,
+      "expected": 601,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 641,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 641,
+      "scrollWidth": 641,
+      "containerWidth": 601,
+      "expected": 601,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 768,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 768,
+      "scrollWidth": 768,
+      "containerWidth": 728,
+      "expected": 728,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 768,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 768,
+      "scrollWidth": 768,
+      "containerWidth": 728,
+      "expected": 728,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 768,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 768,
+      "scrollWidth": 768,
+      "containerWidth": 728,
+      "expected": 728,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 834,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 834,
+      "scrollWidth": 834,
+      "containerWidth": 794,
+      "expected": 794,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 834,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 834,
+      "scrollWidth": 834,
+      "containerWidth": 794,
+      "expected": 794,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 834,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 834,
+      "scrollWidth": 834,
+      "containerWidth": 794,
+      "expected": 794,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 901,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 901,
+      "scrollWidth": 901,
+      "containerWidth": 861,
+      "expected": 861,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 901,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 901,
+      "scrollWidth": 901,
+      "containerWidth": 861,
+      "expected": 861,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 901,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 901,
+      "scrollWidth": 901,
+      "containerWidth": 861,
+      "expected": 861,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 960,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 960,
+      "scrollWidth": 960,
+      "containerWidth": 920,
+      "expected": 920,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 960,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 960,
+      "scrollWidth": 960,
+      "containerWidth": 920,
+      "expected": 920,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 960,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 960,
+      "scrollWidth": 960,
+      "containerWidth": 920,
+      "expected": 920,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1023,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 1023,
+      "scrollWidth": 1023,
+      "containerWidth": 983,
+      "expected": 983,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1023,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 1023,
+      "scrollWidth": 1023,
+      "containerWidth": 983,
+      "expected": 983,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1023,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 1023,
+      "scrollWidth": 1023,
+      "containerWidth": 983,
+      "expected": 983,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1024,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 1024,
+      "scrollWidth": 1024,
+      "containerWidth": 984,
+      "expected": 984,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1024,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 1024,
+      "scrollWidth": 1024,
+      "containerWidth": 984,
+      "expected": 984,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1024,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 1024,
+      "scrollWidth": 1024,
+      "containerWidth": 984,
+      "expected": 984,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1280,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 1280,
+      "scrollWidth": 1280,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1280,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 1280,
+      "scrollWidth": 1280,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1280,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 1280,
+      "scrollWidth": 1280,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "https://lza6.github.io/CF-Bypass-Research/",
+      "cw": 1440,
+      "scrollWidth": 1440,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "https://lza6.github.io/CF-Bypass-Research/en/",
+      "cw": 1440,
+      "scrollWidth": 1440,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "https://lza6.github.io/CF-Bypass-Research/benchmarks/",
+      "cw": 1440,
+      "scrollWidth": 1440,
+      "containerWidth": 1120,
+      "expected": 1120,
+      "headerHeight": 64,
+      "ok": true
+    }
+  ],
+  "reducedMotion": {
+    "canvas": 0,
+    "slowTransitions": 0,
+    "ok": true
+  },
+  "screenshots": [
+    "plans/证据/live-e2e-2026-12-15/live-e2e-1024-dark-home.jpg",
+    "plans/证据/live-e2e-2026-12-15/live-e2e-320-light-home.jpg"
+  ],
+  "failures": [],
+  "ok": true
+}

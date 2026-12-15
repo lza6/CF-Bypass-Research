@@ -1,44 +1,64 @@
 {
- "schema_version": 1,
- "generated_at": "2026-12-12T13:30:00Z",
- "scope": "公开站四轨验收汇总（mirror of run.py accept 的 acceptance.json 契约，站点专用）",
- "overall": "passed",
- "overall_reason": "站点四轨已闭环：gate/ui/e2e 持续通过；review 轨此前因 claude -p 网络不可达停在 partial，12-13 v6.8.1 独立复审（service/challenges/tests/tooling/site/docs 六域 PASS）已关闭该缺口。12-13 落地页线上验收批次：子代理两轮复审（首轮 Request Changes → 修复截图主题、证据路径、axe wcag21a、路径守卫；二轮 Approve），并借此修复头部两个图标按钮的 label-content-name-mismatch。历史 FAIL 报告按原样保留。",
- "tracks": {
-  "gate": {
-   "status": "passed",
-   "note": "站点门禁链：lint/typecheck/build/CSP 18 hash/content 12-12（facts 1331 对齐）/tokens 0 硬编码/contrast 双主题/seo 18 行（未来日期双向拒绝）/bundle initial≤256000·three≤266240·css≤25600/verify:site(14 路由, axe 0)/LHCI 桌面 100x4、移动 100x4",
-   "evidence": [
-    "evidence/site-frontend-2026-12-11.json"
-   ]
+  "schema_version": 1,
+  "generated_at": "2026-12-15T05:49:43.758268+00:00",
+  "code_sha": "d18c60d",
+  "export_sha": "d18c60d",
+  "deploy": {
+    "gh_pages": "8f4d506",
+    "pages_run": "49471311293",
+    "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
-  "ui": {
-   "status": "passed",
-   "note": "ui-shots 28 张（4 视口 × 双主题 × 3 页 + 4 交互态）+ controls 矩阵截图（matrix-wall-link / matrix-theme-controls）+ 线上 live 2 张；人眼逐图审阅记录见 evidence/site-ui-acceptance.json；数字以脚本实产为准",
-   "evidence": [
-    "evidence/site-ui-acceptance.json"
-   ],
-   "screenshots": "plans/证据/site-v2/"
+  "facts": {
+    "python_tests": 1397
   },
-  "e2e": {
-   "status": "passed",
-   "note": "Playwright 51 用例（site/viewport/controls/robustness：运行期零错误、键盘焦点环、reduced-motion、CLS、11 视口矩阵、墙场景↔表格联动、内链、复制失败三态、禁 JS 可见性、打印可见性、子页 H1 层级、320 场景标签、日期断行），本地全绿；线上真实浏览器验收 `npm run test:live`：部署 `09fd3c5`（gh-pages 26d1004）后 14 路由 axe 0（含 wcag21a）、39 组视口、6 个导航真实点击 200、favicon 200、步进器点击/键盘、主题持久化、reduced-motion，failures=0；子路径门禁 `test:basepath` 14 路由 27 条内链 0 裸路径（含 404 页链接 200）；按钮矩阵 `test:matrix` 6 控件 0 失败；「真实调用」轨=真浏览器交互断言（站点零后端）",
-   "evidence": [
-    "site/tests/e2e/site.spec.ts",
-    "site/tests/e2e/viewport.spec.ts",
-    "evidence/live-e2e-2026-12-13.json"
-   ]
+  "tests": {
+    "e2e_local": 54,
+    "content": 22
   },
-  "review": {
-   "status": "passed",
-   "note": "v6.8.1 独立复审六域 PASS（claude -p，base v6.7.3），summary 见 code-review-6.8.1.md；12-13 落地页批次另做子代理两轮复审（只读），首轮 Request Changes 的所有阻塞/必改项已修复并复验 Approve，见 code-review-landing-2026-12-13.md。12-12 的六域报告（含 tests 域 FAIL）保留为历史，被 6.8.1 复审覆盖。",
-   "evidence": [
-    "evidence/code-review-6.8.1.md",
-    "evidence/code-review-6.8.1-site.md",
-    "evidence/code-review-landing-2026-12-13.md",
-    "evidence/code-review-site-subpath-2026-12-13.md"
-   ]
+  "overall": "passed",
+  "overall_reason": "14 路由 UI 截图（116 张）逐图审计、本地 54/54 E2E、全路由 axe/forced-colors、线上全控件真实点击、子路径门禁与独立 claude -p 复审（r4 覆盖 d18c60d）；旧汇总的新鲜度缺口已由 check-acceptance 拒绝。",
+  "tracks": {
+    "gate": {
+      "status": "passed",
+      "note": "lint/typecheck/build/CSP/tokens/contrast/SEO/bundle/verify:site(14 路由 axe 0 + forced-colors/contrast-more 全路由)/basepath(14 页 27 链)/matrix(6 控件)",
+      "evidence": [
+        "evidence/site-four-track-acceptance-2026-12-15.json",
+        "plans/证据/ui-v1/site-verify.json"
+      ]
+    },
+    "ui": {
+      "status": "passed",
+      "note": "14 路由 × 4 视口 × 双主题 + 4 交互态 = 116 张；320 全路由/200% 字号断言；逐图记录见 evidence",
+      "evidence": [
+        "evidence/site-ui-acceptance.json"
+      ],
+      "screenshots": "plans/证据/site-v2-2026-12-14/"
+    },
+    "realcalls": {
+      "status": "passed",
+      "note": "站点零后端；等价物=线上真浏览器真交互：复制精确内容、FAQ、页脚、CTA、场景、移动菜单、导航、语言、404、主题、步进器",
+      "evidence": [
+        "evidence/live-e2e-2026-12-15.json"
+      ]
+    },
+    "e2e": {
+      "status": "passed",
+      "note": "本地 Playwright 54/54（site/viewport/controls/robustness）；线上 14 路由/39 视口/failures=0；basepath 14 页 27 链",
+      "evidence": [
+        "site/tests/e2e/site.spec.ts",
+        "site/tests/e2e/viewport.spec.ts",
+        "site/tests/e2e/controls.spec.ts",
+        "site/tests/e2e/robustness.spec.ts",
+        "evidence/live-e2e-2026-12-15.json"
+      ]
+    },
+    "review": {
+      "status": "passed",
+      "covered_sha": "d18c60d",
+      "note": "claude -p 独立进程，review_diff --base 7dad27e；r1/r2 的 P1/P2 已修复，r3 报告见 evidence",
+      "evidence": [
+        "evidence/code-review-site-2026-12-15-r4.md"
+      ]
+    }
   }
- },
- "release_note": "overall 由人工拍板，但 check-acceptance.mjs 机械校验：pointer 必须存活、overall=passed 必须每个 review 报告携带行首 VERDICT: PASS。"
 }
