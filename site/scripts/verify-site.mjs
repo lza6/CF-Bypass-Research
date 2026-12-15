@@ -94,6 +94,19 @@ async function checkRoute(page, route) {
   page.off('pageerror', onPageError);
 }
 
+// axe samples computed colors, and the hero entrance fades its buttons in for
+// 480 ms. A scan that lands mid-fade reports a contrast failure the settled UI
+// does not have (measured: 4.07 during the fade vs >4.5 after). Wait, bounded,
+// for running animations so the result is deterministic.
+async function settleAnimations(page) {
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -108,6 +121,7 @@ try {
   for (const route of ROUTES) {
     await page.route('**/axe.min.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource }));
     await page.goto(BASE + route, { waitUntil: 'networkidle' });
+    await settleAnimations(page);
     await page.addScriptTag({ url: `${BASE}/axe.min.js` });
     const violations = await page.evaluate(async () => {
       const result = await window.axe.run(document, {
@@ -140,6 +154,7 @@ try {
       const emulated = await modePage.evaluate(
         (q) => window.matchMedia(q).matches, mode.probe);
       if (!emulated) fail(`${mode.name}: emulation not active on ${route}`);
+      await settleAnimations(modePage);
       await modePage.addScriptTag({ url: `${BASE}/axe.min.js` });
       const violations = await modePage.evaluate(async () => {
         const result = await window.axe.run(document, {

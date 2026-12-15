@@ -268,9 +268,13 @@ export default function SceneShell({
     };
     if (document.readyState === "complete") arm();
     else window.addEventListener("load", arm, { once: true });
+    // A stalled subresource can hold `load` far past first paint; the static SVG
+    // must not become the permanent state for slow connections.
+    const ceiling = window.setTimeout(() => setArmed(true), 7500);
     return () => {
       window.removeEventListener("load", arm);
       window.clearTimeout(timer);
+      window.clearTimeout(ceiling);
     };
   }, [tier, variant]);
 
