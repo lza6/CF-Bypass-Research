@@ -60,7 +60,9 @@ const axeSource = readFileSync(
   fileURLToPath(new URL('../node_modules/axe-core/axe.min.js', import.meta.url)),
   'utf8'
 );
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+});
 
 const consoleErrors = [];
 try {

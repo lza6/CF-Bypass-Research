@@ -213,6 +213,21 @@ test("3D scene renders on pointer input and goes idle when still", async ({
   expect(settled, "idle scene must stop rendering").toBeLessThanOrEqual(1);
 });
 
+test("wall scene arms after load, not during first paint", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const tier = await page
+    .locator('[data-variant="wall"]')
+    .getAttribute("data-scene");
+  test.skip(tier !== "full", `scene tier is ${tier} in this environment`);
+
+  // Right after `load` the deferred chunk must not have mounted a canvas; the
+  // static diagram covers the gap.
+  expect(await page.locator('[data-variant="wall"] canvas').count()).toBe(0);
+  await expect(page.locator('[data-variant="wall"] canvas')).toHaveCount(1, {
+    timeout: 10_000,
+  });
+});
+
 test("layout shift stays below 0.05", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await page.evaluate(() => {

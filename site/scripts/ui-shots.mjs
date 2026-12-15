@@ -37,6 +37,10 @@ const PAGES = [
   { name: 'en-security', path: '/en/security/' },
   { name: 'en-changelog', path: '/en/changelog/' },
   { name: 'en-styleguide', path: '/en/styleguide/' },
+  // The export emits both the /404/ page and the /_not-found/ alias; the table
+  // has to cover every exported index.html or the gate aborts.
+  { name: '404', path: '/404/' },
+  { name: 'not-found', path: '/_not-found/' },
 ];
 
 function discoverRoutes(root) {
@@ -71,7 +75,9 @@ const FULLPAGE = (vpName, pageName) =>
   vpName === '1024' ||
   (pageName === 'home' && (vpName === '320' || vpName === '1440'));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+});
 const shots = [];
 let failures = 0;
 

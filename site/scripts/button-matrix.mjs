@@ -33,7 +33,7 @@ if (OWN_SERVER) {
 
 const results = [];
 const failures = [];
-const browser = await chromium.launch();
+let browser;
 
 async function capture(page, name) {
   const filePath = resolve(SHOTS, `${name}.jpg`);
@@ -47,6 +47,9 @@ function record(control, ok, detail, screenshot) {
 }
 
 try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || undefined,
+  });
   // 1. Theme toggle: flips data-theme and persists after reload.
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -143,7 +146,7 @@ try {
   // 单个控件的 locator/等待失败不应吞掉前几个控件的结论：先记录，再照常落盘。
   failures.push(`exception: ${error && error.message ? error.message : String(error)}`);
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
   if (server) server.kill();
 }
 

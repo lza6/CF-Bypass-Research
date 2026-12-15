@@ -95,7 +95,18 @@ for (const html of htmlPages) {
     return sum + gz(file);
   }, 0);
 
-  const styles = [...new Set([...doc.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]))];
+  const linkAttrs = [...doc.matchAll(/<link\b([^>]*)>/g)].map((m) => m[1]);
+  // Attribute order is not guaranteed; read the whole tag instead of assuming
+  // `rel` comes before `href`.
+  const styles = [
+    ...new Set(
+      linkAttrs
+        .filter((attrs) => /rel="stylesheet"/.test(attrs))
+        .map((attrs) => attrs.match(/href="([^"]+)"/)?.[1])
+        .filter(Boolean),
+    ),
+  ];
+  if (styles.length === 0) broken.push(`${html}: no stylesheet link`);
   const cssBytes = styles.reduce((sum, href) => {
     const file = resolveAsset(href);
     if (!file || !existsSync(file)) {
@@ -105,12 +116,23 @@ for (const html of htmlPages) {
     return sum + gz(file);
   }, 0);
 
+  // Inline scripts (theme bootstrap + RSC flight data) are not external chunks,
+  // so the chunk budget cannot see them growing. Report both so the number is
+  // not mistaken for total first-visit script cost.
+  const inline = [...doc.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(([, attrs]) => !/\ssrc=/.test(attrs))
+    .map(([, , body]) => body)
+    .join('');
+  const inlineScriptGzipBytes = gzipSync(Buffer.from(inline), { level: 9 }).length;
+
   totalExportJsGzipBytes += bytes;
   rows.push({
     route: html.replace(/\\/g, '/').replace(/^out/, ''),
     bytes,
     scripts: scripts.length,
     cssGzipBytes: cssBytes,
+    inlineScriptGzipBytes,
+    htmlGzipBytes: gzipSync(Buffer.from(doc), { level: 9 }).length,
   });
 }
 if (broken.length) {
@@ -122,6 +144,10 @@ if (broken.length) {
 rows.sort((a, b) => b.bytes - a.bytes);
 const maxRouteInitialJsGzipBytes = rows[0].bytes;
 const cssMaxRouteGzipBytes = rows.reduce((max, row) => Math.max(max, row.cssGzipBytes), 0);
+// Trends outside the external-chunk budget: inline scripts ride inside the HTML
+// gzip, so these are diagnostics, not a second budget.
+const maxRouteInlineScriptGzipBytes = rows.reduce((max, row) => Math.max(max, row.inlineScriptGzipBytes), 0);
+const maxRouteHtmlGzipBytes = rows.reduce((max, row) => Math.max(max, row.htmlGzipBytes), 0);
 const cssExportGzipBytes = files.filter((f) => f.endsWith('.css')).reduce((sum, f) => sum + gz(f), 0);
 // Kept for trend continuity with the old ledger (initialJsGzipBytes). It includes
 // the nomodule bundle, so it is not a first-visit cost.
@@ -132,10 +158,12 @@ const fontsRawBytes = files.filter((f) => f.endsWith('.woff2')).reduce((sum, f) 
 const report = {
   measuredAt: new Date().toISOString(),
   method:
-    'per-route: gzip -9 of the script and stylesheet files each out/**/*.html references, nomodule excluded; three = gzip -9 of chunks containing WebGLRenderer; fonts = woff2 raw bytes',
+    'budget: gzip -9 of the external script chunks each out/**/*.html references, nomodule excluded; three = gzip -9 of chunks containing WebGLRenderer; fonts = woff2 raw bytes; inline/HTML gzip are diagnostics',
   maxRouteInitialJsGzipBytes,
   totalExportJsGzipBytes,
   allChunksJsGzipBytes,
+  maxRouteInlineScriptGzipBytes,
+  maxRouteHtmlGzipBytes,
   routes: rows,
   threeChunkGzipBytes,
   threeChunks,
@@ -169,5 +197,6 @@ if (over.length) {
 console.log(
   `bundle OK: max route ${maxRouteInitialJsGzipBytes} / ${BUDGETS.maxRouteInitialJsGzipBytes} B, three ${threeChunkGzipBytes} / ${BUDGETS.threeChunkGzipBytes} B, ` +
     `css ${cssMaxRouteGzipBytes} / ${BUDGETS.cssMaxRouteGzipBytes} B, fonts ${fontsRawBytes} / ${BUDGETS.fontsRawBytes} B, ` +
-    `trend: route-sum ${totalExportJsGzipBytes} B, all-chunk ${allChunksJsGzipBytes} B, css-export ${cssExportGzipBytes} B`,
+    `trend: route-sum ${totalExportJsGzipBytes} B, all-chunk ${allChunksJsGzipBytes} B, css-export ${cssExportGzipBytes} B, ` +
+    `inline-max ${maxRouteInlineScriptGzipBytes} B, html-max ${maxRouteHtmlGzipBytes} B`,
 );

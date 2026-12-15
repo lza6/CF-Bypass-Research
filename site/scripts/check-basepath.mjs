@@ -44,7 +44,13 @@ function run(command, args, env) {
 // 伪失败）。构建前快照，任何退出路径都恢复。
 const OUT_DIR = 'out';
 const OUT_BACKUP = 'out.__basepath_backup';
-rmSync(OUT_BACKUP, { recursive: true, force: true });
+// An interrupted earlier run leaves the real export in the backup and the
+// prefixed build in out/. Restore it before taking a fresh snapshot; otherwise
+// this run would delete the only good copy.
+if (existsSync(OUT_BACKUP)) {
+  rmSync(OUT_DIR, { recursive: true, force: true });
+  renameSync(OUT_BACKUP, OUT_DIR);
+}
 const hadOut = existsSync(OUT_DIR);
 if (hadOut) renameSync(OUT_DIR, OUT_BACKUP);
 let restored = false;
