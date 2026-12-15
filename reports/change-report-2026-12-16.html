@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-16 — 站点 UI 收口与门禁加固</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-16</h1>
+<div class="sub">站点 UI 收口与门禁加固 · master <code>6da5305</code> + 复审修复 · 部署 gh-pages <code>PENDING</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>性能主体（首访按路由 160,197 → 144,123 B）已经上线。四类验收把注意力从数字移到了"用户真正看到什么"：导出的 <code>404.html</code> 只有主题脚本和字体，没有站点头尾，深色系统下先白闪再落到一张孤页；404 页上的语言按钮会把未知路径硬拼成 <code>/en/_not-found/</code>，点下去得到第二个 404；截图矩阵漏掉了 <code>404</code> 与 <code>_not-found</code> 两个导出页，17 个 HTML 只覆盖了 15 个。工具侧同时暴露四个噪声源：<code>check-bundle</code> 按属性位置解析样式表、<code>check-basepath</code> 中断后残留带前缀产物、三个脚本忽略 <code>CHROME_PATH</code>、按钮矩阵 launch 失败会留下占用端口的服务。</p>
+<p>这些问题都不会让 CI 变红，但会让"验收通过"与"用户可用"之间出现缝隙。本批只做收口：修可用性、补证据、把门禁的误判面压小。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>404 页复用 <code>SiteShell</code>，而不是单独拼一个最小页</td><td>导航/页脚/主题/字体与整站同源，一份代码一处维护。代价是 404 也要跑客户端水合；它本来就是 Next 的导出页，水合成本已经存在</td></tr>
+<tr><td>语言切换只映射 <code>PAGES</code> 已知路由，未知路径回对方语言首页</td><td>本站路由表全是一层静态页，未知路径只可能是 404；回首页是有效落点。不做前缀改写，避免再次造出不存在的 <code>/en/_not-found/</code>。若未来出现嵌套子页，按 B-32 改回前缀改写并保留 404 特判</td></tr>
+<tr><td>截图矩阵补 <code>/404/</code> 与 <code>/_not-found/</code></td><td>两个导出 HTML 的视觉面就是用户真实会看到的页面；漏掉它们等于把最容易裸奔的一页排除在证据外</td></tr>
+<tr><td><code>check-basepath</code> 运行开头先还原中断遗留的备份</td><td>人工 Ctrl-C 是可达路径：带前缀产物留在 <code>out/</code>，下一次的 <code>serve:out</code>/<code>test:load</code> 会拿错产物跑出假失败。还原比"检测到就报错"更能让门禁自愈</td></tr>
+<tr><td>CSS 解析改为整段 <code>&lt;link&gt;</code> 正则</td><td>按属性位置取 href 会对合法的属性顺序变化漏读，度量值直接变 0。整段匹配的代价是正则略长，换来"属性顺序不影响度量"</td></tr>
+<tr><td><code>settleAnimations</code> 只等 <code>document.timeline</code> 上有限次数的运行中动画</td><td>滚动驱动动画在元素离屏时永不 finished，循环动画的 <code>finished</code> 永不兑现；原实现每次 axe 扫描都空耗 2 s 上限。过滤后只等真正的入场动画</td></tr>
+<tr><td>wall 场景用例改在页内记录挂载时刻</td><td>驱动器在 <code>load</code> 后采样与 1.5 s 窗口天然竞态，慢机上正确行为会被判失败。页内 MutationObserver 记录时间戳，再和 <code>loadEventEnd</code> 相减，断言与 runner 速度解耦</td></tr>
+<tr><td>复审的 3 条 P2 登记不改（B-32..B-34）</td><td>未知嵌套路由当前不可达；零脚本路由在 Next 导出里就是解析失败，是要抓的故障；旧台账键全仓无消费者。登记原因与修法，不动代码</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>可用性</td><td>404 页复用整站外壳（主题脚本、导航、页脚、语言切换）</td><td><code>site/app/global-not-found.tsx</code></td></tr>
+<tr><td>可用性</td><td>语言切换只映射已知路由，未知路由回对方语言首页</td><td><code>site/components/SiteHeader.tsx</code></td></tr>
+<tr><td>门禁</td><td>样式表按整段 <code>&lt;link&gt;</code> 解析；新增无样式表路由的失败 fixture</td><td><code>site/scripts/check-bundle.mjs</code></td></tr>
+<tr><td>工具</td><td>运行开头还原 <code>out.__basepath_backup</code> 再取快照</td><td><code>site/scripts/check-basepath.mjs</code></td></tr>
+<tr><td>工具</td><td>三个脚本统一支持 <code>CHROME_PATH</code>；browser 移入 finally，launch 失败也回收服务</td><td><code>site/scripts/{live-e2e,button-matrix,ui-shots}.mjs</code></td></tr>
+<tr><td>门禁</td><td>axe 前只等有限次数的时间轴动画，滚动驱动/循环动画不再空耗 2 s</td><td><code>site/scripts/verify-site.mjs</code></td></tr>
+<tr><td>测试</td><td>wall 场景挂载时刻页内记录，断言 ≥ 1400 ms after <code>loadEventEnd</code>；新增 <code>__wallMountedAt</code> 全局声明</td><td><code>site/tests/e2e/site.spec.ts</code></td></tr>
+<tr><td>证据</td><td>132 张 UI 截图（16 路由面 × 4 视口 × 双主题 + 4 交互态）、6 控件按钮矩阵、逐图目检记录</td><td><code>plans/证据/site-v2-2026-12-15-perf/</code>、<code>evidence/site-ui-acceptance-2026-12-15.json</code></td></tr>
+</table>
+
+<h2>4. 检查链</h2>
+<pre>404 请求
+  └─ global-not-found.tsx
+       └─ SiteShell（ThemeScript / 字体 / 导航 / 页脚）
+            └─ SiteHeader.languageTarget(unknown) → 对方语言首页
+
+验收
+  ├─ build（root）→ bundle 144,123 B / three 243,420 / css 7,590 / fonts 71,580
+  ├─ Playwright 55/55（含 wall 挂载计时）
+  ├─ verify:site 14 路由 × 4 模式 axe 0（51 s）
+  ├─ test:basepath 14 页 / 27 链 / 0 失败（含 404 语言链接）
+  ├─ test:matrix 6/0 · test:load 6000/0 · LHCI 桌面 100×4 / 移动 100·99
+  ├─ 独立复审 r1 PASS（0 P0/P1，5 P2）→ 2 条落地 → r2 复跑
+  └─ 部署 → live-e2e（39 视口）→ HTTP 矩阵 → site-acceptance 绑定</pre>
+
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
+<tr><td>静态检查</td><td><code>npm run lint</code>、<code>npm run typecheck</code></td><td class="ok">全绿</td></tr>
+<tr><td>构建 + 预算</td><td><code>npm run build</code>、<code>node scripts/check-bundle.mjs</code></td><td class="ok">max 144,123 / 155,000 B</td></tr>
+<tr><td>E2E</td><td><code>npm run test:e2e</code></td><td class="ok">55/55</td></tr>
+<tr><td>可访问性</td><td><code>npm run verify:site</code></td><td class="ok">14 路由 axe 0（51 s）</td></tr>
+<tr><td>子路径</td><td><code>npm run test:basepath</code></td><td class="ok">14 页 / 27 链 / 0 失败</td></tr>
+<tr><td>按钮矩阵</td><td><code>npm run test:matrix</code></td><td class="ok">6 控件 / 0 失败</td></tr>
+<tr><td>压测</td><td><code>npm run test:load</code></td><td class="ok">6000 请求 / 1731.6 rps / 0 错误 / p95 28.71 ms</td></tr>
+<tr><td>Lighthouse</td><td>桌面 / 移动</td><td class="ok">100×4；100·99（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0）</td></tr>
+<tr><td>UI 截图</td><td><code>node scripts/ui-shots.mjs</code></td><td class="ok">132 张，failures=0</td></tr>
+<tr><td>独立复审</td><td><code>review_diff.py --base cc7248d --paths site</code></td><td class="ok">r1 PASS（1108 s，diff 27,640 B）；r2 见 evidence</td></tr>
+<tr><td>线上</td><td><code>test:live</code> + HTTP 矩阵</td><td class="warn">见部署后记录</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>代码：<code>git revert 436d7c1 6da5305</code> 及复审修复提交；站点产物可用上一部署 <code>29112d4</code> 直接回退。</li>
+<li>部署：对失败提交在 <code>gh-pages</code> 上 revert 部署提交，或对上一个导出 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</li>
+<li>数据：本批无持久化数据变更；站点为静态导出，回滚不影响服务端。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>水合完成前的首点仍会丢失（B-17，React 水合语义，未接管）。</li>
+<li>主题按钮使用 ☾/☀ 文本字形，跨平台宽度不一（P3，有 aria-label，功能不受影响）。</li>
+<li>headless SwiftShader 下 3D 观感弱于真机 GPU，静态降级与数据完整不受影响。</li>
+<li>B-32..B-34 为复审登记项，当前路径不可达，理由与修法见 <code>计划书/backlog-2026-12-12.md</code>。</li>
+</ul>
+
+<h2>8. 测验</h2>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：404 页的语言按钮现在指向哪里？<br>A. <code>/en/_not-found/</code>　B. 对方语言首页　C. 当前页　D. 不渲染</li>
+<li><b>选择</b>：<code>settleAnimations</code> 为什么不再 await 所有动画？<br>A. 动画太多　B. 滚动驱动/循环动画永不 finished，空耗 2 s 上限　C. finished 不存在　D. 减少内存</li>
+<li><b>判断</b>：wall 场景用例仍然在 <code>load</code> 之后立即断言"无 canvas"。</li>
+<li><b>判断</b>：<code>check-basepath</code> 现在会在运行前还原上次中断留下的备份。</li>
+<li><b>简答</b>：为什么截图矩阵必须包含 <code>/404/</code> 与 <code>/_not-found/</code>？</li>
+<li><b>简答</b>：复审的 B-33（零脚本路由 exit 1）为什么判定不改？</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。未知路由没有对应页，回对方语言首页；basepath 门禁 27 条链接逐条验证。</li>
+<li>B。过滤后只等 <code>document.timeline</code> 上有限次数的运行中动画；14 路由扫描降到 51 s。</li>
+<li>错。改为页内记录挂载时刻，断言挂载时间 ≥ 1400 ms after <code>loadEventEnd</code>，与采样速度解耦。</li>
+<li>对。开头先还原 <code>out.__basepath_backup</code>，再取新快照。</li>
+<li>它们是导出的真实页面（17 个 HTML 中的两个）；不截就等于把最容易缺主题/缺外壳的一页排除在证据外，本批的 404 问题正是这样被目检发现的。</li>
+<li>Next 导出每个路由必带脚本，零脚本意味着解析或导出故障，是该守卫要抓的假绿；本站不引入第三方脚本，未来若引入再区分外链与本地引用。</li>
+</ol>
+<p>通过标准：6/6 正确。自测结果：6/6。</p>
+</details>
+</div>
+</main></body></html>

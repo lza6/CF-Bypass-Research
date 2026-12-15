@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-16T05:20:00Z",
+  "scope": "公开站性能批次 UI 截图验收：16 路由（含 404/_not-found）× 320/768/1024/1440 × dark/light + 4 交互态 = 132 张；按钮级矩阵 6 控件",
+  "method": "Playwright 截图 + DOM 断言（主题生效、h1=1、零横向溢出）；agent 逐图目检关键页与交互态；按钮矩阵真实点击并断言状态变化",
+  "screenshots": {
+    "dir": "plans/证据/site-v2-2026-12-15-perf",
+    "count": 132,
+    "fullpage_at": "1024 全路由 + home 320/1440",
+    "interactions": [
+      "interact-360-menu-open.jpg",
+      "interact-360-faq-open.jpg",
+      "interact-360-scene-selected.jpg",
+      "interact-360-theme-toggled.jpg"
+    ]
+  },
+  "button_matrix": {
+    "evidence": "evidence/button-matrix-2026-12-15.json",
+    "controls": 6,
+    "failures": [],
+    "rows": [
+      { "control": "theme-toggle", "detail": "light->dark, persisted=dark" },
+      { "control": "pipeline-stepper", "detail": "pressed=true active=Camoufox note=当前节点：Camoufox" },
+      { "control": "scene-wall", "detail": "buttons=3 pressed=true" },
+      { "control": "faq", "detail": "open=true visible=true" },
+      { "control": "copy-button", "detail": "copied=true snippet=true reset=true" },
+      { "control": "mobile-menu", "detail": "open=true links=6" }
+    ]
+  },
+  "visual_review": [
+    { "image": "dark-1024-home-full.jpg", "verdict": "pass", "notes": "首屏标题/双 CTA/指标/3D 墙/表格/FAQ/代码块层级清楚；CTA 对比与点击区正常；无横向溢出" },
+    { "image": "light-1024-home-full.jpg", "verdict": "pass", "notes": "浅色主题全局一致；场景面板保持深色作为视觉锚点，正文与卡片对比正常" },
+    { "image": "dark-1024-docs-full.jpg", "verdict": "pass", "notes": "端点半张表可扫；复制按钮可见；标题层级与正文间距正常" },
+    { "image": "dark-1024-benchmarks-full.jpg", "verdict": "pass", "notes": "延迟对比条与数据表对齐；Python 测试 1397 与 facts 一致；‘这些数字不代表什么’三行限制完整" },
+    { "image": "dark-1024-404-full.jpg", "verdict": "pass-after-fix", "notes": "修复前缺主题脚本与站点头尾；现复用 SiteShell，主题/导航/页脚一致，语言切换不再指向不存在的 /en/_not-found/" },
+    { "image": "dark-320-home-full.jpg", "verdict": "pass", "notes": "320 下逐段堆叠，无横向滚动；CTA 全宽可点；指标与表格换行正常" },
+    { "image": "interact-360-menu-open.jpg", "verdict": "pass", "notes": "菜单 6 项均 44px，展开覆盖内容但不遮挡关闭入口；点击后可落地目标路由" },
+    { "image": "interact-360-faq-open.jpg", "verdict": "pass", "notes": "FAQ 展开无跳位，箭头旋转；正文与边框对比正常" },
+    { "image": "interact-360-scene-selected.jpg", "verdict": "pass", "notes": "触屏为静态图；选中 turnstile 后按钮 aria-pressed 与下方说明同步更新" },
+    { "image": "interact-360-theme-toggled.jpg", "verdict": "pass", "notes": "切换后整页转深色并持久化；焦点环可见" }
+  ],
+  "deep_checks": [
+    { "check": "1.5s 窗口内点击场景", "result": "pass", "evidence": "画布挂载前按钮已更新 aria-pressed 与说明；挂载后仍保持选中" },
+    { "check": "水合前首点（B-17）", "result": "known-limitation", "evidence": "延迟 1.5s 注入应用 chunk 时首点丢失，水合后回到默认选中；React 水合行为，未改应用层" },
+    { "check": "3D 挂载时序", "result": "pass", "evidence": "load 后 500ms 无 canvas，约 1.75s 发出 three chunk，3s 内 canvas 出现" },
+    { "check": "慢网 7.5s 上限", "result": "pass", "evidence": "拦截 woff2 延迟 9s 使 load 不触发，canvas 在 8.47s 挂载（7.5s 上限 + chunk 拉取）" },
+    { "check": "3D 挂载 CLS", "result": "pass", "evidence": "挂载前后累计 layout-shift = 0" },
+    { "check": "键盘路径", "result": "pass", "evidence": "Playwright keyboard 用例 + 24 次 Tab 可见焦点环" },
+    { "check": "空/载/错状态", "result": "n/a", "evidence": "静态站点无异步数据源；交互态以复制失败、静态降级、无 WebGL、reduced-motion 覆盖" }
+  ],
+  "known_issues": [
+    { "severity": "P2", "issue": "水合完成前的首点会丢失（B-17）", "decision": "React 水合语义；E2E 重试缓解，应用层不接管" },
+    { "severity": "P3", "issue": "主题按钮用 ☾/☀ 文本字形，跨平台字形宽度不一", "decision": "有 aria-label/title，功能不受影响；换 SVG 图标留待下批" },
+    { "severity": "P3", "issue": "headless SwiftShader 下 3D 观感弱", "decision": "真机 GPU 待验，静态降级与数据完整" }
+  ]
+}

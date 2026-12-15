@@ -400,3 +400,22 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 门禁抖动修复 | Done | `verify-site.mjs` axe 前等入场动画收敛（480 ms 淡入实测 4.07，稳态 >4.5）；连跑 3 次 0 违规 |
 | 剩余 | — | 预算收紧 145,000 待 CI 连续 3 次稳定；P-06 待授权 |
 
+## 批次：性能批次 UI 收口与门禁加固（2026-12-16，`6da5305` + 复审修复）
+
+> 承 2026-12-15 性能批次。修掉四类验收暴露的 404 可用性问题与工具噪声，补足 UI 证据。
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| 404 页整站外壳 | Done | `global-not-found.tsx` 复用 `SiteShell`；主题/导航/页脚一致 |
+| 语言切换未知路由 | Done | `SiteHeader.languageTarget` 只映射 `PAGES`；basepath 门禁 27 链接 0 失败 |
+| CSS 解析属性顺序 | Done | `check-bundle.mjs` 整段 `<link>` 解析；乱序 fixture 读出 35 B 且 exit 0，无样式表 fixture exit 1 |
+| 工具健壮性 | Done | `check-basepath` 先还原中断备份；三脚本支持 `CHROME_PATH`；矩阵 browser 移入 finally |
+| axe 空等 | Done | `settleAnimations` 只等 `document.timeline` 有限次数动画；14 路由 0 违规，51 s |
+| E2E 竞态 | Done | wall 用例改页内 MutationObserver 记挂载时刻，断言 ≥1400 ms after load；单跑通过 |
+| UI 截图 | Done | 132 张 16 路由面 × 4 视口 × 2 主题 + 4 交互态，failures=0；`evidence/site-ui-acceptance-2026-12-15.json` |
+| 按钮矩阵 | Done | 6 控件 / 0 失败 |
+| 本地门禁 | Done | build/bundle 144,123、E2E 55/55、basepath 14/27/0、load 6000/0、LHCI 桌面 100×4 / 移动 100·99 |
+| 复审 | Done | r1 PASS（0 P0/P1，5 P2）；2 条 P2 落地后 r2 复跑；`evidence/code-review-site-2026-12-16-perf-r*.md` |
+| 部署 + 线上验收 | Pending | 待提交/推送后部署并跑 live-e2e + HTTP 矩阵 |
+
+

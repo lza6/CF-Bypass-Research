@@ -32,9 +32,9 @@
 - [未验证/能力边界] 真实挑战站点 stealth：`scripts/turnstile_graft_e2e.py` 用官方恒通过测试 key + 本地 Chromium（无 CloakBrowser C++ 补丁），只证明机械链路（加载→回调→token 注入→verify 200），不代表真实挑战成功率。
 - [许可] `captchas/` 为上游仓库维护分支，归属待书面确认（NOTICE pending）。
 - [站点/P2] `live-e2e` 交互段仍是单 try 结构，一次瞬断即判失败，待拆为可重试步骤。
-- [站点工具/P2，2026-12-14 复审] `live-e2e.mjs` / `button-matrix.mjs` 未传 `executablePath: process.env.CHROME_PATH`，而 README 把 `CHROME_PATH` 写成"包未安装浏览器时的 Chromium 路径"、`verify-site.mjs` 已照此实现 → 无 bundled Chromium 的机器上 `npm run test:live`/`test:matrix` 会在 launch 失败。未在本轮修：两行改动会让 `site-tooling` 域复审（12 分钟）与整轮聚合（40 分钟）作废重跑，收益不抵成本；记 backlog 首位，下次动这两个脚本时顺手带上。临时绕过：`npx playwright install chromium`。
-- [站点工具/P2，2026-12-14 复审] `check-basepath.mjs` 只在 `finally` 恢复 `out/`：`npm run build` 中途 Ctrl-C 会把带前缀的产物留在 `out/`、真产物困在 `out.__basepath_backup`，而下次运行开头就删该备份 → `serve:out`/`test:load` 会拿带前缀的链接跑出假失败。触发条件=人工中断，未修。
-- [站点工具/P2，2026-12-14 复审] `live-e2e.mjs` 的交互/截图/39 视口矩阵共用一个 try/catch：一个交互失败会跳过后面的视口矩阵，JSON 里 `viewports: []` 读起来像"没跑"；`button-matrix.mjs` 的 `chromium.launch()` 在 kill 子进程的 try/finally 之外，launch 失败会留下占用 3104 端口的服务。均未修。
+- [站点工具/已修 2026-12-15] `live-e2e.mjs` / `button-matrix.mjs` / `ui-shots.mjs` 均支持 `CHROME_PATH`（`executablePath: process.env.CHROME_PATH || undefined`），与 `verify-site.mjs` 一致；无 bundled Chromium 的机器按 README 指路径即可。
+- [站点工具/已修 2026-12-15] `check-basepath.mjs` 运行开头先还原上次中断遗留的 `out.__basepath_backup`，再取新快照；人工 Ctrl-C 不再把带前缀产物留成下一次的输入。
+- [站点工具/P2，2026-12-14 复审] `live-e2e.mjs` 的交互/截图/39 视口矩阵共用一个 try/catch：一个交互失败会跳过后面的视口矩阵，JSON 里 `viewports: []` 读起来像"没跑"。未修（本轮只修 launch 端口泄漏：`button-matrix.mjs` 的 browser 变量提到 try 外并在 finally 关闭）。
 - [站点/P2，2026-12-14 复审] `SceneShell` 的 `.scene__labels` overlay 是 `aria-hidden`，等价信息在下方列表/表格；≤640px 隐藏 overlay 不丢语义（复审两次按「手机丢解释」提出，实测不成立，记录以免再辩）。
 - [站点/P2，2026-12-14 复审] `Reveal` 的 `delay` 在 `animation-timeline: view()` + 显式 `animation-range` 下确实失效：卡片不再逐个入场（线上探针实测滚动前后 opacity 均为 1，不存在一直透明的内容）。属观感问题，`--reveal-delay` 与 `delay` prop 目前是死参数；下次动动效时改成按项 `animation-range` 偏移或直接删掉该 prop。
 - [站点工具/已文档化，2026-12-14] `test:matrix`/`test:e2e`/`verify:site` 都假设 `out/` 是无前缀产物；部署脚本与 `test:basepath` 会把它留成带前缀的导出，此时在根路径服务 → 资源 404 → 点击落在水合前 → 4/6 假失败（今日实测）。README 已写明「先以空 SITE_BASE_PATH 重建」；判据：`grep -c '/CF-Bypass-Research/_next' site/out/index.html` 应为 0。
@@ -49,3 +49,8 @@
 - [站点/外部抖动] live-e2e 首跑偶发首页 `networkidle` 45s 超时（GitHub Pages 冷启动），重跑 failures=0；属托管抖动，重跑即可，不要靠放宽超时掩盖。
 - [站点/复审遗留] r7 PASS 的 3 条 P2 登记 B-29..B-31（末条目窗口无界、锚点不吃空白、facts 缺失时静默跳过）；当前数据路径不可达（该条目不在数组末尾、facts 正常可读）。
 - [站点/不做] B-28（削减 1024 full-page 矩阵）判定不做：全页截图集合本身就是逐图审计证据。
+
+## 2026-12-16（性能批次 UI 收口）
+- [站点/已修] 导出 404 页曾只有裸 HTML（无主题脚本、无站点头尾），深色系统下白闪且与整站割裂 → `global-not-found.tsx` 改为复用 `SiteShell`；`ui-shots` 的 PAGES 补 `/404/` 与 `/_not-found/`，132 张覆盖 16 个路由面。
+- [站点/已修] 404 页语言切换曾把未知路径硬拼成 `/en/_not-found/`（404 链接）→ `SiteHeader.languageTarget` 只映射 `PAGES` 里的已知路由，未知路由回对方语言首页；`test:basepath` 14 页 / 27 链接 / 0 失败抓出并复验。
+- [站点/已知限制] `ui-shots` 在 headless SwiftShader 下 3D 场景只有弱观感；真机 GPU 观感待人工看，静态降级与数据完整不受影响。
