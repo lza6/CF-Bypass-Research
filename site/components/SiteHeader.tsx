@@ -7,12 +7,16 @@ import { stripBasePath, withBasePath } from "@/lib/paths";
 import ThemeToggle from "@/components/ThemeToggle";
 
 function languageTarget(locale: Locale, pathname: string): string {
+  // Unknown routes (404/_not-found) have no counterpart page; fall back to the
+  // other locale's home instead of minting /en/_not-found/.
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  const pages = Object.values(PAGES);
   if (locale === "zh") {
-    if (pathname === "/") return "/en/";
-    return `/en${pathname}`;
+    const match = pages.find((page) => page.zh.replace(/\/+$/, "") === clean);
+    return match ? match.en : "/en/";
   }
-  if (pathname === "/en/") return "/";
-  return pathname.replace(/^\/en/, "") || "/";
+  const match = pages.find((page) => page.en.replace(/\/+$/, "") === clean);
+  return match ? match.zh : "/";
 }
 
 export default function SiteHeader({
