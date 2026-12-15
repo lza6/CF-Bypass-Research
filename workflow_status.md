@@ -3,7 +3,7 @@
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
 > 最近更新：2026-12-11（公开站前端增强批次 + 四轨验收补齐）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
-## 当前批次：公开站前端增强（计划书/Web前端增强开发计划指南.md）
+## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
 | 节点 | 状态 | 证据 |
 |---|---|---|
@@ -28,7 +28,7 @@ lint ✓ · typecheck ✓ · build ✓（NODE_ENV=production）· CSP ✓ · con
 
 证据文件：`evidence/site-frontend-2026-12-11.json`。`plans/证据/ui-v1/site-verify.json` 保持父提交版本（生成于含用户 6.7.0 批次的工作树，不冒充本树证据），待 6.7.0 批次收口时一并刷新。
 
-## 批次：公开站 Vibe-Coding 视觉升级（2026-12-12，计划书/站点Vibe-Coding升级计划指南.md）
+## 批次：公开站 Vibe-Coding 视觉升级（2026-12-12，plans/archive/plans-20261215/站点Vibe-Coding升级计划指南.md）
 
 拍板：P-1=A+B（OKLCH 同批）、P-2=M1–M5 全量、P-3=D1+D2+D3 全量。单批落地，一次全量验证。
 
@@ -88,7 +88,7 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 
 ## 批次：站点四类深度验收与缺陷收口（2026-12-12 第二轮）
 
-计划源：`计划书/站点全貌盘点与四类深度验收编排-20261212.md`。拍板：复审原通道重试 / 关键词补内容承载 / 保留视差+数字滚动并回写 / 后端批次接手。
+计划源：`plans/archive/plans-20261215/站点全貌盘点与四类深度验收编排-20261212.md`。拍板：复审原通道重试 / 关键词补内容承载 / 保留视差+数字滚动并回写 / 后端批次接手。
 
 - **W3 缺陷修复（全部落地）**：D-01 关键词承载（how 第 6 节承担 bot management/puppeteer/nodriver/curl_cffi/JA3；docs 补 cf_clearance 复用段；FAQ 每语言 7→8 条 ScraperAPI 对照）；D-02 `check-seo-freshness` 拒绝未来日期（1 天时区容差）；D-03 `deploy-gh-pages.ps1` 脏 site/ 标 `-dirty`；CodeBlock 复制三态（clipboard→execCommand→失败文案，6 调用点双语）；`benchmarks.tests.python` 1313→1331 对齐 facts。
 - **W2 按钮级矩阵**：`site/tests/e2e/controls.spec.ts` 5 用例（墙场景↔等价表 `aria-current` 联动、三内链真实落地、复制失败显式提示、关键词承载断言、skip-link+主题切换后控件）；全量 e2e **46/46**（2026-12-12 实测）；`plans/证据/site-v2/matrix-*.jpg`。
@@ -363,3 +363,19 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | Agent 管理 Agent | WebSearch 返回空结果（检索后端不可用）；转本地取证得 2 项：B-32 构建不可重现（三次部署 build id 全不同）、B-33 `npm audit` 需显式官方 registry（实测 0 漏洞） | `计划书/backlog-2026-12-12.md` 第五轮 |
 | 依赖审计 | `npm audit --registry=https://registry.npmjs.org --omit=dev` → 0 vulnerabilities | 命令输出 |
 | 停止条件 | 检索通道不可用；剩余项（B-32）需完整验收轮，本轮不挂机空转 | 同上 |
+
+## 批次：计划文档归档删除（2026-12-15 第四批次，用户拍板后执行）
+
+> 用户选择「归档删除 5 份已闭环文档」。按 `.agent/skills/plan-doc-audit.md` 的四条门槛执行：归档 → sha256 比对全等 → 解耦引用 → 删除原件 → 历史报告加解析注记 → manifest。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 归档 | 5 份副本 + `archive-manifest.md`（含逐份 sha256、删除清单、回滚命令） | `plans/archive/plans-20261215/` |
+| 校验 | 删除前逐份比对归档副本与原件 sha256 全等（5/5） | manifest §2 |
+| 引用解耦 | 7 个文件共 24 处指向改为 `plans/archive/plans-20261215/…` | manifest §3 |
+| 删除 | 5 份原件删除；`计划书/` 由 17 份降至 12 份 | git status 显示 5 个 D |
+| 历史留痕 | `计划文档审计-20261212/-20261213/-20261213-final` 各加一行解析注记，判定表不改写（改写即伪造历史） | 三份文件头 |
+| 保留判定 | `站点四类验收差距审计与执行编排.md` 保留：W0 审计历史记录，仍被状态源引用 | `计划书/计划文档审计-20261215.md` §3 |
+| 非 md 引用 | `evidence/{landing-page-2026-12-12,site-frontend-2026-12-11}.json` 的 `files_changed` 保留原名——当时批次的实际改动记录，属证据 | manifest §5 |
+| 回滚 | `git checkout <sha> -- 计划书/<name>.md` 或复制归档副本 | manifest §1 |
+| 门禁 | `check-acceptance` 仍通过（本轮不动站点代码） | 本地实跑 |
