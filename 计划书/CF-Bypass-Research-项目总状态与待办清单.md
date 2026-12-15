@@ -104,7 +104,7 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | 独立复审 | r1 PASS（0 P0/P1，5 P2；1108 s）；2 条 P2 落地 → r2 运行中 | `evidence/code-review-site-2026-12-16-perf-r1.md` |
 | 部署 | gh-pages `c38d900`（导出 `be42a96`）；回滚点 `29112d4` | `deploy: static export be42a96` |
 | 线上验收 | live-e2e 14 路由 / 39 视口 / failures=0；HTTP 矩阵 24/24 | `evidence/live-e2e-2026-12-16.json`、`evidence/site-http-2026-12-16.json` |
-| 发布 | tag `site-2026-12-16` | 见 GitHub Release 与 `reports/release-site-2026-12-16.md` |
+| 发布 | tag `site-2026-12-16` | 见 GitHub Release 与 `reports/release-site-2026-12-16.md`；`ci` 49667285947 / `site-ci` 49667846256 双绿（`c6504a8`） |
 
 ## 1. 当前基线（2026-11-30 审计实测）
 
