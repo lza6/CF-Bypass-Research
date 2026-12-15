@@ -12,7 +12,7 @@ export default defineConfig({
     ...(process.env.CHROME_PATH ? { launchOptions: { executablePath: process.env.CHROME_PATH } } : {}),
   },
   webServer: {
-    command: 'python -m http.server 3100 --directory out',
+    command: 'node scripts/serve-static.mjs 3100 out',
     url: BASE,
     reuseExistingServer: true,
     timeout: 30_000,

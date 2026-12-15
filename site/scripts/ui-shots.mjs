@@ -4,10 +4,9 @@
 // Usage: node scripts/ui-shots.mjs [baseUrl] [outDir]
 // Requires a static server on baseUrl (default http://127.0.0.1:3100).
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES as ROUTE_MANIFEST } from '../content/site.ts';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:3100';
 // Resolve against this script so the output lands in the repo regardless of cwd.
@@ -20,11 +19,47 @@ const VIEWPORTS = [
   { name: '1024', width: 1024, height: 900 },
   { name: '1440', width: 1440, height: 900 },
 ];
-// Derived from the route manifest so a new page is captured automatically.
-const PAGES = Object.entries(ROUTE_MANIFEST).flatMap(([key, page]) => [
-  { name: key, path: page.zh },
-  { name: `en-${key}`, path: page.en },
-]);
+// Kept as plain data (Node 20 safe); the exported out/ tree is scanned below
+// and any route missing from this table aborts the run instead of being silently
+// skipped by the screenshot gate.
+const PAGES = [
+  { name: 'home', path: '/' },
+  { name: 'how', path: '/how-it-works/' },
+  { name: 'benchmarks', path: '/benchmarks/' },
+  { name: 'docs', path: '/docs/' },
+  { name: 'security', path: '/security/' },
+  { name: 'changelog', path: '/changelog/' },
+  { name: 'styleguide', path: '/styleguide/' },
+  { name: 'en-home', path: '/en/' },
+  { name: 'en-how', path: '/en/how-it-works/' },
+  { name: 'en-benchmarks', path: '/en/benchmarks/' },
+  { name: 'en-docs', path: '/en/docs/' },
+  { name: 'en-security', path: '/en/security/' },
+  { name: 'en-changelog', path: '/en/changelog/' },
+  { name: 'en-styleguide', path: '/en/styleguide/' },
+];
+
+function discoverRoutes(root) {
+  const found = [];
+  const walk = (dir, prefix) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      const stat = statSync(full);
+      if (stat.isDirectory()) walk(full, `${prefix}${name}/`);
+      else if (name === 'index.html') found.push(prefix || '/');
+    }
+  };
+  if (existsSync(root)) walk(root, '/');
+  return found;
+}
+
+const OUT_DIR = fileURLToPath(new URL('../out', import.meta.url));
+const known = new Set(PAGES.map((page) => page.path));
+const missing = discoverRoutes(OUT_DIR).filter((path) => !known.has(path));
+if (missing.length) {
+  console.error(`ui-shots: ${missing.length} exported route(s) missing from the screenshot table: ${missing.join(', ')}`);
+  process.exit(1);
+}
 
 // Full-page captures are expensive (7000-9000px tall); keep them only where
 // the whole document matters: the two extreme viewports for the home page,

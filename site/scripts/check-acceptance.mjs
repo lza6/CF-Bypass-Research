@@ -95,6 +95,10 @@ const PROD_PATHS = [
   'site/scripts',
   'site/tests',
   'site/next.config.ts',
+  'site/tsconfig.json',
+  'site/postcss.config.mjs',
+  'site/next-env.d.ts',
+  'site/fonts',
   'site/package.json',
   'site/package-lock.json',
   'site/playwright.config.ts',
@@ -138,10 +142,18 @@ if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.cod
   } catch (error) {
     fail(`cannot diff/status production paths: ${error.message}`);
   }
+  if (process.env.ACCEPTANCE_REQUIRE_MASTER === '1') {
+    try {
+      git(['merge-base', '--is-ancestor', summary.code_sha, 'origin/master']);
+    } catch {
+      fail(`code_sha ${summary.code_sha} is not on origin/master; acceptance must be merged first`);
+    }
+  }
   if (!Number.isNaN(generatedAt)) {
     try {
       const commitMs = Date.parse(git(['show', '-s', '--format=%cI', summary.code_sha]));
-      if (generatedAt < commitMs) fail('generated_at predates code_sha');
+      // Allow 15 minutes of clock skew between the generating host and git.
+      if (generatedAt + 900_000 < commitMs) fail('generated_at predates code_sha by more than 15m');
     } catch {
       fail('cannot read code_sha commit time');
     }
@@ -159,15 +171,17 @@ if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) 
 if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {
   fail('tests.e2e_local must be a positive integer');
 }
-try {
-  const facts = JSON.parse(
-    git(['show', `${summary.code_sha}:docs/facts.json`])
-  );
-  if (summary.facts?.python_tests !== facts.python_tests) {
-    fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
+if (typeof summary.code_sha === 'string' && /^[0-9a-f]{7,40}$/.test(summary.code_sha)) {
+  try {
+    const facts = JSON.parse(
+      git(['show', `${summary.code_sha}:docs/facts.json`])
+    );
+    if (summary.facts?.python_tests !== facts.python_tests) {
+      fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
+    }
+  } catch (error) {
+    fail(`cannot read docs/facts.json at code_sha: ${error.message}`);
   }
-} catch (error) {
-  fail(`cannot read docs/facts.json at code_sha: ${error.message}`);
 }
 if (summary.tracks?.review?.covered_sha !== summary.code_sha) {
   fail('review.covered_sha must equal code_sha');

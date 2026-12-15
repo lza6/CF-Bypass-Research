@@ -71,9 +71,15 @@ test("every route stays inside 320px", async ({ page }) => {
 
 test("200% root font size does not overflow the narrow layout", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  for (const route of ["/", "/docs/"]) {
+  const routes = [...new Set(Object.values(PAGES).flatMap((page) => [page.zh, page.en]))];
+  for (const route of routes) {
     await page.goto(route, { waitUntil: "networkidle" });
     await page.addStyleTag({ content: "html { font-size: 32px; }" });
+    const applied = await page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    );
+    // Guard the guard: :root rules would outrank `html` and silently no-op it.
+    expect(applied, `${route}: injected font size did not apply`).toBe("32px");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

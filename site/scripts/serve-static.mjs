@@ -1,12 +1,25 @@
 // Minimal static server for the exported site (local acceptance and load tests).
 // Usage: node scripts/serve-static.mjs [port] [dir]
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
 const PORT = Number(process.argv[2] || 3101);
 const ROOT = resolve(process.argv[3] || 'out');
 const PREFIX = (process.argv[4] || '').replace(/\/+$/, '');
+
+// Guard the acceptance workflow: deploying leaves out/ built with a basePath,
+// and serving that at the origin looks like an unstyled page (unstyled pages
+// then fail 320/overflow tests for the wrong reason). Refuse to serve it.
+if (!PREFIX && existsSync(join(ROOT, 'index.html'))) {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  if (/src="\/[^/"']+\/_next\//.test(html)) {
+    console.error(
+      'serve-static: out/ is a basePath build (assets under /<prefix>/_next). Rebuild with an empty SITE_BASE_PATH before local acceptance.',
+    );
+    process.exit(1);
+  }
+}
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',

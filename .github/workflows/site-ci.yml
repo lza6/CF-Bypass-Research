@@ -60,10 +60,14 @@ jobs:
       - name: Bundle budget
         run: npm run test:bundle
 
-      - name: Fetch gh-pages deploy ref
-        run: git -C .. fetch --depth=1 origin gh-pages
+      - name: Fetch master and gh-pages refs
+        run: |
+          git -C .. fetch --depth=50 origin master:refs/remotes/origin/master
+          git -C .. fetch --depth=1 origin gh-pages
 
       - name: Acceptance pointers
+        env:
+          ACCEPTANCE_REQUIRE_MASTER: ${{ github.event_name == 'push' && '1' || '0' }}
         run: node scripts/check-acceptance.mjs
 
       - name: Content, tokens, contrast, SEO freshness
