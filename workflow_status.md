@@ -329,3 +329,23 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 独立复审 | claude -p 四轮：r1 FAIL（3 P1）、r2 FAIL（1 P1/5 P2）、r3 FAIL（1 P1/6 P2，另一次 1800s 超时重跑）、r4 **PASS**（0 P0/0 P1，5 条 P2 建议） | `evidence/code-review-site-2026-12-15-r4.md` |
 | 四轨汇总 | `evidence/site-acceptance.json`：code `d18c60d`、deploy `8f4d506`、facts 1397、e2e 54，新增 realcalls 轨；`check-acceptance` 通过 | `evidence/site-acceptance.json` |
 | CI | 首跑 site-ci 在 contrast-more `/` 报 2 个 axe color-contrast 节点（本机与重跑不复现，判定 CI 渲染抖动）；同 commit 重跑双绿 | run 49475710578 |
+
+## 批次：r4 复审 P2 收口 —— 验收门禁的绑定与自证（2026-12-15 第二批次）
+
+> 承接上一批的四轨验收。目标不是再加功能，而是让验收汇总说得清"它描述的是哪份代码、哪次部署、页面上的数字对不对"，并把线上移动菜单的平凡断言换成真断言。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| B-24 移动菜单 | 改为按 `origin+pathname` 选首个非当前路由；线上实测点 `/CF-Bypass-Research/how-it-works/`，200 且落地，`menuIsOtherRoute=true` | `site/scripts/live-e2e.mjs`、`evidence/live-e2e-2026-12-15.json` |
+| B-25 部署绑定 | 门禁解析 `deploy.gh_pages` 后要求标题 `deploy: static export <code_sha 前缀>`，`-dirty` 判失败；部署脚本在导出无变化时写 `--allow-empty` 提交重新签署（已签署同一 SHA 时幂等） | `site/scripts/check-acceptance.mjs`、`scripts/deploy-gh-pages.ps1` |
+| B-26 SHA 归一 | `export_sha`/`review.covered_sha` 用 `rev-parse` 归一后比较；40 位 vs 短 SHA 实测不再误报 | 同上 |
+| B-27 页面数字 | 门禁直读 `site/data/benchmarks.ts` 的 `tests.python` 与 `docs/facts.json` 比对，按 `id:` 锚点取条目窗口；多行/单行/单行数组三种排版实测正确，`value` 在 `id` 前判找不到 | 同上 |
+| B-28 判定不做 | 1024 全页截图矩阵保留：全页集合本身就是逐图审计证据 | `计划书/backlog-2026-12-12.md` |
+| 门禁反向自测 | 错部署 / facts 漂移 / 不存在的部署 SHA → 三条必红；40 位 vs 短 SHA → 不误报 | `evidence/site-acceptance-batch-2026-12-15-p2.json` |
+| 部署 | gh-pages `7a8f835`（导出 `7d36ba2`），Pages build 1467016097 built | GitHub Pages |
+| 线上验收 | `test:live` 14 路由 / 39 视口 / axe 0 / failures=0；首跑一次首页 `networkidle` 45s 超时，同部署重跑 0 失败（托管冷启动抖动，未放宽超时） | `evidence/live-e2e-2026-12-15.json` |
+| 独立复审 | claude -p 三轮：r5 PASS（4 P2，3 条已修）、r6 FAIL（2 P1 + 2 P2，全部修复）、r7 PASS（0 P0/0 P1，3 条 P2 登记 B-29..B-31 后按 3 轮上限收口） | `evidence/code-review-site-2026-12-15-r{5,6,7}.md` |
+| 汇总与门禁 | `evidence/site-acceptance.json`：code/export `7d36ba2`、deploy `7a8f835`、review= r7；本地与 CI 均通过 | 同上 |
+| CI | `site-ci` 49487090405 success、`ci` 49487090511 success（head `14262d7`） | GitHub Actions |
+| 依赖审计 | `npm audit --registry=https://registry.npmjs.org --omit=dev`：0 vulnerabilities（项目默认 registry 是 npmmirror，未实现审计端点） | 本批命令 |
+| 发布 | 本轮只改验收工具与部署脚本，站点对外表现无变化，未打新 tag；`site-2026-12-15` Release 仍指向功能基线 | GitHub Releases |
