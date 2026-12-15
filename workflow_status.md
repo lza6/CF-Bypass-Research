@@ -349,3 +349,17 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | CI | `site-ci` 49487090405 success、`ci` 49487090511 success（head `14262d7`） | GitHub Actions |
 | 依赖审计 | `npm audit --registry=https://registry.npmjs.org --omit=dev`：0 vulnerabilities（项目默认 registry 是 npmmirror，未实现审计端点） | 本批命令 |
 | 发布 | 本轮只改验收工具与部署脚本，站点对外表现无变化，未打新 tag；`site-2026-12-15` Release 仍指向功能基线 | GitHub Releases |
+
+## 批次：计划文档审计增量轮与规则固化（2026-12-15 第三批次）
+
+> 承接同日 r4 P2 收口批次。本轮范围限定在"文档与规则"，不动代码：重裁计划文档闭环状态、把工程规则写进 `AGENTS.md`、做一轮 Agent 管理 Agent 取证。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 计划文档审计 | 17 份逐份复裁：删除 0、归档 0；5 份已闭环文档仍被状态源与各指南引用 6–14 处，删除门槛"无引用"不满足 | `计划书/计划文档审计-20261215.md` |
+| 上轮以来的变化 | 仅 3 份文档有实质改动（backlog、架构UIUX §15、总状态清单），无新增计划文档 | 同上 §1 |
+| 规则固化 | `AGENTS.md` 新增"工程规则"8 条：先读记忆与技能、先读代码再改、先思考再动手、验收与证据、禁止假闭环、回滚与留痕、审查零容忍、禁止重复造轮子 | `AGENTS.md` |
+| 骨架核对 | `policy.md`、`test_ledger.md`、`workflow_status.md`、`evidence/` 均在位；缺失的 `.agent/rules.md` 由 `AGENTS.md` + `.agent/skills/` 承载，不另建重复文件 | 本批 `ls` |
+| Agent 管理 Agent | WebSearch 返回空结果（检索后端不可用）；转本地取证得 2 项：B-32 构建不可重现（三次部署 build id 全不同）、B-33 `npm audit` 需显式官方 registry（实测 0 漏洞） | `计划书/backlog-2026-12-12.md` 第五轮 |
+| 依赖审计 | `npm audit --registry=https://registry.npmjs.org --omit=dev` → 0 vulnerabilities | 命令输出 |
+| 停止条件 | 检索通道不可用；剩余项（B-32）需完整验收轮，本轮不挂机空转 | 同上 |
