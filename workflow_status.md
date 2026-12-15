@@ -326,5 +326,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 压测 | 6000 请求 / 32 并发：0 错误、2,333 RPS、p95 20.58ms、p99 27.48ms | `evidence/site-loadtest-2026-12-14.json` |
 | Lighthouse | 桌面与移动 98–100 / 100 / 100 / 100，LCP 1.2–1.6s、CLS 0 | `.lighthouseci*` |
 | 线上交互 | 部署 gh-pages `654b2a3`（导出 `704e81f`）；live 14 路由/39 视口/failures=0；复制（精确内容）、FAQ、页脚、CTA、场景、移动菜单、导航、语言、404、主题、步进器全部真实点击 | `evidence/live-e2e-2026-12-15.json` |
-| 独立复审 | claude -p 三轮：r1 FAIL（3 P1）、r2 FAIL（1 P1/5 P2）、r3 运行结果见 `evidence/code-review-site-2026-12-15-r3.md` | 复审报告 |
-| 四轨汇总 | `evidence/site-acceptance.json` 更新为当前 code/deploy/测试数/审查报告，并新增 realcalls 轨 | 待最终回填 |
+| 独立复审 | claude -p 四轮：r1 FAIL（3 P1）、r2 FAIL（1 P1/5 P2）、r3 FAIL（1 P1/6 P2，另一次 1800s 超时重跑）、r4 **PASS**（0 P0/0 P1，5 条 P2 建议） | `evidence/code-review-site-2026-12-15-r4.md` |
+| 四轨汇总 | `evidence/site-acceptance.json`：code `d18c60d`、deploy `8f4d506`、facts 1397、e2e 54，新增 realcalls 轨；`check-acceptance` 通过 | `evidence/site-acceptance.json` |
+| CI | 首跑 site-ci 在 contrast-more `/` 报 2 个 axe color-contrast 节点（本机与重跑不复现，判定 CI 渲染抖动）；同 commit 重跑双绿 | run 49475710578 |

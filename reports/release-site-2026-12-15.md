@@ -20,7 +20,7 @@
 - 压测 6000 请求 / 32 并发：0 错误、2,333 RPS、p95 20.58ms、p99 27.48ms。
 - Lighthouse 桌面与移动：98–100 / 100 / 100 / 100，LCP 1.2–1.6s、CLS 0。
 - 线上 `test:live`：14 路由 / 39 视口 / failures=0，导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单全部真实点击通过。
-- 独立复审：`review_diff.py --base 7dad27e --paths site`（claude -p），轮次与最终 VERDICT 见 `evidence/code-review-site-2026-12-15-r4.md` 与 workflow_status。
+- 独立复审：`review_diff.py --base 7dad27e --paths site`（claude -p），四轮：r1/r2/r3 的 P0/P1 全部修复；r4 **PASS**（0 P0/0 P1，5 条 P2 建议登记 backlog B-24..B-28）。
 
 ## 回滚
 
