@@ -182,40 +182,62 @@ if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) 
   // Bind the recorded deploy to the recorded export: deploy-gh-pages.ps1 writes
   // the subject "deploy: static export <sha>", so a summary naming a deploy that
   // does not correspond to its code_sha is caught here instead of only checking
-  // that the commit object exists.
-  const exportSubjectSha = fullSha(summary.code_sha);
-  try {
-    const subject = git(['show', '-s', '--format=%s', summary.deploy.gh_pages]);
-    if (!exportSubjectSha || !subject.includes(`static export ${exportSubjectSha.slice(0, 7)}`)) {
-      fail(`deploy.gh_pages subject "${subject}" does not name code_sha ${summary.code_sha}`);
+  // that the commit object exists. A dirty-tree deploy fails: its bytes came
+  // from somewhere HEAD does not contain.
+  const deploySha = fullSha(summary.deploy.gh_pages);
+  const exportSha = fullSha(summary.code_sha);
+  if (deploySha) {
+    try {
+      const subject = git(['show', '-s', '--format=%s', deploySha]);
+      const record = /^deploy: static export ([0-9a-f]{7,40})(-dirty)?$/.exec(subject);
+      if (!record) {
+        fail(`deploy.gh_pages subject "${subject}" is not a deploy record`);
+      } else if (record[2]) {
+        fail(`deploy.gh_pages was built from a dirty tree: "${subject}"`);
+      } else if (!exportSha || !exportSha.startsWith(record[1])) {
+        fail(`deploy.gh_pages subject "${subject}" does not name code_sha ${summary.code_sha}`);
+      }
+    } catch (error) {
+      fail(`cannot read deploy.gh_pages subject: ${error.message}`);
     }
-  } catch (error) {
-    fail(`cannot read deploy.gh_pages subject: ${error.message}`);
   }
 }
 if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {
   fail('tests.e2e_local must be a positive integer');
 }
 if (typeof summary.code_sha === 'string' && /^[0-9a-f]{7,40}$/.test(summary.code_sha)) {
+  let facts;
   try {
-    const facts = JSON.parse(
+    facts = JSON.parse(
       git(['show', `${summary.code_sha}:docs/facts.json`])
     );
     if (summary.facts?.python_tests !== facts.python_tests) {
       fail(`facts.python_tests ${summary.facts?.python_tests} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
     }
-    // The page renders site/data/benchmarks.ts, not facts.json. Assert the
-    // rendered number too so this gate alone cannot pass while /benchmarks
-    // displays a count that contradicts the facts source.
-    const benchmarks = git(['show', `${summary.code_sha}:site/data/benchmarks.ts`]);
-    const rendered = benchmarks.match(/id:\s*"tests\.python"[\s\S]{0,240}?value:\s*(\d+)/);
-    if (!rendered) {
-      fail('cannot find tests.python in site/data/benchmarks.ts at code_sha');
-    } else if (Number(rendered[1]) !== facts.python_tests) {
-      fail(`rendered tests.python ${rendered[1]} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
-    }
   } catch (error) {
     fail(`cannot read docs/facts.json at code_sha: ${error.message}`);
+  }
+  // The page renders site/data/benchmarks.ts, not facts.json. Assert the
+  // rendered number too so this gate alone cannot pass while /benchmarks
+  // displays a count that contradicts the facts source.
+  let benchmarks;
+  try {
+    benchmarks = git(['show', `${summary.code_sha}:site/data/benchmarks.ts`]);
+  } catch (error) {
+    fail(`cannot read site/data/benchmarks.ts at code_sha: ${error.message}`);
+  }
+  if (benchmarks) {
+    // Scope the lookup to the entry's own object so a reordered field cannot
+    // pick up a neighbouring benchmark's value.
+    const entry = benchmarks
+      .split(/\n\s*\{\s*\n/)
+      .find((block) => /id:\s*"tests\.python"/.test(block));
+    const rendered = entry?.match(/value:\s*(\d+)/);
+    if (!rendered) {
+      fail('cannot find tests.python value in site/data/benchmarks.ts at code_sha');
+    } else if (Number(rendered[1]) !== facts?.python_tests) {
+      fail(`rendered tests.python ${rendered[1]} != docs/facts.json@${summary.code_sha} ${facts?.python_tests}`);
+    }
   }
 }
 const reviewFull = fullSha(summary.tracks?.review?.covered_sha);

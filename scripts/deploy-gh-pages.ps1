@@ -73,10 +73,19 @@ try {
   git -C $worktree add -A
   if ($LASTEXITCODE) { throw 'git add failed' }
   git -C $worktree diff --cached --quiet
-  if ($LASTEXITCODE -eq 0) {
-    Write-Host 'nothing to deploy (export identical to previous deploy)'
+  $identical = $LASTEXITCODE -eq 0
+  $ErrorActionPreference = 'Continue'
+  # A fresh gh-pages branch has no commits; git log writes to stderr and we want
+  # an empty subject there, not a terminating error.
+  $headSubject = git -C $worktree log -1 --format=%s 2>$null
+  $ErrorActionPreference = $prevEap
+  if ($identical -and $headSubject -eq "deploy: static export $sha") {
+    Write-Host "nothing to deploy (gh-pages already attests export $sha)"
   } else {
-    git -C $worktree commit -m "deploy: static export $sha"
+    # An identical export still gets an (empty) commit: the acceptance gate binds
+    # deploy.gh_pages to code_sha through this subject line, so re-attesting the
+    # same bytes against a new commit must be recordable.
+    git -C $worktree commit --allow-empty -m "deploy: static export $sha"
     if ($LASTEXITCODE) { throw 'git commit failed' }
     git -C $worktree push $Remote gh-pages
     if ($LASTEXITCODE) { throw 'git push failed' }

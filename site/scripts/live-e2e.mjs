@@ -380,32 +380,45 @@ try {
       const mobilePage = await mobile.newPage();
       await mobilePage.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
       const menu = mobilePage.locator('details.mobile-menu');
-      const startUrl = mobilePage.url();
+      // Route identity ignores the fragment and trailing slash: a nav link that
+      // only differs from the current page by "#section" is not a navigation.
+      const routeKey = (href) => {
+        const resolved = new URL(href, BASE);
+        return resolved.origin + resolved.pathname.replace(/\/+$/, '');
+      };
+      const startKey = routeKey(mobilePage.url());
       await menu.locator('summary').click();
       i.menuOpen = await menu.evaluate((details) => details.open);
-      // Click a link that is NOT the current page: the first nav item is Home,
+      // Pick the first nav link whose route differs from the current page
+      // instead of trusting aria-current or link order: the first item is Home,
       // which is where this context already is, so waiting for it landed on a
       // trivially-satisfied URL and proved nothing.
-      const menuLink = menu.locator('nav a:not([aria-current="page"])').first();
-      const menuHref = await menuLink.getAttribute('href');
-      const menuTarget = menuHref ? new URL(menuHref, BASE).href : null;
-      await menuLink.click();
-      await mobilePage
-        .waitForURL((target) => target.href === menuTarget, { timeout: 15_000 })
-        .catch(() => {});
-      i.menuHref = menuHref;
-      i.menuStatus = menuHref ? await fetchStatus(menuHref) : null;
-      i.menuLanded = mobilePage.url() === menuTarget;
-      i.menuIsOtherRoute = !!menuTarget && menuTarget !== startUrl;
-      i.menuOk =
-        i.menuOpen &&
-        i.menuIsOtherRoute &&
-        !!menuHref &&
-        menuHref.startsWith(`${basePath}/`) &&
-        i.menuStatus === 200 &&
-        i.menuLanded;
-      if (!i.menuOk) {
-        fail(`mobile menu open=${i.menuOpen} otherRoute=${i.menuIsOtherRoute} href=${menuHref} status=${i.menuStatus} landed=${i.menuLanded}`);
+      const menuHrefs = await menu
+        .locator('nav a')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+      const otherIndex = menuHrefs.findIndex((href) => href && routeKey(href) !== startKey);
+      const menuHref = otherIndex >= 0 ? menuHrefs[otherIndex] : null;
+      const menuTarget = menuHref ? routeKey(menuHref) : null;
+      if (!menuHref) {
+        fail(`mobile menu has no non-current route link: ${JSON.stringify(menuHrefs)}`);
+      } else {
+        await menu.locator('nav a').nth(otherIndex).click();
+        await mobilePage
+          .waitForURL((target) => routeKey(target.href) === menuTarget, { timeout: 15_000 })
+          .catch(() => {});
+        i.menuHref = menuHref;
+        i.menuStatus = await fetchStatus(menuHref);
+        i.menuLanded = routeKey(mobilePage.url()) === menuTarget;
+        i.menuIsOtherRoute = menuTarget !== startKey;
+        i.menuOk =
+          i.menuOpen &&
+          i.menuIsOtherRoute &&
+          menuHref.startsWith(`${basePath}/`) &&
+          i.menuStatus === 200 &&
+          i.menuLanded;
+        if (!i.menuOk) {
+          fail(`mobile menu open=${i.menuOpen} otherRoute=${i.menuIsOtherRoute} href=${menuHref} status=${i.menuStatus} landed=${i.menuLanded}`);
+        }
       }
       await mobile.close();
     }
