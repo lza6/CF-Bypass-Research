@@ -186,10 +186,14 @@ if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) 
   // from somewhere HEAD does not contain.
   const deploySha = fullSha(summary.deploy.gh_pages);
   const exportSha = fullSha(summary.code_sha);
-  if (deploySha) {
+  if (!deploySha) {
+    fail(`deploy.gh_pages ${summary.deploy.gh_pages} does not resolve to a commit`);
+  } else {
     try {
+      // \s*$ because the helper's trim is an implementation detail of git(),
+      // not a guarantee this check should depend on.
       const subject = git(['show', '-s', '--format=%s', deploySha]);
-      const record = /^deploy: static export ([0-9a-f]{7,40})(-dirty)?$/.exec(subject);
+      const record = /^deploy: static export ([0-9a-f]{7,40})(-dirty)?\s*$/.exec(subject);
       if (!record) {
         fail(`deploy.gh_pages subject "${subject}" is not a deploy record`);
       } else if (record[2]) {
@@ -226,17 +230,24 @@ if (typeof summary.code_sha === 'string' && /^[0-9a-f]{7,40}$/.test(summary.code
   } catch (error) {
     fail(`cannot read site/data/benchmarks.ts at code_sha: ${error.message}`);
   }
-  if (benchmarks) {
-    // Scope the lookup to the entry's own object so a reordered field cannot
-    // pick up a neighbouring benchmark's value.
-    const entry = benchmarks
-      .split(/\n\s*\{\s*\n/)
-      .find((block) => /id:\s*"tests\.python"/.test(block));
-    const rendered = entry?.match(/value:\s*(\d+)/);
-    if (!rendered) {
-      fail('cannot find tests.python value in site/data/benchmarks.ts at code_sha');
-    } else if (Number(rendered[1]) !== facts?.python_tests) {
-      fail(`rendered tests.python ${rendered[1]} != docs/facts.json@${summary.code_sha} ${facts?.python_tests}`);
+  if (benchmarks && facts) {
+    // Bound the lookup from this entry's `id:` to the `},`+`{` boundary that
+    // starts the next entry, so a reformat (one entry per line) still reads this
+    // entry's value and never a neighbouring benchmark's. An entry whose `value`
+    // sits before its `id` is reported as unfindable instead of borrowing.
+    const anchor = benchmarks.indexOf('id: "tests.python"');
+    if (anchor < 0) {
+      fail('cannot find id "tests.python" in site/data/benchmarks.ts at code_sha');
+    } else {
+      const after = benchmarks.slice(anchor);
+      const stop = after.search(/\}\s*,\s*\{/);
+      const block = stop < 0 ? after : after.slice(0, stop + 1);
+      const rendered = block.match(/value:\s*(\d+)/);
+      if (!rendered) {
+        fail('cannot find tests.python value in site/data/benchmarks.ts at code_sha');
+      } else if (Number(rendered[1]) !== facts.python_tests) {
+        fail(`rendered tests.python ${rendered[1]} != docs/facts.json@${summary.code_sha} ${facts.python_tests}`);
+      }
     }
   }
 }
