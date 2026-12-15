@@ -131,10 +131,10 @@ try {
   ]) {
     const modeContext = await browser.newContext(mode.options);
     const modePage = await modeContext.newPage();
+    await modePage.route('**/axe.min.js', (routeHandler) =>
+      routeHandler.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource })
+    );
     for (const route of ROUTES) {
-      await modePage.route('**/axe.min.js', (routeHandler) =>
-        routeHandler.fulfill({ status: 200, contentType: 'application/javascript', body: axeSource })
-      );
       await modePage.goto(BASE + route, { waitUntil: 'networkidle' });
       // 仿真没生效时 axe 是在默认渲染上跑 —— 绿也证明不了这个模式。
       const emulated = await modePage.evaluate(
@@ -150,7 +150,6 @@ try {
       report.a11yModes = report.a11yModes || [];
       report.a11yModes.push({ mode: mode.name, route, violations });
       if (violations.length) fail(`${mode.name} ${route}: axe ${JSON.stringify(violations)}`);
-      await modePage.unroute('**/axe.min.js');
     }
     await modeContext.close();
   }

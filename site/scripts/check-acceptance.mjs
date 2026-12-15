@@ -92,8 +92,15 @@ const PROD_PATHS = [
   'site/data',
   'site/lib',
   'site/public',
+  'site/scripts',
+  'site/tests',
   'site/next.config.ts',
   'site/package.json',
+  'site/package-lock.json',
+  'site/playwright.config.ts',
+  'site/eslint.config.mjs',
+  'site/lighthouserc.json',
+  'site/lighthouserc.mobile.json',
 ];
 const generatedAt = Date.parse(summary.generated_at || '');
 if (!summary.generated_at || Number.isNaN(generatedAt)) {
@@ -107,7 +114,7 @@ if (typeof summary.code_sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(summary.cod
   try {
     git(['cat-file', '-e', `${summary.code_sha}^{commit}`]);
   } catch {
-    fail(`code_sha is not in this checkout: ${summary.code_sha}`);
+    fail(`checkout lacks code_sha history (needs fetch-depth covering ${summary.code_sha})`);
   }
   try {
     git(['merge-base', '--is-ancestor', summary.code_sha, 'HEAD']);
@@ -146,7 +153,7 @@ if (!summary.deploy || !/^[0-9a-f]{7,40}$/.test(summary.deploy.gh_pages || '')) 
   try {
     git(['cat-file', '-e', `${summary.deploy.gh_pages}^{commit}`]);
   } catch {
-    fail(`deploy.gh_pages not in history (fetch gh-pages first): ${summary.deploy.gh_pages}`);
+    fail(`checkout lacks the gh-pages ref for ${summary.deploy.gh_pages}; fetch origin gh-pages`);
   }
 }
 if (!Number.isInteger(summary.tests?.e2e_local) || summary.tests.e2e_local < 1) {

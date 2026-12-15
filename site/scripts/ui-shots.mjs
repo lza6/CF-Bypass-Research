@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PAGES as ROUTE_MANIFEST } from '../content/site.ts';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:3100';
 // Resolve against this script so the output lands in the repo regardless of cwd.
@@ -19,22 +20,11 @@ const VIEWPORTS = [
   { name: '1024', width: 1024, height: 900 },
   { name: '1440', width: 1440, height: 900 },
 ];
-const PAGES = [
-  { name: 'home', path: '/' },
-  { name: 'how', path: '/how-it-works/' },
-  { name: 'benchmarks', path: '/benchmarks/' },
-  { name: 'docs', path: '/docs/' },
-  { name: 'security', path: '/security/' },
-  { name: 'changelog', path: '/changelog/' },
-  { name: 'styleguide', path: '/styleguide/' },
-  { name: 'en-home', path: '/en/' },
-  { name: 'en-how', path: '/en/how-it-works/' },
-  { name: 'en-benchmarks', path: '/en/benchmarks/' },
-  { name: 'en-docs', path: '/en/docs/' },
-  { name: 'en-security', path: '/en/security/' },
-  { name: 'en-changelog', path: '/en/changelog/' },
-  { name: 'en-styleguide', path: '/en/styleguide/' },
-];
+// Derived from the route manifest so a new page is captured automatically.
+const PAGES = Object.entries(ROUTE_MANIFEST).flatMap(([key, page]) => [
+  { name: key, path: page.zh },
+  { name: `en-${key}`, path: page.en },
+]);
 
 // Full-page captures are expensive (7000-9000px tall); keep them only where
 // the whole document matters: the two extreme viewports for the home page,

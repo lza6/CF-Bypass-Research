@@ -291,6 +291,7 @@ try {
           const button = document.querySelector('.code__bar button');
           return button && /已复制|Copied/.test(button.textContent || '');
         },
+        undefined,
         { timeout: 5_000 }
       )
       .catch(() => {});
@@ -316,10 +317,17 @@ try {
     if (!i.faqOk) fail(`FAQ open=${i.faqOpened} close=${i.faqClosed}`);
 
     const footerHrefs = await page
-      .locator('.footer a[href^="/"]')
+      .locator('.footer a[href^="/"]:not([href^="//"])')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     i.footerHrefs = footerHrefs;
-    i.footerPrefixed = footerHrefs.length > 0 && footerHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    i.footerPrefixed =
+      footerHrefs.length > 0 &&
+      footerHrefs.every(
+        (href) =>
+          href &&
+          href.startsWith(`${basePath}/`) &&
+          new URL(href, BASE).origin === new URL(BASE).origin,
+      );
     i.footerOk = i.footerPrefixed;
     for (const href of footerHrefs) {
       const status = await fetchStatus(href);
@@ -331,10 +339,17 @@ try {
     if (!i.footerPrefixed) fail(`footer hrefs not prefixed: ${JSON.stringify(footerHrefs)}`);
 
     const ctaHrefs = await page
-      .locator('.hero__actions a[href^="/"]')
+      .locator('.hero__actions a[href^="/"]:not([href^="//"])')
       .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     i.ctaHrefs = ctaHrefs;
-    i.ctaOk = ctaHrefs.length >= 2 && ctaHrefs.every((href) => href && href.startsWith(`${basePath}/`));
+    i.ctaOk =
+      ctaHrefs.length >= 2 &&
+      ctaHrefs.every(
+        (href) =>
+          href &&
+          href.startsWith(`${basePath}/`) &&
+          new URL(href, BASE).origin === new URL(BASE).origin,
+      );
     for (const href of ctaHrefs) {
       const status = await fetchStatus(href);
       if (status !== 200) {
