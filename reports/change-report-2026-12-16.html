@@ -24,7 +24,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 </head>
 <body><main>
 <h1>变更报告 · 2026-12-16</h1>
-<div class="sub">站点 UI 收口与门禁加固 · master <code>6da5305</code> + 复审修复 · 部署 gh-pages <code>PENDING</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+<div class="sub">站点 UI 收口与门禁加固 · master <code>be42a96</code> · 部署 gh-pages <code>c38d900</code> · https://lza6.github.io/CF-Bypass-Research/</div>
 
 <h2>1. 上下文：为什么做这次变更</h2>
 <p>性能主体（首访按路由 160,197 → 144,123 B）已经上线。四类验收把注意力从数字移到了"用户真正看到什么"：导出的 <code>404.html</code> 只有主题脚本和字体，没有站点头尾，深色系统下先白闪再落到一张孤页；404 页上的语言按钮会把未知路径硬拼成 <code>/en/_not-found/</code>，点下去得到第二个 404；截图矩阵漏掉了 <code>404</code> 与 <code>_not-found</code> 两个导出页，17 个 HTML 只覆盖了 15 个。工具侧同时暴露四个噪声源：<code>check-bundle</code> 按属性位置解析样式表、<code>check-basepath</code> 中断后残留带前缀产物、三个脚本忽略 <code>CHROME_PATH</code>、按钮矩阵 launch 失败会留下占用端口的服务。</p>
@@ -83,8 +83,8 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>压测</td><td><code>npm run test:load</code></td><td class="ok">6000 请求 / 1731.6 rps / 0 错误 / p95 28.71 ms</td></tr>
 <tr><td>Lighthouse</td><td>桌面 / 移动</td><td class="ok">100×4；100·99（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0）</td></tr>
 <tr><td>UI 截图</td><td><code>node scripts/ui-shots.mjs</code></td><td class="ok">132 张，failures=0</td></tr>
-<tr><td>独立复审</td><td><code>review_diff.py --base cc7248d --paths site</code></td><td class="ok">r1 PASS（1108 s，diff 27,640 B）；r2 见 evidence</td></tr>
-<tr><td>线上</td><td><code>test:live</code> + HTTP 矩阵</td><td class="warn">见部署后记录</td></tr>
+<tr><td>独立复审</td><td><code>review_diff.py --base cc7248d --paths site</code></td><td class="ok">r1 PASS（1108 s，diff 27,640 B）；r2 PASS（986 s，diff 27,746 B）</td></tr>
+<tr><td>线上</td><td><code>test:live</code> + HTTP 矩阵</td><td class="ok">14 路由 / 39 视口 failures=0；HTTP 矩阵 24/24</td></tr>
 </table>
 
 <h2>6. 风险与回滚</h2>

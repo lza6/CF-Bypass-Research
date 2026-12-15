@@ -54,3 +54,4 @@
 - [站点/已修] 导出 404 页曾只有裸 HTML（无主题脚本、无站点头尾），深色系统下白闪且与整站割裂 → `global-not-found.tsx` 改为复用 `SiteShell`；`ui-shots` 的 PAGES 补 `/404/` 与 `/_not-found/`，132 张覆盖 16 个路由面。
 - [站点/已修] 404 页语言切换曾把未知路径硬拼成 `/en/_not-found/`（404 链接）→ `SiteHeader.languageTarget` 只映射 `PAGES` 里的已知路由，未知路由回对方语言首页；`test:basepath` 14 页 / 27 链接 / 0 失败抓出并复验。
 - [站点/已知限制] `ui-shots` 在 headless SwiftShader 下 3D 场景只有弱观感；真机 GPU 观感待人工看，静态降级与数据完整不受影响。
+- [部署/已知窗口] GitHub Pages 原子部署 + 内容哈希：HTML 缓存 `max-age=600`，部署瞬间持旧 HTML 的访客可能请求到已删除的旧 chunk（实测部署后约 2 分钟内旧 chunk 404，随后恢复/新页可用）。静态内容仍可见、无白屏；未做版本目录隔离，属托管层的固有窗口，重访或 10 分钟后自愈。

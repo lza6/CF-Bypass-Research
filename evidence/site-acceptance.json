@@ -1,63 +1,66 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T12:32:00.000Z",
-  "code_sha": "33381b5",
-  "export_sha": "33381b5",
+  "generated_at": "2026-12-15T22:31:00.000Z",
+  "code_sha": "be42a96",
+  "export_sha": "be42a96",
   "deploy": {
-    "gh_pages": "29112d4",
+    "gh_pages": "c38d900",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
     "python_tests": 1397
   },
   "tests": {
-    "e2e_local": 54,
+    "e2e_local": 55,
     "content": 22
   },
   "overall": "passed",
-  "overall_reason": "前端性能批次：首访按路由 160,197 → 144,094 B（−10.1%），motion 依赖移除，3D 墙改 load+1.5 s 并加 7.5 s 上限；逐路由预算门禁补空导出/悬空引用守卫。独立复审 r1 FAIL（1 P1 + 6 P2，全部处置）→ r2 PASS。部署 29112d4 与导出 33381b5 绑定，线上 14 路由 / 39 视口 0 失败，Lighthouse 桌面 100、移动 99–100，CLS 0。P-06（缓存）待 D-1 授权。",
+  "overall_reason": "公开站 UI 收口批次：404 页复用整站外壳并修复语言切换；UI 证据扩到 132 张（16 路由面 × 4 视口 × 双主题 + 4 交互态）；门禁与工具五项加固。本地 E2E 55/55、axe 0、basepath 27/0、matrix 6/0、load 6000/0、LHCI 桌面 100×4 / 移动 100·99；线上 14 路由 / 39 视口 failures=0，HTTP 矩阵 24/24。独立复审 r1 PASS（0 P0/P1，5 P2），2 条 P2 修复并复验。部署 c38d900 与导出 be42a96 绑定。P-06（缓存头）仍待 D-1 授权。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "lint/typecheck 干净；build + csp 17 HTML/18 hash；bundle 逐路由 max 144,094/155,000、three 243,420/266,240、css 7,575/12,000、fonts 71,580/90,000；content 22/22、tokens/contrast/seo 通过；basepath 14 页 27 链 0 失败；deploy 29112d4 标题绑定 33381b5",
+      "note": "lint/typecheck 干净；build + CSP 17 HTML/18 hash；bundle 逐路由 max 144,123/155,000、three 243,420/266,240、css 7,590/12,000、fonts 71,580/90,000；content 22/22、tokens/contrast/SEO 通过；basepath 14 页 27 链 0 失败；matrix 6 控件 0 失败；load 6000 请求 0 错误；deploy c38d900 标题绑定 be42a96",
       "evidence": [
-        "evidence/site-performance-2026-12-15.json",
+        "evidence/site-http-2026-12-16.json",
         "plans/证据/ui-v1/site-verify.json",
-        "plans/证据/ui-v1/basepath-check.json"
+        "plans/证据/ui-v1/basepath-check.json",
+        "evidence/button-matrix-2026-12-15.json"
       ]
     },
     "ui": {
       "status": "passed",
-      "note": "本批视觉面无改动，行为变化由 E2E 覆盖；截图取自本批部署（1024 dark home、320 light home），axe 深浅双模 14 路由 0 违规",
+      "note": "132 张：16 路由面（含 /404/、/_not-found/）× 320/768/1024/1440 × dark/light，另 4 个交互态；按键矩阵 6 控件真实点击；逐图目检覆盖 home 双主题、docs、benchmarks、404、320、菜单、FAQ、场景选择、主题切换；发现并修复 404 缺壳与语言链接两个真问题",
       "evidence": [
-        "evidence/live-e2e-2026-12-15.json"
+        "evidence/site-ui-acceptance-2026-12-15.json"
       ],
-      "screenshots": "plans/证据/live-e2e-2026-12-15/"
+      "screenshots": "plans/证据/site-v2-2026-12-15-perf/"
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上真浏览器（部署 29112d4）：14 路由 / 39 视口 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单均真实点击",
+      "note": "线上真浏览器（部署 c38d900）：14 路由 / 39 视口 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单均真实点击。HTTP 矩阵 24/24：HTML 状态/类型/缓存/CSP，JS/CSS gzip，woff2，sitemap/robots，自定义 404 状态与外壳，语言链接回首页",
       "evidence": [
-        "evidence/live-e2e-2026-12-15.json"
+        "evidence/live-e2e-2026-12-16.json",
+        "evidence/site-http-2026-12-16.json"
       ]
     },
     "e2e": {
       "status": "passed",
-      "note": "本地 Playwright 54/54（site/viewport/controls/robustness，含 no-JS Reveal 可见、reduced-motion 无 canvas、CLS）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 27 链 0 失败",
+      "note": "本地 Playwright 55/55（site/viewport/controls/robustness，含 wall 挂载时刻 ≥1400 ms after loadEventEnd、no-JS Reveal 可见、reduced-motion 无 canvas、CLS）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 27 链 0 失败",
       "evidence": [
         "site/tests/e2e/site.spec.ts",
         "site/tests/e2e/viewport.spec.ts",
         "site/tests/e2e/controls.spec.ts",
         "site/tests/e2e/robustness.spec.ts",
-        "evidence/live-e2e-2026-12-15.json"
+        "evidence/live-e2e-2026-12-16.json"
       ]
     },
     "review": {
       "status": "passed",
-      "covered_sha": "33381b5",
-      "note": "claude -p 两轮：r1 FAIL（1 P1：预算门禁缺空导出/悬空引用守卫；6 条 P2，其中 SiteHeader 必填 prop 经 grep 证实唯一调用点后不改），修复后 r2 PASS（P0/P1/P2 none）。r1 报告保留供追溯。",
+      "covered_sha": "be42a96",
+      "note": "claude -p 独立复审两轮，均 PASS：r1（0 P0/P1，5 P2，1108 s）→ 2 条 P2 落地（axe 只等有限次数时间轴动画；wall 用例页内计时）→ r2（0 P0/P1，5 P2，986 s）。r2 对旧实现的引用已不存在（现文件无 toBe(0)、过滤已在），但其中 live-e2e 未复用动画收敛、语言键根路径归一的判据差异、字体预算按导出口径、非 _next 脚本来源四点成立或属口径问题，登记 backlog B-35..B-38；当前均不影响用户可见行为。",
       "evidence": [
-        "evidence/code-review-site-2026-12-15-perf-r2.md"
+        "evidence/code-review-site-2026-12-16-perf-r1.md",
+        "evidence/code-review-site-2026-12-16-perf-r2.md"
       ]
     }
   }

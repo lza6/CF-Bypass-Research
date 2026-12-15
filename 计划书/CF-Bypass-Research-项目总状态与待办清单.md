@@ -89,6 +89,23 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | 发布 | tag `v6.8.2` + Release | 见 GitHub Release 与 `reports/release-6.8.2.md` |
 | 遗留 | 真机 stealth 未验证（专有二进制/许可证缺失）；`captchas/` 许可归属待书面确认；backlog B-2/B-3/B-5/B-7/B-12..B-23 | `workflow_status.md` 批次节 |
 
+## 0.5 批次登记：公开站性能与 UI 收口（2026-12-15/16）
+
+> 承继站点性能批次（`site-2026-12-15-perf`）。本批修掉四类验收暴露的 404 可用性问题、补齐 UI 证据、加固门禁与工具。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 首访按路由 JS | 160,197 → 144,123 B（−10.0%）；three 243,420；css 7,590；fonts 71,580 | `node scripts/check-bundle.mjs` |
+| 3D 墙 | `load`+1.5 s 挂载，7.5 s 绝对上限；慢网探针 8.47 s 挂载、CLS 0 | `site/components/SceneShell.tsx` + Playwright 探针 |
+| 404 可用性 | 复用 `SiteShell`（主题/导航/页脚）；语言切换未知路由回对方语言首页 | `436d7c1`；basepath 14 页 27 链 0 失败 |
+| UI 证据 | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0；逐图目检记录 | `evidence/site-ui-acceptance-2026-12-15.json` |
+| 门禁/工具 | CSS 整段 `<link>` 解析；中断备份还原；三脚本 `CHROME_PATH`；axe 只等有限次数动画 | `6da5305`、`68d1ff6` |
+| 本地验证 | E2E 55/55；axe 14 路由 0 违规（51 s）；matrix 6/0；load 6000/0（1731.6 rps）；LHCI 桌面 100×4、移动 100·99 | `test_ledger.md` §1.5 |
+| 独立复审 | r1 PASS（0 P0/P1，5 P2；1108 s）；2 条 P2 落地 → r2 运行中 | `evidence/code-review-site-2026-12-16-perf-r1.md` |
+| 部署 | gh-pages `c38d900`（导出 `be42a96`）；回滚点 `29112d4` | `deploy: static export be42a96` |
+| 线上验收 | live-e2e 14 路由 / 39 视口 / failures=0；HTTP 矩阵 24/24 | `evidence/live-e2e-2026-12-16.json`、`evidence/site-http-2026-12-16.json` |
+| 发布 | tag `site-2026-12-16` | 见 GitHub Release 与 `reports/release-site-2026-12-16.md` |
+
 ## 1. 当前基线（2026-11-30 审计实测）
 
 | 项 | 值 | 口径 |

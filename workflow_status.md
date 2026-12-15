@@ -416,6 +416,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 按钮矩阵 | Done | 6 控件 / 0 失败 |
 | 本地门禁 | Done | build/bundle 144,123、E2E 55/55、basepath 14/27/0、load 6000/0、LHCI 桌面 100×4 / 移动 100·99 |
 | 复审 | Done | r1 PASS（0 P0/P1，5 P2）；2 条 P2 落地后 r2 复跑；`evidence/code-review-site-2026-12-16-perf-r*.md` |
-| 部署 + 线上验收 | Pending | 待提交/推送后部署并跑 live-e2e + HTTP 矩阵 |
+| 部署 + 线上验收 | Done | `deploy: static export be42a96` → gh-pages `c38d900`；live 14 路由 / 39 视口 / failures=0；HTTP 矩阵 24/24（`evidence/site-http-2026-12-16.json`） |
 
 

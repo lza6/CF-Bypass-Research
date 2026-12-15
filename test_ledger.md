@@ -42,7 +42,8 @@
 | 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-16；新增 wall 挂载时刻用例） |
 | 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-15.json`） |
 | 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 27 内链 0 失败（2026-12-16；404 语言链接修复后复验） |
-| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-15.json`，最近部署 `33381b5`） |
+| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-16.json`，部署 `c38d900` / 导出 `be42a96`） |
+| 线上 HTTP 矩阵 | `node cf-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-16.json`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 1,731.6 RPS / p95 28.71ms / p99 35.22ms（2026-12-16） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 320·287 ms、TBT 0、CLS 0；2026-12-16） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100 / 99 / 100 / 100（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0；2026-12-16） |
