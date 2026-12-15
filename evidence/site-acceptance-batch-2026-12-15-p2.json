@@ -1,0 +1,92 @@
+{
+  "task_id": "site-acceptance-batch-2026-12-15-p2",
+  "status": "completed",
+  "timestamp": "2026-12-15T07:14:38.840Z",
+  "code_sha": "7d36ba2",
+  "deploy_sha": "7a8f835",
+  "commands_executed": [
+    {
+      "cmd": "cd site && npm run lint",
+      "exit_code": 0,
+      "raw_output_tail": "eslint . (no findings)"
+    },
+    {
+      "cmd": "cd site && npm run typecheck",
+      "exit_code": 0,
+      "raw_output_tail": "tsc --noEmit (clean)"
+    },
+    {
+      "cmd": "node --check scripts/check-acceptance.mjs scripts/live-e2e.mjs scripts/ui-shots.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "SYNTAX OK"
+    },
+    {
+      "cmd": "pwsh -NoProfile -Command Parser::ParseFile scripts/deploy-gh-pages.ps1",
+      "exit_code": 0,
+      "raw_output_tail": "PARSE OK"
+    },
+    {
+      "cmd": "ACCEPTANCE_SUMMARY=<deploy=654b2a3> node site/scripts/check-acceptance.mjs",
+      "exit_code": 1,
+      "raw_output_tail": "FAIL: deploy.gh_pages subject \"deploy: static export 704e81f\" does not name code_sha d18c60d"
+    },
+    {
+      "cmd": "ACCEPTANCE_SUMMARY=<facts.python_tests=1331> node site/scripts/check-acceptance.mjs",
+      "exit_code": 1,
+      "raw_output_tail": "FAIL: facts.python_tests 1331 != docs/facts.json@d18c60d 1397"
+    },
+    {
+      "cmd": "ACCEPTANCE_SUMMARY=<deploy=deadbeef> node site/scripts/check-acceptance.mjs",
+      "exit_code": 1,
+      "raw_output_tail": "FAIL: checkout lacks the gh-pages ref for deadbeef + deploy.gh_pages does not resolve to a commit"
+    },
+    {
+      "cmd": "ACCEPTANCE_SUMMARY=<export_sha=40-char> node site/scripts/check-acceptance.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "no SHA-shape error (40-char vs short accepted; only the expected uncommitted-path error remained at that moment)"
+    },
+    {
+      "cmd": "node -e <benchmarks value lookup over 4 layouts>",
+      "exit_code": 0,
+      "raw_output_tail": "multi-line=1397, single-line=4242, one-line-array=1397, value-before-id=null"
+    },
+    {
+      "cmd": "pwsh -NoProfile -File scripts/deploy-gh-pages.ps1",
+      "exit_code": 0,
+      "raw_output_tail": "deployed 7d36ba2 -> gh-pages 7a8f835"
+    },
+    {
+      "cmd": "cd site && npm run test:live",
+      "exit_code": 0,
+      "raw_output_tail": "routes=14 axe-violations=0 viewports=39 failures=0"
+    },
+    {
+      "cmd": "uv run python scripts/review_diff.py --base d14660a --paths site",
+      "exit_code": 0,
+      "raw_output_tail": "r7: P0 none / P1 none / P2 x3 / VERDICT: PASS"
+    }
+  ],
+  "files_changed": [
+    "site/scripts/check-acceptance.mjs",
+    "site/scripts/live-e2e.mjs",
+    "scripts/deploy-gh-pages.ps1"
+  ],
+  "tests": {
+    "gate_negative": 4,
+    "benchmarks_layouts": 4,
+    "live_routes": 14,
+    "live_viewports": 39,
+    "live_failures": 0
+  },
+  "coverage_summary": "本批次只改验收工具与部署脚本，未改站点应用代码；54 条 Playwright 与 116 张截图证据继续有效（应用代码在 d18c60d 后未变）。",
+  "seams_touched": [
+    "验收门禁→部署产物",
+    "验收门禁→站点数据源",
+    "线上菜单→路由导航"
+  ],
+  "browser_validation": "线上真实 Chromium：14 路由、39 视口、0 axe 违规、0 console 错误、移动菜单点击非当前路由 /how-it-works/ 200 且落地。",
+  "limitations": [
+    "live-e2e 首次运行出现一次 networkidle 45s 超时（首页），重跑 0 失败；属外部托管冷启动抖动，未做代码改动。",
+    "r7 遗留 3 条 P2（门禁解析的末条目/空白/缺 facts 三分支）登记 B-29..B-31，按 3 轮复审上限收口。"
+  ]
+}

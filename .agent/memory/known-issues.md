@@ -42,3 +42,10 @@
 - [工具/记录，2026-12-14] `run.py` 行尾从 CRLF 变为 LF（v6.8.1 是 785 行全 CRLF，7b0ab70 起 0 CRLF），`git diff v6.8.1..HEAD -- run.py` 因此显示成整文件重写（809+/785−），真实改动只有复审域与失败容忍那几十行。仓库无 `.gitattributes`、`core.autocrlf=false`，逐文件行尾各自为政；改动前先 `git show <ref>:file | count CRLF`，别整文件来回转。
 - [工具/P2，2026-12-14 复审] `scripts/turnstile_graft_e2e.py`：①场景墙钟超时只是 `join` 放弃线程而不取消（线程会活到进程结束）；②本地 verify 桩 `do_POST` 只认 `Content-Length`，chunked/无长度体按空体处理；③`real_page` 通过判据只看 token 前缀，没有记录 GET。都属本地机械链路测试的边界，未修；接真实回调服务前需要补。
 - [工具/P2，2026-12-14 复审] `scripts/deploy-gh-pages.ps1` 的 `$ErrorActionPreference` 保存/恢复没有 try/finally，`2>&1 | Out-Null` 会丢掉 git 的真实报错文本；失败时排障信息偏少。未修。
+
+## 2026-12-15（r4 P2 收口批次）
+- [站点/门禁] 验收汇总的新鲜度与绑定规则见 `.agent/skills/verification-matrix.md`：`code_sha` 必须是 HEAD 祖先且 `PROD_PATHS` 在 `code_sha..HEAD` 与工作树上都无改动；`export_sha`/`review.covered_sha` 用 `rev-parse` 归一；`deploy.gh_pages` 的标题必须为 `deploy: static export <code_sha 前缀>`；页面 `tests.python` 直读 `site/data/benchmarks.ts` 与 `docs/facts.json` 比对。改站点脚本后不重出汇总，门禁必红。
+- [部署] 导出字节无变化时 `deploy-gh-pages.ps1` 写 `--allow-empty` 部署提交重新签署；带 `-dirty` 的部署被门禁一律判失败（先提交再部署）。
+- [站点/外部抖动] live-e2e 首跑偶发首页 `networkidle` 45s 超时（GitHub Pages 冷启动），重跑 failures=0；属托管抖动，重跑即可，不要靠放宽超时掩盖。
+- [站点/复审遗留] r7 PASS 的 3 条 P2 登记 B-29..B-31（末条目窗口无界、锚点不吃空白、facts 缺失时静默跳过）；当前数据路径不可达（该条目不在数组末尾、facts 正常可读）。
+- [站点/不做] B-28（削减 1024 full-page 矩阵）判定不做：全页截图集合本身就是逐图审计证据。

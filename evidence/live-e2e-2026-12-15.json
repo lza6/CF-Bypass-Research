@@ -1,6 +1,6 @@
 {
   "base": "https://lza6.github.io/CF-Bypass-Research/",
-  "generatedAt": "2026-12-15T05:30:37.363Z",
+  "generatedAt": "2026-12-15T07:12:33.195Z",
   "routes": [
     {
       "route": "https://lza6.github.io/CF-Bypass-Research/",
@@ -282,9 +282,10 @@
     "scenePanel": "managed 19.56 s · 同一目标与时间窗；浏览器对照组",
     "sceneOk": true,
     "menuOpen": true,
-    "menuHref": "/CF-Bypass-Research/",
+    "menuHref": "/CF-Bypass-Research/how-it-works/",
     "menuStatus": 200,
     "menuLanded": true,
+    "menuIsOtherRoute": true,
     "menuOk": true
   },
   "viewports": [

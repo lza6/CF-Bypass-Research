@@ -22,3 +22,15 @@
 站点线上验收（2026-12-13）：`cd site && npm run test:live` 对部署产物跑真实浏览器验收（14 路由 axe 含 wcag21a、13 宽视口矩阵、6 导航真实点击、favicon 前缀/200、步进器点击/键盘、主题持久化、reduced-motion；证据 `evidence/live-e2e-<date>.json`，截图 `plans/证据/live-e2e-<date>/`，全部仓库相对路径）。`npm run test:load` 配 `npm run serve:out` 做本地压测（下限口径；python `http.server` 默认 backlog 5 在 32 并发下 ECONNREFUSED，会假红）。截图主题必须用独立 context + `addInitScript` 钉住 `localStorage.cf-theme` 并在拍前断言 `dataset.theme`——`emulateMedia` 会被已知主题覆盖。
 
 子路径部署（2026-12-13 线上 P0 教训）：GitHub Pages 项目页部署在 `/CF-Bypass-Research`，Next `basePath` 只重写框架资源与 metadata，**不重写手写 `<a href>`**；CI 用域根构建、部署用子路径时，"页面 200"不等于"站内可导航"。门禁 `npm run test:basepath`（子路径重建 + 逐条跟随内链，已接入 site-ci）+ `test:live` 的导航点击断言。修复模式=`lib/paths.ts::withBasePath` 统一前缀（header/footer/正文/语言切换/ButtonLink/favicon），`check-env` 强制 `SITE_BASE_PATH` 与站点 URL 路径一致。另：含中文注释的 `.ps1` 必须存 UTF-8 BOM，否则 Windows PowerShell 5.1 解析失败（pwsh 7 不受影响）。按钮级矩阵：`npm run test:matrix`（每控件点击→状态→截图+JSON）。
+
+## 验收汇总的新鲜度与绑定（2026-12-15）
+
+`site-acceptance.json` 只"存在"不算证据，`check-acceptance.mjs` 会逐条否掉这些假绿：
+- **代码锚定**：`code_sha` 必须是 HEAD 的祖先；`code_sha..HEAD` 与工作树在 `PROD_PATHS`（app/components/content/data/lib/public/scripts/tests/配置/字体/锁文件）上必须无改动——改了站点脚本就要重新出汇总，旧汇总自动失效。
+- **SHA 归一**：`export_sha`、`review.covered_sha` 用 `git rev-parse` 解析后与 `code_sha` 比较，短 SHA 与全 SHA 等价，不靠字符串全等（否则 7 位 vs 40 位会误判）。
+- **部署绑定**：`deploy.gh_pages` 解析成提交后，标题必须匹配 `^deploy: static export <sha>(-dirty)?$` 且 `<sha>` 与 `code_sha` 同源；`-dirty` 直接判失败（部署字节来自 HEAD 之外）。
+- **同字节重新签署**：`deploy-gh-pages.ps1` 在导出无变化时写 `--allow-empty` 部署提交，让"同一份字节对应新的 code_sha"有落点；已签署同一 SHA 时幂等跳过。没有这条，改完站点脚本会陷入"内容没变→没有新部署提交→绑定永远对不上"。
+- **页面数字**：门禁直读 `site/data/benchmarks.ts` 的 `tests.python` 与 `docs/facts.json` 比对，且按 `id:` 锚点 + 条目边界 `},`+`{` 取窗口——多行、单行、单行数组三种排版都取到本条目的 value，`value` 写在 `id` 之前判为"找不到"而不是借用相邻条目。
+- **时钟**：`generated_at` 允许比 `code_sha` 提交时间早 15 分钟（生成机与 git 时钟差），超过即失败；未来时间直接失败。
+
+反向自测（改门禁后必跑）：把汇总里的 `deploy.gh_pages` 换成上一次部署、把 `facts.python_tests` 改错、把 `deploy.gh_pages` 换成不存在的 SHA、把 `export_sha` 换成 40 位全 SHA——前三条必须红，第四条必须绿。

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-15 — 站点验收门禁的绑定与自证</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-15</h1>
+<div class="sub">站点验收门禁的绑定与自证 + 移动菜单线上验证 · master <code>7d36ba2</code> · 部署 gh-pages <code>7a8f835</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>站点批次的独立复审给出 PASS，同时留下 5 条 P2。其中 4 条指向同一件事：验收汇总能"看起来通过"，但说不清它描述的到底是哪份代码、哪次部署。旧门禁只检查三样东西——证据指针存在、复审报告里有 <code>VERDICT: PASS</code>、若干字符串字段相等；它不看汇总指向的部署提交是不是汇总指向的那份导出，也不看页面上印着的测试数是不是事实源里的数。第 5 条更直接：线上证据里"移动菜单可导航"点的是当前页 Home，<code>waitForURL</code> 本来就成立，这条断言等于没有。</p>
+<p>后果是可复现的：把汇总里的 <code>deploy.gh_pages</code> 换成上一次部署，旧门禁照样放行；把 <code>docs/facts.json</code> 的测试数改掉而页面没跟上，旧门禁也放行（只有 content 测试会红，而它跑在门禁之后）。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>用部署提交的标题（<code>deploy: static export &lt;sha&gt;</code>）绑定 <code>code_sha</code></td><td>不引入新的 build-id 文件：少一个产物、少一处要同步的元数据。代价是绑定依赖部署脚本的提交格式，所以正则写死并在门禁里锚定；格式一变就以"不是部署记录"硬失败，而不是静默通过</td></tr>
+<tr><td>导出字节没变也写 <code>--allow-empty</code> 部署提交</td><td>不这么做，"改了站点工具但页面字节没变"会陷入死结：没有新部署提交 → 绑定永远对不上。代价是 gh-pages 上多一条空提交，换来"每次部署都对一份具名代码负责"</td></tr>
+<tr><td>SHA 用 <code>git rev-parse</code> 归一后比较</td><td>不做字符串补零或长度白名单：短 SHA 与全 SHA 本来就是同一个提交，归一才是不变量。原先 7 位与 40 位直接全等会误判为失败</td></tr>
+<tr><td>页面数字直接读 <code>site/data/benchmarks.ts</code></td><td>不读构建产物：门禁可能在没跑构建的阶段执行。代价是要处理排版（多行对象、单行对象、单行数组），所以按 <code>id:</code> 锚点 + <code>},</code>+<code>{</code> 边界取窗口，条目不闭合就判"找不到"而不是借用相邻值</td></tr>
+<tr><td>移动菜单按 <code>origin+pathname</code> 选首个非当前路由</td><td>不依赖 <code>aria-current</code> 标记或链接顺序：hash 与尾斜杠不构成换页，把"点了一个同页链接"和"真的跳到另一个路由"分开</td></tr>
+<tr><td>B-28（削减 1024 全页截图矩阵）判定不做</td><td>省下的是本地一次性运行时间，削掉的是 how/security/styleguide 的整页证据。逐图审计的价值高于这点运行时间</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>门禁</td><td><code>export_sha</code> 与 <code>review.covered_sha</code> 解析成提交后与 <code>code_sha</code> 比较；解析不出来直接判失败</td><td><code>site/scripts/check-acceptance.mjs</code></td></tr>
+<tr><td>门禁</td><td><code>deploy.gh_pages</code> 解析成提交后，标题必须匹配 <code>^deploy: static export &lt;sha&gt;(-dirty)?\s*$</code> 且 <code>&lt;sha&gt;</code> 与 <code>code_sha</code> 同源；<code>-dirty</code> 直接判失败</td><td><code>site/scripts/check-acceptance.mjs</code></td></tr>
+<tr><td>门禁</td><td>直接读 <code>site/data/benchmarks.ts</code> 的 <code>tests.python</code> 与 <code>docs/facts.json</code> 比对；两块读取各自报自己的错，facts 缺失时不再追加误导性的第二错误</td><td><code>site/scripts/check-acceptance.mjs</code></td></tr>
+<tr><td>部署</td><td>导出无变化时写 <code>--allow-empty</code> 部署提交；已签署同一 SHA 时幂等跳过</td><td><code>scripts/deploy-gh-pages.ps1</code></td></tr>
+<tr><td>线上证据</td><td>移动菜单改点首个非当前路由，并断言 <code>menuIsOtherRoute</code>；路由比较去掉 hash 与尾斜杠</td><td><code>site/scripts/live-e2e.mjs</code></td></tr>
+<tr><td>文档</td><td>验证矩阵与发布清单补"门禁新鲜度与绑定"一节；backlog B-24..B-28 回填、B-29..B-31 登记</td><td><code>.agent/skills/</code>、<code>计划书/backlog-2026-12-12.md</code></td></tr>
+</table>
+
+<h2>4. 门禁检查链</h2>
+<pre>site-acceptance.json
+  │
+  ├─ schema_version / overall / track 状态与指针存在
+  ├─ UI：截图目录存在且非空
+  ├─ overall=passed → review 轨 passed + 每份复审报告首行 VERDICT: PASS
+  │
+  ├─ 新鲜度
+  │   ├─ code_sha 合法、在本仓库、是 HEAD 祖先（可选：已在 origin/master）
+  │   ├─ code_sha..HEAD 与工作树在 PROD_PATHS 上无改动
+  │   ├─ generated_at 不晚于未来、不早于 code_sha 提交时间 15 分钟以上
+  │   └─ export_sha、review.covered_sha 归一后 == code_sha
+  │
+  ├─ 部署绑定
+  │   ├─ deploy.gh_pages 可解析成提交
+  │   └─ 标题 = deploy: static export &lt;code_sha 前缀&gt;，且不带 -dirty
+  │
+  └─ 数字一致
+      ├─ summary.facts.python_tests == docs/facts.json@code_sha
+      └─ site/data/benchmarks.ts@code_sha 的 tests.python == docs/facts.json@code_sha</pre>
+
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
+<tr><td>静态检查</td><td><code>npm run lint</code>、<code>npm run typecheck</code>、<code>node --check</code>、<code>npx eslint</code></td><td class="ok">全绿</td></tr>
+<tr><td>门禁反向自测</td><td>把汇总的 deploy 换成上一次部署 / 把 facts 改错 / 换成不存在的 deploy SHA / 把 export_sha 换成 40 位全 SHA</td><td class="ok">前三条必红，第四条不误报</td></tr>
+<tr><td>取值排版</td><td>同一段取值逻辑跑四种排版</td><td class="ok">多行 1397 / 单行重组 4242 / 单行数组 1397 / value 写在 id 前 → 判找不到</td></tr>
+<tr><td>部署脚本语法</td><td><code>[Parser]::ParseFile</code></td><td class="ok">PARSE OK</td></tr>
+<tr><td>部署</td><td><code>pwsh -File scripts/deploy-gh-pages.ps1</code></td><td class="ok">gh-pages <code>7a8f835</code>，标题 <code>deploy: static export 7d36ba2</code>；Pages build 1467016097 built</td></tr>
+<tr><td>线上验收</td><td><code>npm run test:live</code></td><td class="ok">14 路由 / 39 视口 / axe 0 / failures=0；移动菜单点 <code>/CF-Bypass-Research/how-it-works/</code> 200 且落地，<code>menuIsOtherRoute=true</code></td></tr>
+<tr><td>验收门禁</td><td><code>node site/scripts/check-acceptance.mjs</code></td><td class="ok">OK: overall=passed, tracks=gate/ui/realcalls/e2e/review</td></tr>
+<tr><td>独立复审</td><td><code>review_diff.py --base &lt;prev&gt; --paths site</code>（claude -p）</td><td class="ok">r5 PASS（4 P2）→ r6 FAIL（2 P1 + 2 P2，全部修复）→ r7 PASS（0 P0 / 0 P1，3 P2 登记）</td></tr>
+</table>
+<p>线上首跑出现过一次首页 <code>networkidle</code> 45 秒超时；同部署重跑 failures=0。这是 GitHub Pages 冷启动抖动，不是代码问题，也没有靠放宽超时去掩盖。</p>
+
+<h2>6. 风险与回滚</h2>
+<table>
+<tr><th>风险</th><th>说明</th><th>回滚</th></tr>
+<tr><td>门禁变严后旧汇总失效</td><td>这是设计目的：改了站点脚本就必须重出汇总</td><td>回滚本次三个提交即恢复旧门禁</td></tr>
+<tr><td>部署提交格式成为契约</td><td>标题格式改变会让门禁以"不是部署记录"硬失败</td><td>同时改 <code>deploy-gh-pages.ps1</code> 与门禁正则，或 <code>git revert</code> 本次改动</td></tr>
+<tr><td>线上站点无功能变化</td><td>本次只改验收工具与部署脚本，导出内容与上一批一致</td><td>gh-pages <code>git revert 7a8f835</code>，或对上一份导出重跑部署脚本</td></tr>
+</table>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>r7 遗留 3 条 P2，登记 B-29..B-31：<code>tests.python</code> 若被移到数组末尾则取值窗口无界；锚点写死单空格，重排会以"找不到"硬失败（不会静默错值）；<code>docs/facts.json</code> 读不出来时渲染数字比对被跳过（facts 失败本身已记 fail）。三条在当前数据下都不可达。</li>
+<li>B-28 判定不做：1024 全页截图矩阵保留。</li>
+<li>真机 iOS/Android、系统字号偏好、英文母语签字、新克隆从零复核仍未闭环，沿用既有边界。</li>
+<li>本批次未改站点应用代码，54 条 Playwright 与 116 张截图证据继续有效。</li>
+</ul>
+
+<h2>8. Git 与发布</h2>
+<table>
+<tr><th>提交</th><th>内容</th></tr>
+<tr><td><code>c95554d</code></td><td>验收门禁绑定部署与导出、移动菜单点击非当前路由</td></tr>
+<tr><td><code>d14660a</code></td><td>复审 r5 的 4 条 P2 收口，部署记录可重复签署</td></tr>
+<tr><td><code>7d36ba2</code></td><td>复审 r6 的 2 条 P1 与 2 条 P2 收口</td></tr>
+</table>
+<p>部署：gh-pages <code>7a8f835</code>（Pages build 1467016097）；汇总 <code>evidence/site-acceptance.json</code> 指向 <code>code_sha=7d36ba2</code>、<code>deploy.gh_pages=7a8f835</code>。</p>
+
+<h2>9. 测验</h2>
+<div class="quiz">
+<p>答案与及格线在文末折叠块里。满分 9 题，答对 7 题（≈78%）为通过；本报告作者自测 9/9。</p>
+<ol>
+<li><b>选择</b>　改了 <code>site/scripts/check-acceptance.mjs</code> 并提交，但没有重出验收汇总。门禁会怎样？<br>
+A. 通过，因为脚本改动不影响站点<br>
+B. 失败，因为 <code>code_sha..HEAD</code> 在 <code>PROD_PATHS</code> 上有改动<br>
+C. 失败，因为 <code>generated_at</code> 过期<br>
+D. 通过，只要 review 报告仍是 PASS</li>
+
+<li><b>选择</b>　<code>deploy.gh_pages</code> 的标题是 <code>deploy: static export d18c60d-dirty</code>，而汇总 <code>code_sha=d18c60d</code>。结果？<br>
+A. 通过，SHA 对得上<br>
+B. 失败，脏树部署不接受<br>
+C. 通过，<code>-dirty</code> 只是备注<br>
+D. 失败，因为 SHA 太短</li>
+
+<li><b>选择</b>　导出字节与上次完全一致，只想让绑定指向新提交。正确做法是？<br>
+A. 手工编辑 gh-pages 分支的提交<br>
+B. 让部署脚本写一条 <code>--allow-empty</code> 部署提交<br>
+C. 把汇总的 <code>deploy.gh_pages</code> 指向上一次部署<br>
+D. 关掉部署绑定检查</li>
+
+<li><b>判断</b>　<code>export_sha</code> 写 40 位全 SHA、<code>code_sha</code> 写 7 位短 SHA，门禁应判失败。</li>
+
+<li><b>判断</b>　线上证据里"点移动菜单第一个链接"能证明菜单可用，因为第一个链接就是 Home。</li>
+
+<li><b>判断</b>　<code>docs/facts.json</code> 与 <code>site/data/benchmarks.ts</code> 是两份独立数据，页面数字漂移只可能被 content 测试发现。</li>
+
+<li><b>简答</b>　为什么取值要按 <code>id:</code> 锚点加上 <code>},</code>+<code>{</code> 的条目边界，而不是直接用正则从文件里抓第一个 <code>value:</code>？</li>
+
+<li><b>简答</b>　移动菜单的路由比较为什么要先归一到 <code>origin+pathname</code>（去掉 hash 与尾斜杠）？</li>
+
+<li><b>简答</b>　如果 <code>tests.python</code> 被移到 <code>BENCHMARKS</code> 数组最后一项，当前实现在什么情况下会误判？应该怎么改？</li>
+</ol>
+<details>
+<summary>答案与判定</summary>
+<ol>
+<li><b>B</b>。<code>PROD_PATHS</code> 含 <code>site/scripts</code>，改了站点脚本就必须重出汇总。</li>
+<li><b>B</b>。带 <code>-dirty</code> 的部署意味着部署字节来自 HEAD 之外，门禁一律判失败。</li>
+<li><b>B</b>。<code>deploy-gh-pages.ps1</code> 在导出无变化时写 <code>--allow-empty</code> 提交来重新签署；把汇总指向旧部署正是要消灭的假绿。</li>
+<li><b>错</b>。短 SHA 与全 SHA 解析后是同一个提交，门禁按 <code>rev-parse</code> 归一比较，不判失败。</li>
+<li><b>错</b>。第一个链接是当前页 Home，<code>waitForURL</code> 平凡成立，等于没测；必须点非当前路由。</li>
+<li><b>错</b>。门禁本身现在直读 <code>site/data/benchmarks.ts</code> 并与 <code>docs/facts.json</code> 比对，不必等 content 测试。</li>
+<li>因为每个 benchmark 都有自己的 <code>value:</code>，从文件里抓第一个会取到 <code>solve.cfsolve.same-site</code> 的 18.43，而不是 <code>tests.python</code> 的 1397；按条目切块也会因为块边界算错而取到上一条目的数（实测取到 72）。只有按 <code>id:</code> 锚定、再从锚点到 <code>},</code>+<code>{</code> 的条目边界为止，才能保证取的是本条目的数；找不到时判失败，而不是借用相邻值。</li>
+<li><code>#section</code> 只改片段、不改路由；带不带尾斜杠是同一页的两种写法。不归一会把"同页锚点"当成换页，让"菜单真的导航了"这条断言变成假阳性或假阴性。</li>
+<li>当前实现从锚点向后找 <code>},</code>+<code>{</code> 边界；若该条目是数组最后一项，边界不存在，窗口一直延伸到文件尾，可能匹配到之后出现（例如另一个导出）的 <code>value:</code>。改法：边界缺失时在 <code>];</code> 或条目自身的 <code>}</code> 收尾处截断，截断后仍找不到 <code>value:</code> 就判失败。对应 B-29。</li>
+</ol>
+<p><b>及格线</b>：9 题答对 ≥7。作者自测：9/9。</p>
+</details>
+</div>
+
+<h2>10. 结论</h2>
+<p>验收汇总现在说得清三件事：它描述的是哪份代码（<code>code_sha</code> 祖先 + 生产路径无改动）、哪次部署（gh-pages 提交标题绑定）、页面上印的数字对不对（直读数据源比对）。移动菜单的线上断言从"点了当前页"变成"跳到另一个路由并落地"。门禁的反向自测已经跑过：换错部署、改错事实数、指向不存在的部署都会红，40 位与短 SHA 不会误报。r7 复审 PASS，剩余 3 条 P2 有编号、有修法、当前不可达。</p>
+</main></body></html>

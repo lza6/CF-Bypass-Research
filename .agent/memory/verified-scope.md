@@ -17,4 +17,6 @@
 
 时间：2026-12-13（晚，子路径批次）。- 站点：lint/typecheck/build/verify:site(axe0)/content 12/tokens/contrast/seo/bundle(initial 203,103)/Playwright 50-50/test:basepath(25 内链 0 裸路径, 404 页断言) 全绿；部署 d56782c -> e0b6429；线上 test:live failures=0（14 路由 axe0、39 视口、6 导航点击 200、favicon 200），线上实测 H1 44px-700、禁 JS 3 卡 opacity1、320 静态标签 0。
 
-时间：2026-12-14（v6.8.2）。- pytest 1388 passed / 8 skipped（1396 项）、solver/ 91.04%（69 模块门禁全过）；ui 70/70、realcalls 46/46、e2e 40/40；graft 真机 real_page 6.6s / verify 5.4s 双 PASS；站点线上 test:live failures=0（14 路由 axe 0 / 39 视口 / 语言切换真实点击 / favicon 200）、matrix 6/6、basepath 14 页 27 链、Playwright 52/52、content 22/22、test:load 6000/0；CI ci+site-ci@7b0ab70 双绿；gh-pages 90b84e0（导出 86491dd）。
+时间：2026-12-14（v6.8.2）。- pytest 1388 passed / 8 skipped（1396 项）、solver/ 91.04%（69 模块门禁全过）；ui 70/70、realcalls 46/46、e2e 40/40；graft 真机 real_page 6.6s / verify 5.4s 双 PASS；站点线上 test:live failures=0（14 路由 axe 0 / 39 视口 / 语言切换真实点击 / favicon 200）、matrix 6/6、basepath 14 页 27 链、Playwright 52/52、content 22/22、test:load 6000/0；CI ci+site-ci@7b0ab70 双绿；gh-pages 9944895（导出 7dad27e）。
+
+时间：2026-12-15（r4 P2 收口批次，code_sha 7d36ba2 / deploy gh-pages 7a8f835）。- 站点工具：lint / typecheck / `node --check` / eslint 全绿；门禁反向自测 4 条（错部署红、facts 漂移红、不存在部署红、40 位 vs 短 SHA 绿）；benchmarks 取值四种排版实测（多行 1397 / 单行重组 4242 / 单行数组 1397 / value 写在 id 前 → 判找不到）；`deploy-gh-pages.ps1` PowerShell AST PARSE OK。线上 `test:live` 14 路由 / 39 视口 / failures=0，移动菜单点击 `/how-it-works/` 200 且落地（menuIsOtherRoute=true）；复审 r5 PASS（4 P2）→ r6 FAIL（2 P1 + 2 P2）→ r7 PASS（3 P2），按 3 轮上限收口。

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T05:49:43.758268+00:00",
-  "code_sha": "d18c60d",
-  "export_sha": "d18c60d",
+  "generated_at": "2026-12-15T07:14:03.431Z",
+  "code_sha": "7d36ba2",
+  "export_sha": "7d36ba2",
   "deploy": {
-    "gh_pages": "8f4d506",
-    "pages_run": "49471311293",
+    "gh_pages": "7a8f835",
+    "pages_run": "1467016097",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
@@ -16,12 +16,13 @@
     "content": 22
   },
   "overall": "passed",
-  "overall_reason": "14 路由 UI 截图（116 张）逐图审计、本地 54/54 E2E、全路由 axe/forced-colors、线上全控件真实点击、子路径门禁与独立 claude -p 复审（r4 覆盖 d18c60d）；旧汇总的新鲜度缺口已由 check-acceptance 拒绝。",
+  "overall_reason": "r4 的 5 条 P2 中 4 条已闭环（B-24/25/26/27，B-28 记录为不做）：验收门禁新增部署与导出绑定、SHA 归一、页面数字直读；线上移动菜单改点非当前路由（/how-it-works/ 200 且落地）。r5/r6/r7 三轮复审，r7 PASS（0 P0/0 P1，3 条 P2 登记 B-29..B-31）。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "lint/typecheck/build/CSP/tokens/contrast/SEO/bundle/verify:site(14 路由 axe 0 + forced-colors/contrast-more 全路由)/basepath(14 页 27 链)/matrix(6 控件)",
+      "note": "lint/typecheck 干净；门禁反向自测 4 条（错部署/事实漂移/不存在部署必红，40 位 vs 短 SHA 必绿）；deploy 7a8f835 标题绑定 code_sha 7d36ba2",
       "evidence": [
+        "evidence/site-acceptance-batch-2026-12-15-p2.json",
         "evidence/site-four-track-acceptance-2026-12-15.json",
         "plans/证据/ui-v1/site-verify.json"
       ]
@@ -36,7 +37,7 @@
     },
     "realcalls": {
       "status": "passed",
-      "note": "站点零后端；等价物=线上真浏览器真交互：复制精确内容、FAQ、页脚、CTA、场景、移动菜单、导航、语言、404、主题、步进器",
+      "note": "线上真浏览器真交互（部署 7a8f835 验收）：14 路由/39 视口/failures=0；移动菜单点击非当前路由 /how-it-works/ 200 且落地；复制精确内容、FAQ、页脚、CTA、场景、导航、语言、404、主题、步进器全绿；首跑一次 networkidle 45s 超时，重跑复现 0 失败",
       "evidence": [
         "evidence/live-e2e-2026-12-15.json"
       ]
@@ -54,10 +55,10 @@
     },
     "review": {
       "status": "passed",
-      "covered_sha": "d18c60d",
-      "note": "claude -p 独立进程，review_diff --base 7dad27e；r1/r2/r3 的 P0/P1 全部修复，r4 PASS（0 P0/0 P1，5 条 P2 建议登记 backlog）",
+      "covered_sha": "7d36ba2",
+      "note": "claude -p 独立进程三轮：r5 PASS（4 条 P2，其中 3 条已修）、r6 FAIL（2 P1 + 2 P2，全部修复）、r7 PASS（0 P0/0 P1，3 条 P2 登记 B-29..B-31）；三轮后按 3 轮上限收口。r5/r6 报告留在 evidence/ 供追溯，本次汇总以 r7 为准。",
       "evidence": [
-        "evidence/code-review-site-2026-12-15-r4.md"
+        "evidence/code-review-site-2026-12-15-r7.md"
       ]
     }
   }
