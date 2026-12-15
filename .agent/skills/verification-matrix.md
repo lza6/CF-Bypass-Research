@@ -34,3 +34,9 @@
 - **时钟**：`generated_at` 允许比 `code_sha` 提交时间早 15 分钟（生成机与 git 时钟差），超过即失败；未来时间直接失败。
 
 反向自测（改门禁后必跑）：把汇总里的 `deploy.gh_pages` 换成上一次部署、把 `facts.python_tests` 改错、把 `deploy.gh_pages` 换成不存在的 SHA、把 `export_sha` 换成 40 位全 SHA——前三条必须红，第四条必须绿。
+
+## 证据必须入库 + 部署传播窗口（2026-12-16）
+
+- **未跟踪的截图不算证据**：`site-acceptance.json` 的 `screenshots` 目录与 gate 指针只按工作树检查存在性，本地全绿；CI 只拿到已提交文件，未 `git add` 的 132 张截图/按钮矩阵 JSON 会让 site-ci 在 pointers 步骤直接红。交付前跑 `git status --porcelain <证据目录>` 必须为空，或 `git ls-files <dir> | wc -l` 与本地文件数一致。
+- **部署后资源有传播窗口**：GitHub Pages 原子替换 + 内容哈希，部署后约 1–2 分钟新旧 HTML/资源不同步，旧 HTML 可能引到已删除的旧 chunk（404）。线上验收脚本对 4xx 资源做短重试（4×20 s）再判定；`max-age=600` 的旧 HTML 访客最多 10 分钟内无 hydration，静态内容仍可见，属托管固有窗口。
+- **site-ci 路径过滤**：只改 `plans/`、`evidence/` 的提交不会触发 site-ci（触发条件是 `site/**`、`docs/facts.json`、workflow 自身）。证据补交后要用 `gh workflow run site-ci.yml --ref master` 在最新 master 上补一次绿，再打 tag。
