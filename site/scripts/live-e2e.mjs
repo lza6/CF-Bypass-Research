@@ -42,11 +42,14 @@ const url = (path) => `${BASE}${path.replace(/^\//, '')}`;
 
 // Node's fetch intermittently fails to connect to the Pages edge from some
 // networks; retry plain link probes so a transient reset is not a site failure.
-async function fetchWithRetry(target, init = {}, attempts = 4) {
+// The abort timeout is created per attempt: reusing one AbortSignal would leave
+// attempts 2..n rejecting immediately after the first timeout fires it.
+async function fetchWithRetry(target, timeoutMs = 0, attempts = 4) {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await fetch(target, init);
+      const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
+      return await fetch(target, { signal });
     } catch (err) {
       lastError = err;
       await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
@@ -140,9 +143,7 @@ try {
   const i = report.interactions;
   const fetchStatus = async (href) => {
     try {
-      const response = await fetchWithRetry(new URL(href, BASE), {
-        signal: AbortSignal.timeout(10_000),
-      });
+      const response = await fetchWithRetry(new URL(href, BASE), 10_000);
       return response.status;
     } catch {
       return null;

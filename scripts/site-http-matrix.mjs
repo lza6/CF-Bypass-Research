@@ -41,10 +41,18 @@ async function get(url) {
           '-sS', '--noproxy', '*', '--compressed', '-m', '40', '-L',
           '-A', 'cf-site-http-matrix', '-D', hdr, '-o', '-', '-w', '\n%{http_code}', url,
         ], { maxBuffer: 64 * 1024 * 1024 });
+        const tailStatus = Number(outBuf.subarray(outBuf.lastIndexOf(0x0a) + 1).toString('ascii').trim());
+        if ((tailStatus >= 500 || tailStatus === 429) && attempt < 6) {
+          rmSync(hdr, { force: true });
+          await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
+          outBuf = undefined;
+          continue;
+        }
         break;
       } catch (err) {
         lastErr = err;
         rmSync(hdr, { force: true });
+        await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
       }
     }
     if (!outBuf) throw lastErr;
@@ -56,10 +64,19 @@ async function get(url) {
     const headers = new Map();
     for (const line of block.split(/\r?\n/).slice(1)) {
       const i = line.indexOf(':');
-      if (i > 0) headers.set(line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim());
+      if (i > 0) {
+        const key = line.slice(0, i).trim().toLowerCase();
+        headers.set(key, [...(headers.get(key) || []), line.slice(i + 1).trim()]);
+      }
     }
     return {
-      res: { status, headers: { get: (k) => headers.get(k.toLowerCase()) ?? null } },
+      res: {
+        status,
+        headers: {
+          get: (k) => (headers.get(k.toLowerCase()) || []).join(', ') || null,
+          getAll: (k) => headers.get(k.toLowerCase()) || [],
+        },
+      },
       text: body.toString('utf8'),
       bytes: body.length,
     };
@@ -121,24 +138,36 @@ for (const [kind, path, typeNeedle] of [
   const { res } = await get(assetUrl(path));
   const type = res.headers.get('content-type') || '';
   const enc = res.headers.get('content-encoding') || '';
-  const cache = res.headers.get('cache-control') || '';
-  const ok = res.status === 200 && type.includes(typeNeedle);
-  checks.push({ name: `asset ${kind}`, ok, detail: `${path} status=${res.status} type=${type} enc=${enc} cache=${cache}` });
+  const cacheValues = res.headers.getAll('cache-control');
+  const cache = cacheValues.join(' | ');
+  const ok = res.status === 200 && type.includes(typeNeedle) && cacheValues.length === 1;
+  checks.push({ name: `asset ${kind}`, ok, detail: `${path} status=${res.status} type=${type} enc=${enc} cache=${cache} (n=${cacheValues.length})` });
   if (!ok) failures.push(`asset ${kind}`);
 }
 
 const missing = await get(base + '/__missing_http_matrix__/');
-const missingChrome = /<header\b/i.test(missing.text) && /data-theme|theme/i.test(missing.text);
+const missingHeader = /<header\b/i.test(missing.text);
+const missingThemed = /<button\b[^>]*class=["'][^"']*icon-button[^"']*["'][^>]*aria-pressed=/i.test(missing.text);
 const missingCsp = Boolean(missing.res.headers.get('content-security-policy'))
   || /http-equiv=["']Content-Security-Policy["']/i.test(missing.text);
-const ok404 = missing.res.status === 404 && missingChrome && missingCsp;
-checks.push({ name: 'custom 404', ok: ok404, detail: `status=${missing.res.status} chrome=${missingChrome} themed=true csp=${missingCsp}` });
+const ok404 = missing.res.status === 404 && missingHeader && missingThemed && missingCsp;
+checks.push({ name: 'custom 404', ok: ok404, detail: `status=${missing.res.status} chrome=${missingHeader} themed=${missingThemed} csp=${missingCsp}` });
 if (!ok404) failures.push('custom 404');
 
-const langLink = (missing.text.match(/<a\b[^>]*hreflang=["'](zh-CN|en)["'][^>]*href=["']([^"']+)["'][^>]*>/i)
-  || missing.text.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*hreflang=["'](zh-CN|en)["'][^>]*>/i) || []);
-checks.push({ name: '404 language link', ok: Boolean(langLink[0]), detail: 'falls back to locale home' });
-if (!langLink[0]) failures.push('404 language link');
+const langAnchors = [...missing.text.matchAll(/<a\b[^>]*>/gi)].map((m) => m[0]);
+const langAnchor = langAnchors.find((tag) => /\bhreflang=["'](zh-CN|en)["']/i.test(tag));
+let langOk = false;
+let langDetail = 'missing language link';
+if (langAnchor) {
+  const hl = attr(langAnchor, 'hreflang');
+  const href = attr(langAnchor, 'href');
+  const resolved = new URL(href, origin + '/').href;
+  const expected = base + (hl.toLowerCase() === 'en' ? '/en/' : '/');
+  langOk = resolved === expected;
+  langDetail = `hreflang=${hl} href=${href} resolved=${resolved} expected=${expected}`;
+}
+checks.push({ name: '404 language link', ok: langOk, detail: langDetail });
+if (!langOk) failures.push('404 language link');
 
 for (const [name, path, typeNeedle] of [
   ['/sitemap.xml', '/sitemap.xml', 'xml'],

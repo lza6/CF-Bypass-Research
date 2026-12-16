@@ -641,6 +641,25 @@ def cmd_review(a):
                      "tests/test_record_traffic.py", "tests/test_stealth.py",
                      "tests/test_strategies.py", "tests/test_properties.py"]),
     ]
+    # 分域复审只看到切片：测试域看不到同批生产改动、站点域看不到脚本归属。
+    # 把这类事实约束随 diff 一并传给复审进程，避免把"切片里没有"误报成 P1。
+    contexts = {
+        "tests-b": (
+            "本域只列测试文件；它们覆盖的生产改动（arkose url/page_url、verify_payload 透传、"
+            "post_fetch/pre_actions 形状 400、check_target SSRF 守卫与 handle_compat_bypass 接线）"
+            "位于同一提交范围的 solver/multicaptcha.py、solver/compat.py、solver/service.py，"
+            "属 service 域，已另行复审。"
+        ),
+        "site-app": (
+            "页头/页脚/导航链接统一经 lib/paths.withBasePath；Next.js 会给 metadata 图片 URL "
+            "自动加 basePath（见 lib/metadata.ts 注释与导出的 out/**/index.html）；导出/门禁"
+            "脚本在 site/scripts（site-tooling 域），根 scripts/site-http-matrix.mjs 在 scripts 域。"
+        ),
+        "site-tooling": (
+            "site/scripts 与 site/tests 配合 site/package.json 与 .github/workflows/site-ci.yml "
+            "使用；根目录 scripts/ 属于 scripts 域。"
+        ),
+    }
     review_base = str(getattr(a, "review_base", "") or "").strip()
     if review_base and not review_base_ok(review_base):
         return 1
@@ -650,6 +669,8 @@ def cmd_review(a):
     for name, paths in areas:
         out = base.with_name(f"{base.stem}-{name}{base.suffix}")
         extra = ["--base", review_base] if review_base else []
+        if contexts.get(name):
+            extra += ["--context", contexts[name]]
         # 上一轮的报告先删：本轮某域超时/崩溃时旧文件还在，汇总会把上一轮的 PASS
         # 当成本轮结论（2026-12-14 site-app 超时即踩到这一点）。
         out.unlink(missing_ok=True)

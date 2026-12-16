@@ -194,20 +194,20 @@ def main() -> int:
             prompt_file.unlink()
         except OSError:
             pass
-    if use_file_stdin and "VERDICT:" not in text:
-        # 文件模式下 stdout 写进了 .raw；若 text 丢失 verdict，从 raw 取最后一个补上。
-        raw_path = out.with_name(out.name + ".raw")
-        try:
-            raw_text = raw_path.read_text(encoding="utf-8", errors="replace")
-            matches = re.findall(r"VERDICT:\s*(PASS|FAIL)", raw_text, re.I)
-            if matches:
-                text = text.rstrip() + f"\n\nVERDICT: {matches[-1].upper()}\n"
-        except OSError:
-            pass
     out = Path(args.out)
     if not out.is_absolute():
         out = ROOT / out
     out.parent.mkdir(parents=True, exist_ok=True)
+    # 只认行首的 VERDICT 行；模型把格式示例/正文引用写成 `VERDICT: PASS` 不算结论。
+    # 若结论行带前导空白但确在报告最后一行，规范化成行首形式再落盘。
+    ms = re.findall(r"^VERDICT:\s*(PASS|FAIL)[^\w\n]*$", text, re.I | re.M)
+    verdict = ms[-1].upper() if ms else ""
+    if not verdict:
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        tail = re.fullmatch(r"VERDICT:\s*(PASS|FAIL)[.。]?", lines[-1], re.I) if lines else None
+        if tail:
+            verdict = tail.group(1).upper()
+            text = text.rstrip() + f"\n\nVERDICT: {verdict}\n"
     header = (f"# 独立代码复审\n\n"
               f"- generated_at: {time.strftime('%Y-%m-%dT%H:%M:%S')}\n"
               f"- duration_sec: {time.time() - started:.1f}\n"
@@ -219,14 +219,9 @@ def main() -> int:
     if proc.returncode != 0:
         print(f"FAIL: claude 退出码 {proc.returncode}（报告已保存）", file=sys.stderr)
         return 2
-    # 取**行首**的最后一个 VERDICT（正文里引用 "VERDICT: PASS" 不算结论）；
-    # 没有行首形式时才退回任意位置的最后一个，避免把报告里引用的字样当成结论。
-    ms = re.findall(r"^VERDICT:\s*(PASS|FAIL)[^\w\n]*$", text, re.I | re.M) \
-        or re.findall(r"VERDICT:\s*(PASS|FAIL)", text, re.I)
-    if not ms:
-        print("FAIL: 复审报告缺少 `VERDICT: PASS|FAIL`，不能当作验收通过。", file=sys.stderr)
+    if not verdict:
+        print("FAIL: 复审报告缺少行首 `VERDICT: PASS|FAIL`，不能当作验收通过。", file=sys.stderr)
         return 2
-    verdict = ms[-1].upper()
     print(f"VERDICT: {verdict}")
     return 0 if verdict == "PASS" else 1
 
