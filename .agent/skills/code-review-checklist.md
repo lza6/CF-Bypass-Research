@@ -21,3 +21,29 @@
 
 输出：Summary / Critical Issues(file:line) / Required Changes / Suggestions / Verdict。
 闭环：发现问题 → 修复 + 补回归 → 复验该领域（≤3 轮）；FAIL 的每条必须由实现者最小复现后再修或据理驳回。
+
+## 前置读取
+
+`policy.md`、`AGENTS.md`、`evidence/code-review-*.md`（既有结论与域边界）、`git diff <base>..HEAD --stat`、被审域的测试与 `docs/facts.json`（数字基准）。
+
+## 验收标准
+
+- 每条 Critical/High 带 `file:line` + 触发路径 + 最小复现或据实驳回理由。
+- 报告首行 `VERDICT: PASS|FAIL`（`review_diff.py` 只认行首），FAIL 必须列出未闭环项。
+- 复审轮只复验修复点与相邻回归，不重复已通过且未受影响的项（默认 ≤3 轮）。
+
+## 证据要求
+
+- 报告落盘 `evidence/code-review-<area>.md`；发现的每个问题写清文件、行、复现步骤或反证。
+- 复审结论对应到具体 diff 范围（`--base` 或提交 SHA），不针对过期 diff 下结论。
+
+## 回滚
+
+- 审查不通过时实现者按报告修复并补回归；确需回退的实现改动走 `git revert <sha>`，测试与文档同步回退。
+- 复审报告本身是证据，不手工改写旧报告；新一轮追加带日期的文件或段落。
+
+## 常见坑
+
+- 未提交改动在 `review_diff.py --base` 下只记 NOTE 不阻断——审工作树改动要先 commit 再跑，或人工看 `git diff`。
+- 子代理容易把跨域文件判成"不存在"（见上文路径归属）。
+- 站点 `site/**` 在 `PROD_PATHS` 内，改站点代码后旧 `site-acceptance.json` 立即失效，需重做站点部署与复审。

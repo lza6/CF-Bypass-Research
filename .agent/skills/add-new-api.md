@@ -16,3 +16,8 @@
 验收标准：openapi 一致性门禁绿、新端点测试覆盖正常+边界+鉴权、文档三处同步。
 证据：测试输出、validate-openapi 输出、`evidence/<task>.json`。
 常见坑：改 `service.py` 后 `facts.json` 的 `service_py_lines` 会漂移——改完跑 `validate-docs --write` 并同步 `docs/项目规格.md` 的 L7 行数。
+
+## 回滚
+
+- 代码与契约一起 revert：`git revert <sha>`（禁止 reset --hard / force push）；`docs/API.md`、`docs/openapi.json`、README/站点端点表与 `solver/service.py` 必须同批回退，否则 `validate-openapi`/`validate-docs` 继续红。
+- 若端点已上线：先确认无调用方再回退；回退后重跑 `run.py verify` 与 `run.py e2e`。

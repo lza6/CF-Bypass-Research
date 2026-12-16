@@ -15,3 +15,9 @@
 验收标准：新功能的用户路径有真浏览器/真进程断言，不是单元测试自嗨。
 回滚：feature flag 或 revert commit；数据面变更必须先备份。
 常见坑：新环境变量必须同时进启动提示、docs、SKILL、站点 docs 页四处（G-06 教训）。
+
+## 证据要求
+
+- `evidence/<task>.json`（或 `plans/证据/` 下同名文件）记录：改动文件清单、每条验收命令+退出码、覆盖数字、截图/矩阵路径。
+- 新增环境变量写进 `docs/` 与站点 docs 页后，用 `node scripts/validate-docs.mjs` 的 exit 0 作为证据。
+- 未实际跑过的层级标"待验证"，不得写成通过。

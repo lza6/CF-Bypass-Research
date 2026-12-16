@@ -29,7 +29,7 @@
 
 - 线上：<https://lza6.github.io/CF-Bypass-Research/>（GitHub Pages 占位部署；正式域待 D-1 凭证）
 - 本地：`cd site && npm ci && npm run build && npm run preview`
-- 门禁：`lint / typecheck / build / CSP / content / tokens / contrast / seo / bundle / verify:site / Playwright 54 用例 / LHCI 双档 / axe 0`，命令表见 `site/README.md`
+- 门禁：`lint / typecheck / build / CSP / content / tokens / contrast / seo / bundle / verify:site / Playwright 55 用例 / LHCI 双档 / axe 0`，命令表见 `site/README.md`
 - 验收：四轨汇总 `evidence/site-acceptance.json`；台账见 `test_ledger.md` §1.5；计划文档见 `计划书/`
 - 站点与求解服务无运行时耦合：站上不持任何凭证，也不提供在线求解入口
 
@@ -316,9 +316,9 @@ policy.md               # 质量门禁（覆盖率 80%、证据门禁、提交�
 计划书/                 # 项目总状态与待办清单（唯一状态源：待办/决策/风险/审查记录）
 test_ledger.md          # 测试台账：每个验收项对应哪些用例
 evidence/               # 验收证据（真实命令 + 真实输出），一个任务卡一个 json
-.github/workflows/ci.yml# CI：python(覆盖率门槛) + go(vet/test -race) + findings 三 job，全程离线
+.github/workflows/ci.yml# CI：python 3.11/3.12(覆盖率门槛) + go(vet/test -race) + windows + findings + cfsolve-windows 五 job，全程离线
 site/                   # 公开站：Next.js 16 静态导出双语站（14 路由，独立于 Python 服务，不调用任何后端）
-                        #   构建/门禁/验收命令与证据见 site/README.md（54 个 Playwright 用例 + LHCI 双档 + axe）
+                        #   构建/门禁/验收命令与证据见 site/README.md（55 个 Playwright 用例 + LHCI 双档 + axe）
 Dockerfile              # 容器镜像（camoufox 二进制在 build 阶段 fetch；3.54GB 含插件预热）
 docker-compose.yml      # 多 worker + 共享缓存卷
 plans/
@@ -385,7 +385,7 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 .\run.ps1 e2e        # 真进程 E2E：鉴权/metrics/route=auto/审计/优雅退出（离线，约 17s）
 .\run.ps1 bench      # 离线压测三模式（hot 回放吞吐 / cold 准入 / share 多进程缓存）
 .\run.ps1 cfsolve-setup  # cfsolve 装配向导：查工具链/仓库/补丁/产物/配置，只诊断不代劳（docs/纯协议-cfsolve.md）
-.\run.ps1 verify     # 提交前必跑：pytest + 覆盖率 + compileall + ruff + Go + findings + e2e + smoke + 卫生 + 研究台 + 服务报告（不含 doctor/bench）
+.\run.ps1 verify     # 提交前必跑（15 步）：pytest/覆盖率/validate-docs/openapi/gates/compileall/ruff/Go/findings/e2e/smoke/卫生/研究台/服务报告/doctor-gate（不含 bench）
 .\run.ps1 stop       # 停掉占着端口的进程
 
 #### 四类验收（发版/大改后必跑，2026-11-12 定稿）

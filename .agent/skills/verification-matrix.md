@@ -40,3 +40,29 @@
 - **未跟踪的截图不算证据**：`site-acceptance.json` 的 `screenshots` 目录与 gate 指针只按工作树检查存在性，本地全绿；CI 只拿到已提交文件，未 `git add` 的 132 张截图/按钮矩阵 JSON 会让 site-ci 在 pointers 步骤直接红。交付前跑 `git status --porcelain <证据目录>` 必须为空，或 `git ls-files <dir> | wc -l` 与本地文件数一致。
 - **部署后资源有传播窗口**：GitHub Pages 原子替换 + 内容哈希，部署后约 1–2 分钟新旧 HTML/资源不同步，旧 HTML 可能引到已删除的旧 chunk（404）。线上验收脚本对 4xx 资源做短重试（4×20 s）再判定；`max-age=600` 的旧 HTML 访客最多 10 分钟内无 hydration，静态内容仍可见，属托管固有窗口。
 - **site-ci 路径过滤**：只改 `plans/`、`evidence/` 的提交不会触发 site-ci（触发条件是 `site/**`、`docs/facts.json`、workflow 自身）。证据补交后要用 `gh workflow run site-ci.yml --ref master` 在最新 master 上补一次绿，再打 tag。
+
+## 前置读取
+
+`policy.md`、`test_ledger.md`、`docs/facts.json`、`docs/coverage-policy.json`、`evidence/acceptance.json` 与 `evidence/site-acceptance.json`（最近一次绑定结果）。
+
+## 验收标准
+
+- 声称"通过"的层级必须有实跑命令+退出码+输出摘要；未跑的层级标"待验证"并说明缺少的环境。
+- 站点相关验证以 `check-acceptance.mjs` exit 0 为准（含 PROD_PATHS 无改动、部署 SHA 绑定、数字同源）；截图/矩阵 JSON 已入库。
+- 复审域报告首行 `VERDICT: PASS` 才算覆盖；SKIP/UNKNOWN 记 FAIL。
+
+## 证据要求
+
+- 结果落 `evidence/`（如 `acceptance.json`、`site-acceptance.json`、`live-e2e-<date>.json`、`code-review-*.md`），报告引用路径而非口头结论。
+- 时间戳/命令/SHA 齐全；Mock 只能证明隔离逻辑，不写成集成通过。
+
+## 回滚
+
+- 验证脚本/门禁变更可整体 revert；改了站点 `PROD_PATHS` 内文件后旧 `site-acceptance.json` 自动失效，回滚代码或重做部署+复审二选一。
+- 证据文件是生成物，重跑对应命令再生，不手工编辑。
+
+## 常见坑
+
+- 缺构建 env（`NEXT_PUBLIC_SITE_URL`/`SITE_BASE_URL`）会造成假红；`emulateMedia` 会被已知主题覆盖，截图主题用独立 context + `addInitScript`。
+- `python -m http.server` backlog 5 在高并发下假红，用 `npm run serve:out`。
+- 未跟踪的截图不算证据（CI 只拿到已提交文件）；site-ci 路径过滤会漏掉只改 evidence/plans 的提交。

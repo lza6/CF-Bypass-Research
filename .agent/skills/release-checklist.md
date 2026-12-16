@@ -30,3 +30,22 @@
 15. 测试数变动会连锁 README / docs/00-索引 / test_ledger / site/data/benchmarks / site changelog / CHANGELOG：`validate-docs --write` 后一次性全改，再重建站点并重拍 `plans/证据/site-v2`（人工看一页确认数字），否则截图与线上数字过期。
 16. 部署后线上三查：7 条路由 200、`/changelog/` 含新版本号、`/benchmarks/` 含新计数（用 ctx_execute fetch，不引原文进上下文）。
 20. 依赖审计口径：项目默认 registry 是 npmmirror，`npm audit` 会报 `NOT_IMPLEMENTED /-/npm/v1/security/*`。要结论就显式走官方源：`cd site && npm audit --registry=https://registry.npmjs.org --omit=dev`（2026-12-15 实测 0 漏洞）。
+
+## 证据要求
+
+- `evidence/release-<version>.json`：每个检查项的实跑命令、退出码、结果摘要、限制；`evidence/acceptance.json`（overall=passed）与 CI 运行号+结论。
+- tag 与 Release 链接、gh-pages `deploy:` commit SHA、回滚目标 SHA。
+- 所有数字与 `docs/facts.json` 同源，`validate-docs` 输出作为证据。
+
+## 回滚
+
+- 发布后异常：`git revert <sha>`（不 force push）；站点回滚 `git revert` gh-pages 的上一次 `deploy:` commit 并推送，或对旧 SHA 重跑 `deploy-gh-pages.ps1`。
+- tag/Release 不静默覆盖：新问题发补丁版本或删 Release 后重新打 tag，并在 `evidence/` 记处置。
+- 服务端无生产环境（见总状态清单边界），无生产回滚面。
+
+## 常见坑
+
+- `claude -p` 复审通道可能因网络/网关超时（外部依赖），此时保持 acceptance=partial 并重试，不降级冒充 PASS。
+- 改了非 `site/**` 的提交不触发 site-ci；需要站点绿时 `gh workflow run site-ci.yml --ref master`。
+- 测试数变动会连锁 README/docs/站点 benchmarks/CHANGELOG，漏一处 `validate-docs` 就红。
+- 推 master 偶发 remote hung up，重试即可；不要 force push。

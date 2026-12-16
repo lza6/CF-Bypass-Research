@@ -17,3 +17,24 @@
 
 
 补充：gh-pages 部署 commit 的 SHA 若带 `-dirty` 表示内容含未提交改动，回滚时不能用它对账 HEAD；先用 `git diff <deploy-sha> -- site/` 确认差异再决定 revert 目标。
+
+## 前置读取
+
+`policy.md`、`release-checklist.md`、`plans/README.md`（证据目录规则）、当前 `git log --oneline -5` 与 `git status`。
+
+## 验收标准
+
+- 回滚后挂掉的门禁命令与相邻门禁均重新通过，且有命令+退出码记录。
+- 触发→处置→复验三段写入 `evidence/` 或 `workflow_status.md`；未闭环项如实列出。
+- 现场（失败输出、日志尾、`git status`）在处置前已保存。
+
+## 证据要求
+
+- 失败命令完整 stderr、回滚 commit SHA、复验命令输出；站点回滚记录 gh-pages 的 `deploy:` commit SHA。
+- 证据不含 token/cookie 明文（只写长度或 REDACTED），不手工编辑生成物，重跑命令再生。
+
+## 常见坑
+
+- 工作树未提交改动直接 `git checkout`/`reset` 会丢现场——先 `git stash push -m <说明>` 或 commit 到临时分支。
+- gh-pages 回滚后 Pages 重建有 1–2 分钟传播窗口，别在窗口内判死。
+- `.ps1` 无 UTF-8 BOM 在 Windows PowerShell 5.1 下直接解析失败，回滚脚本同样要检查。

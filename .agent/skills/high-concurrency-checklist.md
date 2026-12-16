@@ -17,3 +17,23 @@
 7. 极限面：超大 body(413)、chunked、keep-alive 连续请求、坏 JSON(400 留审计)、HEAD/OPTIONS/405。
 
 证据：QPS/p99/错误率/CPU/内存/连接数 入 test_ledger 或 evidence，并同步 README 数字（经 validate-docs）。
+
+## 前置读取
+
+`policy.md`、`test_ledger.md` 既有基线（§1 缓存热路径/池化 worker/Go 客户端）、`solver/service.py` 限流与缓存实现、`scripts/loadtest.py`。
+
+## 验收标准
+
+- 压测只在写明的主机（本机/staging）执行；QPS/p99/错误率/内存同时记录，单看 QPS 不算通过。
+- 429/503/degraded 语义、`expires_at=0` 不进缓存、共享缓存不含请求级凭证三项有断言或实测。
+- 生产主机零重负载（2026-10-28 事故红线）。
+
+## 回滚
+
+- 压测参数与脚本变更可 revert；若压测引起服务异常，先停压测、按 `incident-rollback.md` 处置（重启 worker/回退 OOM 变更），再复验 `/health` 与 `run.py smoke`。
+- 基线数字变更需同步 `docs/facts.json`/README 经 `validate-docs`，回退时一并还原。
+
+## 常见坑
+
+- Windows 下 `run_limited.py` Job Object 与 camoufox 进程树回收是内存上限的实际杠杆，只测 HTTP 层会漏。
+- `python -m http.server` 默认 backlog 5，32 并发会 ECONNREFUSED 假红（站点压测用 `npm run serve:out`）。
