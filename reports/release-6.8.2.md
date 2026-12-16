@@ -5,6 +5,7 @@
 ## 安全
 
 - 万盾分发三条入口（`/solve` 显式 want、`route=auto` 自动分发、YesCaptcha `/createTask` 嫁接分支）统一走同一道 SSRF 守卫；顶层 URL 与 `post_fetch[].url` / `verify_url` / `page_url` 子 URL 一律 `check_target`。
+- 顶层 `url` 的畸形输入统一 400：非字符串（`TypeError`→500）、空 host（`http://`→502）；arkose 的 origin 三处（校验/主链路/兼容入口）用同一条解析规则，`url` 与 `page_url` 等价。
 - 参数形状错误（`post_fetch` 非数组或元素缺 url、`verify_payload` 非对象、`pre_actions` 字段类型/必填项、`arkose` 缺 url）统一 400，不再落到执行期 500。
 
 ## 能力
@@ -17,7 +18,7 @@
 - `deploy-gh-pages.ps1`：`ls-remote --exit-code` 区分「分支不存在」与「查询失败」，后者中止；PS5.1 stderr-as-error 用 Continue 作用域。
 - `turnstile_graft_e2e.py`：Chromium 双布局、非 dict 返回归一、real_page dummy-token 断言、server_close、180s 墙钟。
 - `run.py review`：单域 `claude -p` 失败不再中断整轮，缺报告的域记 UNKNOWN 判 FAIL；`--timeout` 透传；开跑前删同名旧报告。
-- 复审域按调用关系归位（`site/package.json`/`site-ci.yml` → `site-tooling`，`runtime-go` 只留 `ci.yml`）：修掉「本域看不到被引用文件」造成的连续误判。
+- 复审域按调用关系归位（`site/package.json`/`site-ci.yml` → `site-tooling`，`runtime-go` 收 `ci.yml` + `Dockerfile`/`docker-compose.yml`）；本批安全修复本体 `solver/multicaptcha.py`/`solver/compat.py` 归 `service`——它们此前不在任何复审域里；新增「未归属领域的代码改动」判 FAIL。
 
 ## 站点修复
 
@@ -26,10 +27,10 @@
 
 ## 验收（HEAD 全量）
 
-- pytest 1396 项（1388 passed / 8 skipped），solver 覆盖率 91.04%，逐模块门禁全过。
+- pytest 1416 项（1408 passed / 8 skipped），solver 覆盖率 91.01%，逐模块门禁全过。
 - Go `-race` / `go vet` 全绿；compileall / findings / openapi / facts / gates.selftest / repo hygiene 全绿。
 - UI 截图 70/70（9 状态、17 截图、axe 0）；真实调用 46/46；真进程 E2E 40/40；正式 `claude -p` 分域复审 PASS。
-- 站点：gh-pages `90b84e0`（导出 `86491dd`，回滚点 `2ca86c0`）；线上 `test:live` 14 路由 axe 0、39 视口、语言切换水合点击、favicon 200；按钮矩阵 6/6；`test:basepath` 14 页 27 链、跑完自动恢复 `out/`；本地 Playwright 52/52；静态站压测 6000 请求 0 错误。
+- 站点：gh-pages `9944895`（导出 `7dad27e`，回滚点 `90b84e0`）；线上 `test:live` 14 路由 axe 0、39 视口、语言切换水合点击、favicon 200；按钮矩阵 6/6；`test:basepath` 14 页 27 链、跑完自动恢复 `out/`；本地 Playwright 52/52；静态站压测 6000 请求 0 错误。
 - 真机旁路 E2E：turnstile_x real_page 6.6s、verify 5.4s（本地端点实收注入 token）；边界见 evidence。
 
 ## 回滚
