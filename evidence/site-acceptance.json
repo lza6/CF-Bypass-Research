@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-16T12:38:56.599Z",
-  "code_sha": "183af92",
-  "export_sha": "183af92",
+  "generated_at": "2026-12-16T13:01:39.187Z",
+  "code_sha": "016b6de",
+  "export_sha": "016b6de",
   "deploy": {
-    "gh_pages": "698cbf2",
+    "gh_pages": "f633f37",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
-    "python_tests": 1437
+    "python_tests": 1440
   },
   "tests": {
     "e2e_local": 55,
     "content": 23
   },
   "overall": "passed",
-  "overall_reason": "v6.8.2 收口后站点差异（llms.txt、缓存感知 _headers、语言/aria-current 归一、live 探测重试）复核：r4/r5 两轮 P1 修复后 r6 PASS（0 P0/P1）。本地门禁全绿：lint/typecheck、build+CSP 17 HTML/18 hash、bundle 144,139/155,000 B、content 23/23、basepath 14 页 27 链 0 失败、matrix 6 控件 0 失败、load 6000 请求 0 错误、E2E 55/55、LHCI 桌面与移动断言全过。线上：14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24；部署 698cbf2 标题绑定导出 183af92。P-06（GitHub Pages 缓存头）仍待 D-1 迁 CF Pages 授权。",
+  "overall_reason": "v6.8.2 收口：测试数同步到 1440 后重新导出并部署（016b6de → gh-pages f633f37）。本地无前缀导出（SITE_ALLOW_PLACEHOLDER=1）门禁全绿：build/CSP 17 HTML/18 hash、bundle 144,139/155,000 B、content 23/23、tokens/contrast/SEO、verify:site axe 0、E2E 55/55、matrix 6 控件 0 失败、basepath 14 页 27 链 0 失败。线上：14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。站点复审 r6 PASS（be42a96..183af92 全量站点差异），r7 PASS（覆盖 016b6de 计数同步）。P-06（GitHub Pages 缓存头）仍待 D-1 迁 CF Pages 授权。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "lint/typecheck 干净；build + CSP 17 HTML/18 hash；bundle 逐路由 max 144,139/155,000、three 243,420/266,240、css 7,590/12,000、fonts 71,580/90,000；content 23/23、tokens/contrast/SEO 通过；verify:site axe 0；basepath 14 页 27 链 0 失败；matrix 6 控件 0 失败；load 6000 请求 0 错误（rps 2678.7、p99 23.4ms）；deploy 698cbf2 标题绑定 183af92；HTTP 矩阵 24/24（单值 Cache-Control、404 语言链接目标）",
+      "note": "lint/typecheck 干净（183af92 批次）；本次无组件/脚本改动，只改 content/data 两个计数：build + CSP 17 HTML/18 hash；bundle 逐路由 max 144,139/155,000、three 243,420/266,240、css 7,590/12,000、fonts 71,580/90,000、route-sum 2,349,980、all-chunk 436,042、inline-max 8,705、html-max 13,407；content 23/23、tokens/contrast/SEO 通过；verify:site axe 0；basepath 14 页 27 链 0 失败；matrix 6 控件 0 失败；deploy f633f37 标题绑定 016b6de；HTTP 矩阵 24/24（单值 Cache-Control、404 语言链接目标）",
       "evidence": [
         "evidence/site-http-2026-12-16.json",
         "plans/证据/ui-v1/site-verify.json",
@@ -30,7 +30,7 @@
     },
     "ui": {
       "status": "passed",
-      "note": "132 张：16 路由面（含 /404/、/_not-found/）× 320/768/1024/1440 × dark/light，另 4 个交互态；按键矩阵 6 控件真实点击；逐图目检覆盖 home 双主题、docs、benchmarks、404、320、菜单、FAQ、场景选择、主题切换。本批只改 scripts/CSP 生成与 SiteHeader 尾斜杠归一，本地 E2E 55/55 与线上 14 路由/39 视口复验无回归。",
+      "note": "132 张：16 路由面（含 /404/、/_not-found/）× 320/768/1024/1440 × dark/light，另 4 个交互态；按键矩阵 6 控件真实点击；逐图目检覆盖 home 双主题、docs、benchmarks、404、320、菜单、FAQ、场景选择、主题切换。本批只改 scripts/CSP 生成、SiteHeader 尾斜杠归一与两个计数文本，本地 E2E 55/55 与线上 14 路由/39 视口复验无回归。",
       "evidence": [
         "evidence/site-ui-acceptance-2026-12-15.json"
       ],
@@ -38,7 +38,7 @@
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上真浏览器（部署 698cbf2）：14 路由 / 39 视口 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单均真实点击。HTTP 矩阵 24/24：HTML 状态/类型/缓存/CSP，JS/CSS gzip，woff2，sitemap/robots，自定义 404 状态与外壳，404 语言链接解析到 locale 首页",
+      "note": "线上真浏览器（部署 f633f37）：14 路由 / 39 视口 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单均真实点击。HTTP 矩阵 24/24：HTML 状态/类型/缓存/CSP，JS/CSS gzip，woff2，sitemap/robots，自定义 404 状态与外壳，404 语言链接解析到 locale 首页",
       "evidence": [
         "evidence/live-e2e-2026-12-16.json",
         "evidence/site-http-2026-12-16.json"
@@ -57,12 +57,13 @@
     },
     "review": {
       "status": "passed",
-      "covered_sha": "183af92",
-      "note": "claude -p 独立站点复审：r1 PASS（0 P0/P1，1108s）、r2 PASS（0 P0/P1，986s）覆盖 be42a96 批次；其后站点差异经 r4 FAIL（gen-csp 双 Cache-Control P1）→ 修复（! Cache-Control detach + check-csp 断言 + 夹具测试）→ r5 FAIL（fetchWithRetry 复用已中止信号 P1）→ 修复（每次尝试新建 AbortSignal）→ r6 PASS（0 P0/P1，547s，覆盖 be42a96..183af92 全部站点差异；5 项 P2 登记为后续优化）。r3（12:47，FAIL）所列 6 项已在 4c24be5 修复，其报告保留为历史记录。",
+      "covered_sha": "016b6de",
+      "note": "claude -p 独立站点复审：r1 PASS（0 P0/P1，1108s）、r2 PASS（0 P0/P1，986s）覆盖 be42a96 批次；站点差异经 r4 FAIL（gen-csp 双 Cache-Control P1）→修复→ r5 FAIL（fetchWithRetry 复用已中止信号 P1）→修复→ r6 PASS（0 P0/P1，547s，覆盖 be42a96..183af92；5 项 P2 登记）；测试计数同步（1440）提交 016b6de 经 r7 PASS（0 P0/P1，197s，4 项 P2 登记：live-e2e 末次重试睡袋与 favicon 无超时、gen-llms 无测试与 localhost 回退、changelog 0 日期与 measuredAt 日期差）。r3（12:47 FAIL）所列 6 项已在 4c24be5 修复，其报告保留为历史记录。",
       "evidence": [
         "evidence/code-review-site-2026-12-16-perf-r1.md",
         "evidence/code-review-site-2026-12-16-perf-r2.md",
-        "evidence/code-review-site-2026-12-16-perf-r6.md"
+        "evidence/code-review-site-2026-12-16-perf-r6.md",
+        "evidence/code-review-site-2026-12-16-perf-r7.md"
       ]
     }
   }
