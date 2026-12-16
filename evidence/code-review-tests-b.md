@@ -1,27 +1,19 @@
 # 独立代码复审
 
-- generated_at: 2026-12-11T18:57:44
-- duration_sec: 263.5
-- diff_bytes: 33543
+- generated_at: 2026-12-16T21:45:37
+- duration_sec: 303.4
+- diff_bytes: 16722
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-Reviewed the diff (test-only changes plus behavior expectations for v6.7: always-build router, request-level proxy capability filtering, timeout clamp 120→300).
-
 P0: none
-
 P1: none
-
-P2 | tests/test_backends.py:515 (test_flaresolverr_concurrent_first_use_creates_once) | Thread target exceptions are swallowed by `threading`; the test only asserts `cmds.count("sessions.create") == 1` and `_owns_session is True` | A regression where `request.get` fails for 3 of 4 concurrent callers (e.g. session-not-ready race after `create`) raises inside the threads, never fails the test, and ships as green | Collect results/exceptions in a shared list (`errors.append(sys.exc_info())`) and assert `errors == []` plus that all four solves returned a result
-
-P2 | tests/test_backends.py:493-520 | Missing negative case for the security-critical half of G-01: what the router does *after* the proxy-capable backend fails | If `cfsolve` errors and the router falls through to `camoufox`, the request silently egresses without the caller-supplied proxy (credentials bound to the wrong exit IP) — exactly the failure the explicit-reject test is meant to prevent, but nothing asserts "no fallback to non-proxy backends" | Add `test_router_does_not_fall_back_to_non_proxy_backend_after_failure`: capable backend returns failure, plain backend must have `calls == 0` and the outcome must be the capable backend's error
-
-P2 | tests/test_backends.py:507-513 (test_flaresolverr_close_skips_destroy_while_inflight) | Asserts against the private `_owns_session` flag instead of observable protocol effects, and `t.join(timeout=20)` is unchecked | A hang or slow solver makes the second `close()` race the still-running request; the assertion then passes on stale state or fails flakily on slower CI, and refactoring `_owns_session` (e.g. to a counter) breaks the test without any behavior change | Assert on the recorded `cmds` sequence (`sessions.destroy` absent after first close, present after second, and only after the in-flight `request.get`), and assert `not t.is_alive()` after join
-
-P2 | tests/test_multicaptcha.py:871,922 | Raising the clamp ceiling from 120 s to 300 s more than doubles how long one request can hold the per-class solve lock, and the tests only pin the new ceiling — no test pins the lower bound or that the lock is actually released at the cap | A caller submitting `timeout_s: 300` to a single `want` class can block every other tenant of that class for 5 minutes; the clamp's stated purpose ("不能把该类求解与其锁占住近乎永久") is weakened with nothing exercising it | Add a test that a second request for the same `want` proceeds after the first hits the cap (lock released), and a test for the `[5, ...]` lower bound
-
-P2 | tests/test_bootstrap.py:355 (test_geoip_startup_hint_follows_env) | The first half asserts the hint is present with `CF_GEOIP` *unset* (i.e. it tests the default, not that the env var is honored), and both halves match on the literal Chinese log copy | The test name claims env-following but an inverted default (or a copy change of "geoip 已启用") either passes silently for the wrong reason or fails with no behavioral signal | Add a `CF_GEOIP=1` leg, assert on a structured signal (e.g. an emitted config/field) rather than a substring of the startup banner
+P2 | tests/test_multicaptcha.py:688 | `test_http_solve_post_fetch_private_host_blocked` only asserts `status == 400`; it never verifies the error came from the SSRF guard or that the solver was not invoked. | If the `check_target` call for `post_fetch` is removed, a solver/config/other validation failure can still produce 400 and this test stays green. | Assert the error contains the restricted-target message and install/record a fake solver asserting it was not called, as the route-auto test does.
+P2 | tests/test_multicaptcha.py:786 | `test_http_solve_verify_url_and_page_url_private_host_blocked` has the same weak 400-only assertion for `verify_url`/`page_url`. | If `turnstile_x` rejects `page_url` without `real_page` or rejects the field for another reason, the test passes even with the SSRF check missing. | Assert the error reason and that the solver is not called; add a positive control proving the field is otherwise accepted.
+P2 | tests/test_multicaptcha.py:107 | `test_non_string_type_or_want_rejected_as_400` accepts any `INVALID_REQUEST`; `{"want": ["datadome"]}` also omits `type`, so it can pass from the missing-type error before `want` type validation is exercised. | Removing the non-string `want` guard still leaves this case green if absent `type` is rejected first. | Use a valid `type`/URL with a malformed `want` (e.g. `{"type":"datadome","url":"https://a.test/","want":["hcaptcha"]}` and `{"want":{"x":1}}`) and assert the error mentions `want`.
+P2 | tests/test_multicaptcha.py:721 | `test_http_solve_verify_payload_must_be_object` only asserts `status == 400 and body.get("error")`, not that the failure is about `verify_payload`. | Another validation failure for the same request (e.g. `verify_url` rejected for `turnstile_x`) would satisfy the test even if the payload type check were removed. | Assert `"verify_payload"` appears in `body["error"]` and that the solver was not called.
+P2 | tests/test_multicaptcha.py:98 | The new arkose `page_url` contract is covered only at validation level; no test verifies `page_url` is actually passed as the origin or that a private `page_url` reaches `check_target` and is rejected before solving. | A regression where the arkose solver ignores `page_url` or bypasses `check_target` for it would leave all added tests passing. | Add an arkose-with-`page_url` solver test asserting the effective URL/origin, plus a private `page_url` HTTP test asserting 400 and no solver call.
 
 VERDICT: PASS

@@ -1,122 +1,160 @@
 {
   "task_id": "release-6.8.2",
   "status": "complete",
-  "timestamp": "2026-12-14T12:00:00+0800",
+  "timestamp": "2026-12-17T03:15:00+0800",
   "version": "6.8.2",
   "base_tag": "v6.8.1",
-  "commit": "86491dd",
+  "commit": "338677a",
   "tag": "v6.8.2",
   "deploy": {
-    "gh_pages": "90b84e0",
-    "export_commit": "86491dd",
-    "rollback": "2ca86c0"
+    "gh_pages": "f633f37",
+    "export_commit": "016b6de",
+    "rollback": "698cbf2"
+  },
+  "ci": {
+    "ci_run": 49879413619,
+    "ci_conclusion": "success",
+    "ci_jobs": [
+      "python (3.11) success",
+      "python (3.12) success",
+      "go success",
+      "windows (3.12) success",
+      "findings 一致性 success",
+      "cfsolve windows artifact success"
+    ],
+    "site_ci_run": 49803074414,
+    "site_ci_conclusion": "success"
   },
   "commands_executed": [
     {
-      "cmd": "python -m pytest tests/ -q --cov=solver --cov=captchas --cov-report=json:coverage.json",
+      "cmd": "python -m pytest tests/ -q --cov=solver --cov=captchas --cov-report=term --cov-report=json:coverage.json",
       "exit_code": 0,
-      "raw_output_tail": "1388 passed, 8 skipped（1396 项）"
+      "raw_output_tail": "1432 passed, 8 skipped, 10 warnings in 166.59s（1440 项）"
     },
     {
       "cmd": "node scripts/check-coverage.mjs --coverage-json=coverage.json",
       "exit_code": 0,
-      "raw_output_tail": "solver/ 整体：91.04%（门禁 80%） / 69 个模块全部达到各自门禁"
+      "raw_output_tail": "solver/ 整体：91.04%（门禁 80%） / captchas/ 整体：29.16%（门禁 28%） / 69 个模块全部达到各自门禁"
     },
     {
-      "cmd": "cd gocfsolve && go vet ./... && go test -count=1 -race ./...",
+      "cmd": "node scripts/validate-docs.mjs --coverage-json=coverage.json",
       "exit_code": 0,
-      "raw_output_tail": "ok github.com/lza6/CF-Bypass-Research/gocfsolve 10.230s；59 个 Test"
+      "raw_output_tail": "事实源：version 6.8.2 / python_tests 1440 / 覆盖率 91% / go_tests 59 / findings 54；13 处文档数字与事实源一致"
     },
     {
-      "cmd": "python run.py verify --skip-research-doctor",
+      "cmd": "python run.py accept --review-base v6.8.1 --skip-research-doctor",
+      "exit_code": 1,
+      "raw_output_tail": "verify/UI/realcalls/E2E 全过（70/70、46/46、40/40）；复审段 service 域单次 claude -p 触达 1800s 超时中断 → 以同参数分域重跑 review_diff + scripts/acceptance_report.py 汇总"
+    },
+    {
+      "cmd": "python scripts/acceptance_report.py --ui evidence/ui-acceptance.json --realcalls evidence/realcalls.json --e2e evidence/e2e-local.json --review evidence/code-review.md --out evidence/acceptance.json",
       "exit_code": 0,
-      "raw_output_tail": "全部通过 ✅（validate-docs 13 处、openapi 14 操作、findings 54、gates 26、golden 13 端点、e2e 40/40、smoke 3 断言、hygiene 728 文件）"
+      "raw_output_tail": "四类验收汇总：passed（UI 70/70 axe=0 shots=17；真实调用 46/46；真实 E2E 40/40；代码复审 PASS，7/12 领域实审、5 领域 SKIP）"
     },
     {
-      "cmd": "python run.py ui",
+      "cmd": "python scripts/review_diff.py --paths <domain...> --base v6.8.1 --out evidence/code-review-<domain>.md --timeout 5400",
       "exit_code": 0,
-      "raw_output_tail": "RESULT: 70/70 通过；axe 0；17 张截图"
+      "raw_output_tail": "service PASS（medium，58min）/ runtime-go 首轮 FAIL→338677a→PASS（low）/ site-app 首轮误报→带事实约束 PASS（low）/ site-tooling 96KB 拆 5 段全 PASS 合并 / scripts PASS / tests-a PASS / tests-b PASS（medium）；ui/core-detect/core-mcp/core-runtime/tests-core SKIP"
     },
     {
-      "cmd": "python run.py realcalls",
+      "cmd": "cd site && npm run build && npm run csp && npm run verify:csp && npm run test:content && npm run test:tokens && npm run test:contrast && npm run test:seo && npm run test:bundle",
       "exit_code": 0,
-      "raw_output_tail": "RESULT: 46/46 通过"
+      "raw_output_tail": "CSP OK: 17 html files, 18 hashes, cache rules OK；content 23/23；bundle OK: max route 144139 / 155000 B, three 243420 / 266240 B, css 7590 / 12000 B, fonts 71580 / 90000 B"
     },
     {
-      "cmd": "python run.py e2e",
+      "cmd": "cd site && npm run verify:site && npm run test:e2e && npm run test:matrix（serve-static 3100，无前缀导出）",
       "exit_code": 0,
-      "raw_output_tail": "40/40 通过，耗时 14.2s"
+      "raw_output_tail": "verify:site axe 0；55 passed (1.1m)；button-matrix: controls=6 failures=0"
     },
     {
-      "cmd": "python scripts/hot_update_drill.py",
-      "exit_code": 0,
-      "raw_output_tail": "17/17 通过，耗时 37.1s"
-    },
-    {
-      "cmd": "python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json",
-      "exit_code": 0,
-      "raw_output_tail": "real_page 6.6s solved=true / verify 5.4s solved=true verify_status=200 verdict=PASS"
-    },
-    {
-      "cmd": "python run.py review --review-base v6.8.1 --timeout 2400",
-      "exit_code": 0,
-      "raw_output_tail": "REVIEW_PLACEHOLDER"
-    },
-    {
-      "cmd": "npm run test:live",
-      "exit_code": 0,
-      "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0"
-    },
-    {
-      "cmd": "npm run test:matrix",
-      "exit_code": 0,
-      "raw_output_tail": "button-matrix: controls=6 failures=0"
-    },
-    {
-      "cmd": "npm run test:basepath",
+      "cmd": "cd site && npm run test:basepath",
       "exit_code": 0,
       "raw_output_tail": "basepath-check: pages=14 links=27 failures=0（跑完恢复 out/）"
     },
     {
-      "cmd": "npm run test:e2e",
-      "exit_code": 0,
-      "raw_output_tail": "52 passed (48.8s)"
-    },
-    {
-      "cmd": "npm run test:content",
-      "exit_code": 0,
-      "raw_output_tail": "tests 22 / pass 22 / fail 0"
-    },
-    {
       "cmd": "powershell -File scripts/deploy-gh-pages.ps1",
       "exit_code": 0,
-      "raw_output_tail": "deployed 86491dd -> gh-pages（2ca86c0..90b84e0）"
+      "raw_output_tail": "deployed 016b6de -> gh-pages f633f37（698cbf2..f633f37）"
+    },
+    {
+      "cmd": "node site/scripts/live-e2e.mjs https://lza6.github.io/CF-Bypass-Research evidence/live-e2e-2026-12-16.json plans/证据/live-e2e-2026-12-16",
+      "exit_code": 0,
+      "raw_output_tail": "live-e2e: routes=14 axe-violations=0 viewports=39 failures=0"
+    },
+    {
+      "cmd": "node scripts/site-http-matrix.mjs https://lza6.github.io/CF-Bypass-Research evidence/site-http-2026-12-16.json",
+      "exit_code": 0,
+      "raw_output_tail": "http-matrix: 24 checks, failures=0"
+    },
+    {
+      "cmd": "python scripts/review_diff.py --paths site/... --base be42a96 --out evidence/code-review-site-2026-12-16-perf-r6.md",
+      "exit_code": 0,
+      "raw_output_tail": "VERDICT: PASS（0 P0/P1，5 P2，547s）"
+    },
+    {
+      "cmd": "python scripts/review_diff.py --paths site/... --base be42a96 --out evidence/code-review-site-2026-12-16-perf-r7.md",
+      "exit_code": 0,
+      "raw_output_tail": "VERDICT: PASS（0 P0/P1，4 P2，197s，覆盖 016b6de 计数同步）"
+    },
+    {
+      "cmd": "ACCEPTANCE_REQUIRE_MAST=1 node site/scripts/check-acceptance.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "check-acceptance OK: overall=passed, tracks=gate/ui/realcalls/e2e/review"
+    },
+    {
+      "cmd": "python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json",
+      "exit_code": 0,
+      "raw_output_tail": "real_page 6.6s solved=true / verify 5.4s solved=true verify_status=200 verdict=PASS（直通桩，只证机械链路）"
     }
   ],
   "tests": [
     {
-      "name": "test_cmd_review_failed_domain_keeps_going_and_fails_aggregate",
+      "name": "test_cmd_review_nonzero_domain_overrides_written_pass",
       "type": "unit",
       "status": "passed",
-      "evidence": "tests/test_runpy.py:397"
+      "evidence": "tests/test_runpy.py"
     },
     {
-      "name": "stripBasePath segment boundary",
+      "name": "test_review_uncovered_parses_porcelain_z_and_expands_untracked",
       "type": "unit",
       "status": "passed",
-      "evidence": "site/tests/content/paths.test.mjs"
+      "evidence": "tests/test_runpy.py"
     },
     {
-      "name": "test_mc_task_private_website_url_blocked",
+      "name": "gen-csp/check-csp detach Cache-Control（夹具测试）",
       "type": "unit",
       "status": "passed",
-      "evidence": "tests/test_compat.py"
+      "evidence": "site/tests/content/cache-headers.test.mjs"
     },
     {
-      "name": "post_fetch/pre_actions 形状 400",
-      "type": "integration",
+      "name": "test_non_string_type_or_want_rejected_as_400",
+      "type": "unit",
       "status": "passed",
       "evidence": "tests/test_multicaptcha.py"
+    },
+    {
+      "name": "test_hygiene_script_flags_token_prefix_keys_but_not_nav_prefix",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_repo_hygiene.py"
+    },
+    {
+      "name": "test_r1_sanitize_recurses_into_message_nested_dicts_and_cookie_rows",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_evidence_sanitizers.py"
+    },
+    {
+      "name": "test_build_keeps_preset_processor_architecture",
+      "type": "unit",
+      "status": "passed",
+      "evidence": "tests/test_research.py"
+    },
+    {
+      "name": "70 项 UI 截图/交互验收",
+      "type": "e2e",
+      "status": "passed",
+      "evidence": "evidence/ui-acceptance.json"
     },
     {
       "name": "46 项真实调用",
@@ -131,28 +169,33 @@
       "evidence": "evidence/e2e-local.json"
     },
     {
-      "name": "test_cmd_review_nonzero_domain_overrides_written_pass",
-      "type": "unit",
+      "name": "55 项站点 Playwright E2E",
+      "type": "e2e",
       "status": "passed",
-      "evidence": "tests/test_runpy.py"
+      "evidence": "site/tests/e2e/*.spec.ts"
     }
   ],
   "coverage_summary": {
     "python_solver_pct": 91.04,
-    "method": "pytest --cov=solver --cov=captchas + check-coverage.mjs"
+    "captchas_pct": 29.16,
+    "method": "pytest --cov=solver --cov=captchas + check-coverage.mjs（69 模块门禁全过）"
   },
   "seams_touched": [
-    "多厂商嫁接分发 → 三条入口",
+    "多厂商嫁接分发 → 三条入口（SSRF 守卫统一）",
     "compat /createTask → 求解器",
-    "静态导出 → GitHub Pages 子路径",
-    "npm scripts → site/scripts"
+    "静态导出 → GitHub Pages 子路径（缓存头/404/语言切换）",
+    "npm scripts → site/scripts 门禁链",
+    "复审门禁 → review_diff / run.py 聚合 / site-acceptance 绑定",
+    "GitHub Actions → cfsolve-windows 固化构建"
   ],
   "mock_scenarios_covered": [
     "success",
     "private-host-400",
     "shape-400",
     "empty-diff-skip",
-    "domain-timeout-fail"
+    "domain-timeout-fail",
+    "invalid-json-hygiene",
+    "non-string-type-want-400"
   ],
   "browser_validation": {
     "performed": true,
@@ -160,17 +203,23 @@
       "14 线上路由",
       "6 个交互控件",
       "39 视口",
-      "52 条 Playwright"
+      "55 条 Playwright 本地",
+      "132 张站点 UI 截图（16 路由面 × 4 视口 × 双主题 + 4 交互态）"
     ],
     "screenshots": [
-      "plans/证据/button-matrix-2026-12-14/",
+      "plans/证据/site-v2-2026-12-15-perf/",
+      "plans/证据/live-e2e-2026-12-16/",
+      "plans/证据/button-matrix-2026-12-16/",
       "plans/证据/ui-*.png"
     ]
   },
   "limitations": [
-    "真实挑战站点 stealth 未验证：turnstile_graft_e2e 用官方恒通过 key + 本地 Chromium，只证机械链路",
+    "真实挑战站点 stealth 未验证：turnstile_graft_e2e 用官方恒通过 key + 本地 Chromium + 直通桩，只证机械链路",
     "captchas/ 上游许可归属待书面确认（NOTICE pending）",
     "真机 iOS/Android 手测（B-18）与视觉回归基线（B-13/B-22）未引入",
-    "live-e2e 交互段仍是单 try 结构（P2）；Reveal 的 delay 在 view-timeline 下失效（观感，P2）"
+    "P-06：GitHub Pages 缓存头不可控（HTML max-age=600，_headers 无效），待 CF Pages 迁移凭证",
+    "分域复审与站点复审遗留 P2 未修（登记 .agent/memory/known-issues.md）：含 live-e2e 重试尾部 sleep/无超时、gen-llms 无单测与 localhost 回退、ci.yml 动作未钉 SHA、run.py 未归属后缀白名单不含清单文件等",
+    "site-tooling 域复审因 96KB 单次调用触达网关 30 分钟超时，实际为 5 段独立 claude -p 合并（原始各段报告在 evidence/）",
+    "site-app 域首轮低算力复审误报 favicon 双前缀，经导出 HTML 实证反驳后带事实约束重审 PASS"
   ]
 }

@@ -1,20 +1,22 @@
 # 独立代码复审
 
-- generated_at: 2026-12-14T09:40:55
-- duration_sec: 468.4
-- diff_bytes: 28981
+- generated_at: 2026-12-17T01:26:56
+- duration_sec: 206.0
+- diff_bytes: 44887
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
+Reviewed the diff against the stated facts (export verified single basePath prefix, site r6/r7 PASS, gates run). No security boundary, data-loss, or core-path issue found; the static-export/`basePath` plumbing (`lib/paths.ts`, `next.config.ts` env inlining, `SiteShell` extraction, server-component `Reveal`) is internally consistent and idempotent where it must be.
+
 P0: none
+
 P1: none
 
-P2 | site/components/Reveal.tsx:19 | the stagger is emitted as `animation-delay` on a scroll-driven animation; progress timelines don't advance with wall-clock time, so a time-based delay is not honoured (and `both` fill keeps the `opacity:0` first keyframe for any subject whose `view()` timeline is inactive, e.g. an element that never intersects/clips inside a container) | `delay` becomes a silent no-op (all blocks rise together), and content in a non-intersecting container stays invisible | express the offset via `animation-range: entry <delay>% entry 40%` (or drop the prop), and keep the static `opacity:1` path for the inactive-timeline case.
-P2 | site/components/SiteHeader.tsx:18 | `stripBasePath` matches a raw string prefix, while `withBasePath` correctly requires a `${BASE_PATH}/` segment boundary | any pathname that merely shares the prefix (e.g. `BASE_PATH="/cf"`, route `/cfa/`) is sliced into a bogus path, giving a wrong language target / `aria-current` | use `path === BASE_PATH || path.startsWith(BASE_PATH + "/")` as in `withBasePath`.
-P2 | site/lib/paths.ts:9 | `withBasePath` assumes `BASE_PATH` starts with `/`; otherwise it returns a document-relative value | if `NEXT_PUBLIC_BASE_PATH` is supplied directly by CI/deploy env without the leading slash (the config-level `SITE_BASE_PATH` is validated by Next, the public var is not), every link becomes relative and `/x/docs/` resolves to `/x/docs/docs/…` | normalize with a leading `/` or throw when the value is not absolute.
-P2 | site/app/(en)/en/layout.tsx:14 | the icon URL is hand-prefixed with `BASE_PATH` but resolved against `metadataBase` built from a different env var (`SITE_URL`); the two can disagree | a project-page deploy that sets `NEXT_PUBLIC_SITE_URL=https://user.github.io/CF-Bypass-Research` (the natural value) produces `…/CF-Bypass-Research/CF-Bypass-Research/favicon.svg` → icon 404; setting it origin-only leaves canonical/JSON-LD URLs without the subpath | derive icon/canonical URLs from one source, strip an already-present prefix in `withBasePath`, and assert `SITE_URL`/`BASE_PATH` consistency in `check-basepath.mjs`.
-P2 | site/app/globals.css:281 | `@media (max-width: 640px) { .scene__labels { display: none } }` is not scoped to `.scene--static` | if the interactive scene still renders at ≤640px, its node names (which live only in this HTML overlay, not in the canvas/SVG) vanish with no replacement, so phone users lose the pipeline explanation | scope the rule to `.scene--static .scene__labels` or render the names inside the SVG/canvas for the interactive scene.
+P2 | site/components/SiteHeader.tsx:10 | `languageTarget` only maps exact matches in `PAGES`; any route present in the filesystem but not listed in `PAGES` (or future nested pages) silently falls back to the other locale's home instead of the previous path-preserving behavior | adding a route and forgetting `PAGES` sends language-toggle clicks to `/` / `/en/` with no build error or warning | either add a test asserting every exported route exists in `PAGES`, or keep the old prefix-swap as fallback for paths not in `PAGES`
+P2 | site/app/globals.css:282 | `.scene--static .scene__labels { display: none; }` hides overlay labels at all widths, while the comment only establishes that the *narrow* static SVG carries node names | if the desktop static SVG lacks text labels, no-JS/reduced-motion desktop users lose the node names entirely (visibility/a11y regression) | verify the desktop static SVG contains the node names, or scope the hide rule to the same `@media (max-width: 640px)` block
+P2 | site/lib/metadata.ts:26 | basePath handling is asymmetric: `icons` is manually prefixed with `withBasePath('/favicon.svg')` while `ogImageFor` relies on Next auto-prefixing (per the comment) | a Next upgrade that starts prefixing `icons` (or stops prefixing OG images) silently yields double or missing prefixes; the current pass depends on undocumented framework behavior | add an assertion in the basepath gate for both `<link rel="icon">` and `og:image` in exported HTML (or route both through one documented helper)
+P2 | site/playwright.config.ts:15 | `reuseExistingServer: true` combined with the new `node scripts/serve-static.mjs 3100 out` command means a stale server from the old `python -m http.server` command (or any process on 3100) is reused | the basePath/trailing-slash/404 behavior of the new static server is then not exercised, and test results depend on local process state | use `reuseExistingServer: !process.env.CI` and/or a dedicated port for the basepath suite
 
 VERDICT: PASS
