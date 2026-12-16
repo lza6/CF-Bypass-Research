@@ -15,7 +15,7 @@
 - 复审域补漏：`solver/multicaptcha.py`、`solver/compat.py`（本批安全修复本体）此前不在任何领域，现归 `service`；`Dockerfile`/`docker-compose.yml` 归 `runtime-go`。新增「未归属领域的代码改动」判定：非空直接 FAIL（working-tree 模式也算）。
 - 站点：`stripBasePath` 从 `SiteHeader` 移到 `lib/paths.ts` 并导出，前缀按整段匹配（`/repo` 不再吃掉 `/reports`）与 `withBasePath` 同规则，补 2 条用例。
 - `turnstile_graft_e2e.py`：Chromium 路径双布局+版本解析、非 dict 返回归一、real_page 也断言 dummy token、服务端 `server_close`、场景 180s 墙钟上限；evidence 增加回调桩边界说明。
-- 四类验收在 HEAD 重跑：pytest 1437 项（1429 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
+- 四类验收在 HEAD 重跑：pytest 1440 项（1432 passed/8 skipped，覆盖率 91%）、Go `-race`、UI 70/70、真实调用 46/46、E2E 40/40、正式 `claude -p` 分域复审 PASS；站点 `test:live` 14 路由 axe 0、39 视口、按钮矩阵 6/6、`test:basepath` 14 页 27 链 0 失败。
 
 ### 修复
 
@@ -32,7 +32,7 @@
 ### 验收
 
 - 新增 `scripts/turnstile_graft_e2e.py`：万盾 `turnstile_x` 真机 E2E（本地页 + 官方恒通过测试 key，走 `handle_compat_bypass` 同一入口），覆盖 `real_page`（6.6s 出 token）与 `verify`（5.4s、status 200、本地端点实收注入 token）；`--json-out` 直接进 evidence。边界：本地 Chromium 无 stealth 补丁、测试 key 恒通过，只证明机械链路。
-- 本机全量门禁复跑：pytest 1429 passed/8 skipped（1437 项）、覆盖率 91%、check-coverage/validate-docs/validate-openapi/卫生 全绿；e2e_local 40/40；站点压测 6000 请求 0 错误；loadtest hot 6,084 QPS/p99 2.7ms、cold 32/32、share 单飞 5 solves；hot_update_drill 17/17。
+- 本机全量门禁复跑：pytest 1432 passed/8 skipped（1440 项）、覆盖率 91%、check-coverage/validate-docs/validate-openapi/卫生 全绿；e2e_local 40/40；站点压测 6000 请求 0 错误；loadtest hot 6,084 QPS/p99 2.7ms、cold 32/32、share 单飞 5 solves；hot_update_drill 17/17。
 
 ### 修复
 
