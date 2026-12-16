@@ -222,3 +222,39 @@ def test_hygiene_script_ignores_non_cookie_name_value_pairs(tmp_path):
     out = r.stdout.decode("utf-8", errors="replace")
 
     assert r.returncode == 0, out
+
+
+def test_hygiene_script_flags_token_prefix_keys_but_not_nav_prefix(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    (evidence / "ab.json").write_text(json.dumps({
+        "token_prefix": "real-token-prefix-0123",
+        "nav_prefix": "/CF-Bypass-Research/...",
+    }), encoding="utf-8")
+    _git(repo, "add", "evidence/ab.json")
+    _git(repo, "commit", "-qm", "token prefix evidence")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "ab.json#/token_prefix (credential prefix hidden)" in out
+    assert "nav_prefix" not in out
+    assert "real-token-prefix-0123" not in out
+
+
+def test_hygiene_script_ignores_dummy_token_marker_in_free_text(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    (evidence / "probe.md").write_text(
+        "cf_clearance=XXXX.DUMMY.TOKEN.VALUE; Path=/\n", encoding="utf-8"
+    )
+    _git(repo, "add", "evidence/probe.md")
+    _git(repo, "commit", "-qm", "dummy token marker")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 0, out

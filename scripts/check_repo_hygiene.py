@@ -56,9 +56,20 @@ def _secret_value(value: object, minimum: int = 20) -> bool:
     )
 
 
+PREFIX_HINTS = ("token", "clearance", "cf_bm", "cookie", "secret", "credential", "session")
+
+
 def evidence_secret_hits(path: str, text: str) -> list[str]:
     """Return field locations only; never include credential values in diagnostics."""
     hits: list[str] = []
+
+    def scan_cookie_text(value_text: str, pointer: str) -> None:
+        for match_no, match in enumerate(COOKIE_TEXT.finditer(value_text), start=1):
+            if match.group(1).startswith(SAFE_TEST_MARKERS):
+                continue
+            sep = f"{pointer}/" if pointer else ""
+            hits.append(f"{path}#{sep}cookie-assignment-{match_no} (value hidden)")
+
     if path.endswith(".json"):
         try:
             data = json.loads(text)
@@ -67,8 +78,7 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
 
         def walk(value: object, pointer: str) -> None:
             if isinstance(value, str):
-                for match_no, _ in enumerate(COOKIE_TEXT.finditer(value), start=1):
-                    hits.append(f"{path}#{pointer}/cookie-assignment-{match_no} (value hidden)")
+                scan_cookie_text(value, pointer)
                 return
             if isinstance(value, list):
                 for index, item in enumerate(value):
@@ -97,14 +107,19 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
                     continue
                 if lowered in {"cf_clearance", "token", "__cf_bm"} and _secret_value(item):
                     hits.append(f"{path}#{child} (value hidden)")
-                if lowered == "product" and _secret_value(item, minimum=8):
+                if (
+                    lowered == "product"
+                    or (
+                        lowered.endswith("_prefix")
+                        and any(hint in lowered for hint in PREFIX_HINTS)
+                    )
+                ) and _secret_value(item, minimum=8):
                     hits.append(f"{path}#{child} (credential prefix hidden)")
                 walk(item, child)
 
         walk(data, "")
     else:
-        for match_no, _ in enumerate(COOKIE_TEXT.finditer(text), start=1):
-            hits.append(f"{path}#cookie-assignment-{match_no} (value hidden)")
+        scan_cookie_text(text, "")
     return hits
 
 

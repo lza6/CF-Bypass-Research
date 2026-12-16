@@ -126,3 +126,26 @@ def test_r1_sanitize_redacts_cf_bm_key_and_keeps_its_length():
     out = module.sanitize_solver_result({"ok": True, "__cf_bm": bm})
     assert out["__cf_bm"] == "[REDACTED]"
     assert out["__cf_bm_len"] == len(bm)
+
+
+def test_r1_sanitize_recurses_into_message_nested_dicts_and_cookie_rows():
+    module = _load("r1_stealth_ab_for_test_nested", "scripts/r1_stealth_ab.py")
+    secret = "cf_clearance-secret-value-that-must-not-leak"
+    bm = "bmtoken0123456789abcdef"
+    raw = {
+        "ok": False,
+        "message": f"cf_clearance={secret} rejected",
+        "result": {"token": secret, "inner": {"cf_clearance": secret}},
+        "cookies": [{"name": "__cf_bm", "value": bm}],
+    }
+
+    clean = module.sanitize_solver_result(raw)
+    rendered = json.dumps(clean)
+
+    assert secret not in rendered
+    assert bm not in rendered
+    assert clean["result"]["token"] == "[REDACTED]"
+    assert clean["result"]["token_len"] == len(secret)
+    assert clean["result"]["inner"]["cf_clearance"] == "[REDACTED]"
+    assert clean["cookies"][0]["value"] == "[REDACTED]"
+    assert clean["cookies"][0]["value_len"] == len(bm)

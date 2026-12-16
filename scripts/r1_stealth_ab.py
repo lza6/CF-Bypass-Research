@@ -50,40 +50,60 @@ def _redact_text(text: str) -> str:
     return re.sub(r'(?i)(Bearer\s+)\S+', rf'\1{REDACTED}', text)
 
 
+_SECRET_KEYS = {"cf_clearance", "token", "__cf_bm"}
+
+
+def _sanitize_cookie_rows(rows: list) -> list:
+    clean = []
+    for item in rows:
+        if not isinstance(item, dict):
+            clean.append(item)
+            continue
+        row = dict(item)
+        value = row.get("value")
+        if isinstance(value, str):
+            if value != REDACTED:
+                row["value_len"] = len(value)
+            row["value"] = REDACTED
+        clean.append(row)
+    return clean
+
+
+def _sanitize_value(value):
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            lowered = key.lower() if isinstance(key, str) else ""
+            if lowered in _SECRET_KEYS and isinstance(item, str):
+                if item != REDACTED:
+                    out[f"{key}_len"] = len(item)
+                out[key] = REDACTED
+                continue
+            if lowered == "cookies":
+                if isinstance(item, dict):
+                    out["cookie_names"] = list(item)
+                    out["cookies"] = {name: REDACTED for name in item}
+                    continue
+                if isinstance(item, list):
+                    out["cookies"] = _sanitize_cookie_rows(item)
+                    continue
+            if lowered == "cookie_list" and isinstance(item, list):
+                out[key] = _sanitize_cookie_rows(item)
+                continue
+            out[key] = _sanitize_value(item)
+        return out
+    if isinstance(value, list):
+        return [_sanitize_value(item) for item in value]
+    if isinstance(value, str):
+        return _redact_text(value)
+    return value
+
+
 def sanitize_solver_result(result: dict) -> dict:
     """Keep evidence metadata while removing clearance, token and cookie values."""
     if not isinstance(result, dict):
         return {"ok": False, "error": "invalid-solver-response"}
-    out = dict(result)
-    for key in ("cf_clearance", "token", "__cf_bm"):
-        value = out.pop(key, None)
-        if isinstance(value, str):
-            if value != REDACTED:
-                out[f"{key}_len"] = len(value)
-            out[key] = REDACTED
-    cookies = out.get("cookies")
-    if isinstance(cookies, dict):
-        out["cookie_names"] = list(cookies)
-        out["cookies"] = {name: REDACTED for name in cookies}
-    cookie_list = out.get("cookie_list")
-    if isinstance(cookie_list, list):
-        clean = []
-        for item in cookie_list:
-            if not isinstance(item, dict):
-                clean.append(item)
-                continue
-            row = dict(item)
-            value = row.get("value")
-            if isinstance(value, str):
-                if value != REDACTED:
-                    row["value_len"] = len(value)
-                row["value"] = REDACTED
-            clean.append(row)
-        out["cookie_list"] = clean
-    for key in ("detail", "error", "body"):
-        if isinstance(out.get(key), str):
-            out[key] = _redact_text(out[key])
-    return out
+    return _sanitize_value(result)
 
 
 def log(msg: str) -> None:
