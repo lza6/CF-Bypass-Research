@@ -1,5 +1,7 @@
 # Turnstile 交互式点击 · 参考对标与差距审计（Phase A）
 
+> 审计状态（2026-12-16）：逐点证据与缺口见 [计划文档审计-20261216](计划文档审计-20261216.md)。当前未满足归档删除门，原件保留。
+
 > 主项目：`C:\Users\Administrator.DESKTOP-EGNE9ND\Desktop\CF-Bypass-Research`（`master` @ `b09038c`（会话开始时为 `70a8f68`；期间用户提交了「站点收口」commit，工作树另有一批未提交后端改动））
 > 参考仓库：`D:\参考项目\04-网络安全与渗透\验证码与反爬对抗\0x204__Cloudflare-Turnstile-Solver-Extension`
 > 阶段：**ANALYSIS_ONLY** ｜ 日期：2026-12-12 ｜ 版本：v1.0
