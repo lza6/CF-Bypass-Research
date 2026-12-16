@@ -1,4 +1,4 @@
-# solver 日志轮转：*.log 超限即 gzip 归档，然后把活动文件截断。
+﻿# solver 日志轮转：*.log 超限即 gzip 归档，然后把活动文件截断。
 # 扫描目录与归档位置对齐（run.ps1 单实例写仓库根；run-pool.ps1 多实例写 logs/）。
 # 归档发生在截断之前（完整快照）；用同一个 ReadWrite 共享句柄读取并截断，
 # 把 copy→truncate 之间的窗口缩到最小；该窗口内写入的行会丢失，rotate.log 如实记录。
