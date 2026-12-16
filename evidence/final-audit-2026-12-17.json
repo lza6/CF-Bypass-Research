@@ -86,6 +86,20 @@
         "workflow_status.md",
         "计划书/backlog-2026-12-12.md"
       ]
+    },
+    {
+      "sha": "9f98ea2",
+      "subject": "docs(audit): close second-pass review findings and sync evidence",
+      "files": [
+        ".agent/memory/*.md",
+        ".github/workflows/site-ci.yml",
+        "docs/API.md",
+        "docs/openapi.json",
+        "evidence/final-audit-2026-12-17.json",
+        "reports/change-report-2026-12-17.html",
+        "workflow_status.md",
+        "计划书/计划文档审计-20261217.md"
+      ]
     }
   ],
   "audit_workflow": {
@@ -757,7 +771,7 @@
     "data": "none"
   },
   "limitations": [
-    "本轮未重跑全量 pytest / run.py accept / 站点 build+Playwright：改动不触及 solver/、tests/、site 生产路径；对应证据沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance，CI 49907971888 在 05a84f5 上六 job 全绿；本轮改动后新 CI 结果见最终报告",
+    "全量 pytest / run.py accept / 站点 build+Playwright 未在 05a84f5 与 9f98ea2 后重跑：e17cd5c/810a2c7/0fafa8d 不触及 solver/测试/site；05a84f5 改 docs/openapi.json、docs/API.md、tests 与 captchas 实验脚本守卫，不触及 solver 运行时与 site 生产路径；9f98ea2 仅 YAML/OpenAPI/文档/证据。全量结果沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance；ci 49907971888（05a84f5）六 job 全绿，ci 49921449872 与 site-ci 49921449873（9f98ea2）均 success",
     "site/** 内容 P1（S-1）与 S-2/S-3/S-4/S-7/S-8 未修：site/content 与 components 属 PROD_PATHS，改动将使现有 site-acceptance.json 失效，需重做导出、部署、独立复审的完整站点发布轮；已逐条登记 backlog",
     "WebSearch 通道不可用（空结果）；第二轮子代理 WebFetch 可读 GitHub 官方文档，已完成 3 主题对照，未做更广的社区/第三方资料调研",
     "第一轮审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败，由精简 Workflow wf_a47fc331-717 与主控手工补齐",
@@ -809,7 +823,32 @@
         "P2": 3,
         "P3": 2
       },
-      "disposition": "all 5 addressed in round-2 commit: evidence scope/rollback/limitations/timestamp; openapi /detect 504 removal + SolveRequest descriptions + compat security; API.md backend/attempts; report and memory residue cleanup. Gates re-run after fix."
+      "disposition": "all 5 addressed in round-2 commit: evidence scope/rollback/limitations/timestamp; openapi /detect 504 removal + SolveRequest descriptions + compat security; API.md backend/attempts; report and memory residue cleanup. Gates re-run after fix. CI after fix: ci 49921449872 success (6 jobs), site-ci 49921449873 success."
     }
-  }
+  },
+  "ci_runs": [
+    {
+      "run_id": "49921449872",
+      "workflow": "ci",
+      "sha": "9f98ea2",
+      "conclusion": "success",
+      "jobs": {
+        "python (3.11)": "success",
+        "python (3.12)": "success",
+        "windows (3.12)": "success",
+        "cfsolve windows artifact": "success",
+        "go": "success",
+        "findings 一致性": "success"
+      }
+    },
+    {
+      "run_id": "49921449873",
+      "workflow": "site-ci",
+      "sha": "9f98ea2",
+      "conclusion": "success",
+      "jobs": {
+        "site": "success"
+      }
+    }
+  ]
 }

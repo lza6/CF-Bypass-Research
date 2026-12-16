@@ -504,7 +504,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - `python scripts/check_repo_hygiene.py` → 1054 文件干净（rc=0）
 - `node site/scripts/check-acceptance.mjs` → `overall=passed, tracks=gate/ui/realcalls/e2e/review`
 - `yaml.safe_load(site-ci.yml)` → 1 job `site`，checkout `with={fetch-depth:50, persist-credentials:False}`
-- 定向测试未重跑：本轮无 Python/JS 逻辑改动（仅 YAML/OpenAPI/文档），契约由 validate-openapi 覆盖；CI 结果见最终报告
+- 定向测试未重跑：本轮无 Python/JS 逻辑改动（仅 YAML/OpenAPI/文档），契约由 validate-openapi 覆盖
+- GitHub Actions：`ci` 49921449872 @ `9f98ea2` → python 3.11 / python 3.12 / windows / cfsolve windows artifact / go / findings 六 job 全 success；`site-ci` 49921449873 @ `9f98ea2` → site success（`persist-credentials:false` 未影响 checkout 与 fetch master/gh-pages）
 
 ### 停止条件
 
