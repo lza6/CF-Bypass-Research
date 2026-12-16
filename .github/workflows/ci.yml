@@ -151,6 +151,8 @@ jobs:
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
       PROCESSOR_ARCHITECTURE: AMD64
       PROCESSOR_ARCHITEW6432: AMD64
+    permissions:
+      contents: read
     steps:
       - name: Checkout pinned cfsolve fork
         uses: actions/checkout@v4
@@ -159,6 +161,7 @@ jobs:
           ref: 633687b64bdc812a0dc5b2a44cce10f18b7f7ccc
           path: cfsolve
           fetch-depth: 1
+          persist-credentials: false
       - name: Verify pinned source SHA
         shell: pwsh
         run: |
@@ -186,9 +189,12 @@ jobs:
         working-directory: cfsolve
         shell: pwsh
         run: |
-          $config = Join-Path (Get-Location) '.cargo/config.toml'
-          if (Test-Path $config) {
-            Remove-Item -LiteralPath $config
+          foreach ($rel in @('.cargo/config.toml', '.cargo/config')) {
+            $config = Join-Path (Get-Location) $rel
+            if (Test-Path $config) {
+              Remove-Item -LiteralPath $config
+            }
+            if (Test-Path $config) { throw "cargo config still present: $rel" }
           }
       - name: Install pinned Rust toolchain
         working-directory: cfsolve
