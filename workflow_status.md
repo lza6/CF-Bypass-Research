@@ -452,7 +452,7 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 脚本编码 | Done | `rotate_logs.ps1` UTF-8 BOM，PS 5.1 parse_errors=0；`e17cd5c` |
 | 文档/技能/台账同步 | Done | 容器预热真实行为、数字 55/1440/132、五 job、verify 15 步、R-3 证据豁免、8 技能章节、B-35 闭环、第六轮表；`810a2c7` |
 | 站点说明修正 | Done | `site/README.md`（验收证据/预算/check-env 口径，非 PROD_PATHS）；站点内容 S-1..S-8 登记 backlog |
-| 确定性门禁 | Done | validate-docs 13 处、validate-openapi 14 操作、validate-findings 54、hygiene 1052 文件、YAML/PS 解析；`evidence/final-audit-2026-12-17.json` |
+| 确定性门禁 | Done | validate-docs 13 处、validate-openapi 14 操作、validate-findings 54、hygiene 1052 文件（第二轮复跑 1054）、YAML/PS 解析；`evidence/final-audit-2026-12-17.json` |
 | CI | Done | `ci` 49898868225 @ `810a2c7` 六 job success；收尾提交的 ci/site-ci 见最终报告 |
 | 交付物 | Done | `evidence/final-audit-2026-12-17.json`、`reports/change-report-2026-12-17.html`（8 题自测 8/8）、记忆/技能/backlog |
 | 剩余 | — | S-1 站点已撤回 udemy 文案（P1，需站点发布轮）及 S-2/S-3/S-4脚本/S-7/S-8；A-8..A-13 已知限制；联网检索不可用 |
@@ -461,3 +461,51 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 
 - docs 11 / api 12 / tests 12 条发现：docs 全修；api 修 10 条 OpenAPI/API.md 契约（AP-7/8 服务错误体遗留）；tests 修 10 条（复审聚合两用例驱动生产 `cmd_review`、研究断言委托生产、aliyun 实验脚本 `__main__` 守卫、4 处弱断言收紧），TR-11/12 样本 skip 遗留。
 - 验证：根 `pytest --collect-only` 1440/0 error；定向 2+70+3 用例通过；validate-openapi 14 操作；gates.selftest 26/26；validate-docs 13 处；hygiene 1054 文件。
+
+## 技能检查记录（2026-12-17 终局审计第二轮）
+
+- 仓库内：`.agent/skills/` 9 份齐全（add-new-api / add-new-feature / code-review-checklist / high-concurrency-checklist / incident-rollback / plan-doc-audit / project-audit-sop / release-checklist / verification-matrix）；`AGENTS.md` 存在（四类验收契约、graft 优先、工程规则）；`.agent/rules.md` 不存在，由 AGENTS.md 覆盖；`docs/skills/` 不存在，技能统一在 `.agent/skills/`。
+- 全局：`~/.claude/skills/` 已装 `four-track-acceptance`、`release-closeout-acceptance`、`gsd-spec-phase`（Spec Kit 形态由 gsd-spec-phase 覆盖）；未发现 addyosmani/agent-skills。
+- Spec Kit：`~/.local/bin/specify.exe` 存在，但 `specify --version` 报 `error: uv trampoline failed to canonicalize script path`；仓库无 `.specify/`；本轮无依赖，未安装/未修复。
+- 桌面规则：`Desktop/编码规则/第一性原理.txt` 存在；`UI规则skills.md` 未找到。
+- 联网补装：WebSearch 三次均空结果；第二轮只读子代理 WebFetch 成功读 GitHub 官方文档（actions/checkout README、Actions 安全加固/令牌认证、Pages 概览与限制；1 个 custom-domain URL 404）。本轮未新增安装任何技能（来源/版本/路径：无）。
+
+## 批次：终局审计第二轮复核（2026-12-17，workflow `wf_bdc53e6b-15c`，基线 `05a84f5`）
+
+> 4 个只读子代理 + 主控复核。输入：HEAD `05a84f5` 与本轮新增审计产物；输出：第二轮修复提交（site-ci 凭据一致性、OpenAPI/API 契约、计划文档审计、证据/报告/台账）。
+
+| ID | 输入 | 输出 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|---|
+| P1 计划文档闭环 | `计划书/` 14 份 + `plans/archive/plans-20261216/` | `计划书/计划文档审计-20261217.md`；维持 D-07 | 6 份归档副本 sha256 复算与 manifest 一致；删除门 4 条有据 | Done | 本文件、manifest、sha256sum |
+| A1 架构资产 | docs/README/plans/AGENTS | archassets：0 缺口（§2 拓扑、§8 决策索引、golden 为数据夹具，无 ADR 且文档未承诺） | 引用 file:line 可核 | Done | journal.jsonl |
+| R1 独立审查 | `f7e86ea..05a84f5` diff + 审计产物 | reviewer：5 条（P2×3、P3×2），Verdict Request Changes | 每条修复并复验 | Done | `evidence/final-audit-2026-12-17.json` R2-2..R2-6 |
+| N1 联网调研 | GitHub 官方文档（WebFetch） | 1 low：`site-ci.yml` checkout 漏 `persist-credentials:false` | 修复 + YAML parse | Done | `.github/workflows/site-ci.yml` |
+| M1 门禁与交付 | 工作树 | 证据/报告/记忆同步，CI 追踪 | 门禁全绿、ci/site-ci 通过 | Done | 下方验证记录 |
+
+### 方案评估（§6.1）
+
+| 方案 | 做法 | 优点 | 风险 / 代价 | 取舍 |
+|---|---|---|---|---|
+| A 只读复核并登记 | 不改文件，只追加 backlog | 零风险、不触发 CI | 已确认的契约矛盾（504、security `{}`、描述）和 site-ci 凭据不一致留在仓库，交付物与事实不符 | 否 |
+| B 审计范围内最小修复 | 修 site-ci、openapi/API 契约、计划文档审计、证据/报告/台账；不动 `site/**` PROD_PATHS 与 `solver/**` | 关闭 reviewer 全部意见；`site-acceptance` 绑定与 facts 链不失效；CI 可自证 | 站点 S-1..S-8、AP-7/8、TR-11/12 仍留 backlog | 采纳 |
+| C 同轮修站点内容与服务错误体 | 改 `site/content`、`solver/service.py`，重新导出/部署/复审 | 一次清完 backlog | 触发站点发布轮与 facts 行数链、验收证据重建，超出本轮范围 | 否（拆独立批次） |
+
+### 审查结论
+
+- reviewer：`Request Changes`（P2×3：证据范围/回滚/限制不符、`/detect` 504 不可达、`SolveRequest` 描述矛盾；P3×2：`API.md` backend/attempts、兼容层 security `{}`）。主控逐条核过实现行后全部修复：evidence commits/rollback/limitations/timestamp/1054 + 报告与记忆残留；`/detect` GET/POST 删除 504 并在 502 描述补"探测超时"；`public_key`/`page_url`/`url` 描述按 `multicaptcha.py`/`request.py` 行为改写；`API.md` 重写 backend/attempts 段；兼容层 security 去空对象只留 `bearerAuth`。
+
+### 验证记录（本轮实跑）
+
+- `node scripts/validate-docs.mjs` → 13 处一致（rc=0）
+- `node scripts/validate-openapi.mjs` → 14 操作一致（rc=0，修复后复跑）
+- `node scripts/validate-findings.mjs` → 54 条 47/5/2（rc=0）
+- `node scripts/validate-doc-commands.mjs` → 20 份文档（rc=0）
+- `node scripts/gates.selftest.mjs` → 26/26（rc=0）
+- `python scripts/check_repo_hygiene.py` → 1054 文件干净（rc=0）
+- `node site/scripts/check-acceptance.mjs` → `overall=passed, tracks=gate/ui/realcalls/e2e/review`
+- `yaml.safe_load(site-ci.yml)` → 1 job `site`，checkout `with={fetch-depth:50, persist-credentials:False}`
+- 定向测试未重跑：本轮无 Python/JS 逻辑改动（仅 YAML/OpenAPI/文档），契约由 validate-openapi 覆盖；CI 结果见最终报告
+
+### 停止条件
+
+无 P0/P1 未解决；reviewer 5 条全部关闭；确定性门禁全绿；文档/证据/台账/记忆同步；剩余项（站点 S-1..S-8、AP-7/8、TR-11/12、D-1..D-3、R-3、specify 环境）均有归属批次，不阻塞本轮交付。

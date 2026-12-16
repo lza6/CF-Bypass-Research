@@ -75,3 +75,9 @@
 - [服务错误体/P3 待 service 批次] `solver/service.py` 的 `_deny`(401)、`_send_not_found`(404)、`_unsupported_method`(405) 手工错误体缺 `retryable`；405 不经 `_track_inflight`，无 `request_id`/X-Request-Id。见 `evidence/final-audit-2026-12-17.json` AP-7/AP-8。
 - [测试样本/P3] `test_alias_shapes_on_corpus_has_no_unknown_static` 固定 skip（仓库 corpus 无 `iframe.deobfuscated.js`）；`test_structure_assertion_on_real_corpus` 的 6 条 stage2 参数固定 skip（无 `response.decoded.txt` 样本）。属 R-3 stage2 样本缺口。
 - [修复记录] 2026-12-17 复跑审计已修：复审聚合两用例改为驱动生产 `cmd_review`；研究断言测试委托生产 `research._run_all`；aliyun 三个实验脚本顶层 `asyncio.run` 加 `__main__` 守卫；oversized-body 断连后补 health 断言；turnstile 转义/engines hint/非 http/rate refund 断言收紧。
+
+## 2026-12-17（终局审计·第二轮复核）
+- [环境/P3] `specify.exe` 存在但 `specify --version` 报 uv trampoline failed to canonicalize script path；仓库无 `.specify/`；无本轮依赖，未修复。
+- [资产/P3] 无独立 ADR 目录（决策索引在 docs/项目规格.md §8 + 状态清单 §4 + ICM）；archassets 判定文档未承诺，不算缺口。
+- [契约/P3] `validate-openapi` 仅拦截 `security: []`，未校验 security 数组里的 `{}`（匿名可选）；本轮已移除该 `{}`，门禁本身未加检查。
+- [已验证修复] site-ci.yml checkout `persist-credentials:false`（与 ci.yml 5 处一致）；openapi /detect 删除不可达 504；SolveRequest public_key/page_url/url 描述按实现修正；兼容层 security 去掉 `{}`。

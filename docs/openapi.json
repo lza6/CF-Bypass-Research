@@ -93,7 +93,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "目标 URL（http/https，长度上限 2048）"
+            "description": "目标 URL（http/https，长度上限 2048）。主链路必填；扩展类型中 botguard / perimeterx / aliyun 自带规范 URL 可省略，其余扩展类型必填"
           },
           "timeout": {
             "type": "number",
@@ -157,7 +157,7 @@
           },
           "page_url": {
             "type": "string",
-            "description": "扩展类型可选的拦截 origin（turnstile_x/recaptcha_x；arkose 与 url 同义，url 优先）；与 url 走同一 SSRF 守卫"
+            "description": "扩展类型可选字段：turnstile_x 的 verify 路径会把该值传给 solve_and_verify（作为拦截 origin）；arkose 在缺少 url 时把 page_url 当作 url 的别名（url 优先）；其他类型忽略该字段，请用顶层 url。与 url 走同一 SSRF 守卫"
           },
           "verify_url": {
             "type": "string",
@@ -169,7 +169,7 @@
           },
           "public_key": {
             "type": "string",
-            "description": "arkose 必填（或放 sitekey）；FunCaptcha public key"
+            "description": "arkose 必填（不接受 sitekey 代替）；FunCaptcha public key"
           },
           "scene_id": {
             "type": "string",
@@ -935,25 +935,7 @@
             }
           },
           "502": {
-            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "description": "请求追踪标识（v6.0 T-79）。调用方可自带 X-Request-Id（合法则沿用，否则新生成 12 位 hex）",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "探测超时（`error_code=timeout`）：目标站响应太慢，或出口被限速",
+            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数 / 探测超时",
             "content": {
               "application/json": {
                 "schema": {
@@ -1123,25 +1105,7 @@
             }
           },
           "502": {
-            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "description": "请求追踪标识（v6.0 T-79）。调用方可自带 X-Request-Id（合法则沿用，否则新生成 12 位 hex）",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "探测超时（`error_code=timeout`）：目标站响应太慢，或出口被限速",
+            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数 / 探测超时",
             "content": {
               "application/json": {
                 "schema": {
@@ -1496,8 +1460,7 @@
         "security": [
           {
             "bearerAuth": []
-          },
-          {}
+          }
         ]
       }
     },
@@ -1585,8 +1548,7 @@
         "security": [
           {
             "bearerAuth": []
-          },
-          {}
+          }
         ]
       }
     },

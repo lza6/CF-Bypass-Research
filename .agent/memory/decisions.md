@@ -22,3 +22,6 @@
 
 - 2026-12-17：站点 `site/**` 生产路径内容缺陷（S-1..S-8）不在审计提交中顺手修——任何一处都会使 `site-acceptance.json`（016b6de/f633f37）失效，必须伴随导出、部署、独立复审的完整站点发布轮；本轮只修不在 PROD_PATHS 的 `site/README.md` 并逐条登记 backlog。
 - 2026-12-17：审计 Workflow 网关失败维度（docs/api/skills）不重开大轮；api 契约以 validate-openapi + tests 域实跑为准，docs/skills 由主控直接核验修复。
+- 2026-12-17 第二轮：计划文档删除门仍未满足（12 未完成/34 部分完成/11 阻塞；4 条删除门 3 否 1 是），维持 D-07，不做任何删除。
+- 2026-12-17 第二轮：站点内容 S-1..S-8 仍留待独立站点发布轮（PROD_PATHS 绑定）；服务错误体 AP-7/8 留待 service 批次；本轮仅修 CI/workflow、OpenAPI/API 文档契约与审计文档。
+- 2026-12-17 第二轮：兼容层认证按实际行为表述为 bearerAuth-only（body.clientKey 在 description 说明），不保留 OpenAPI 匿名可选语义。

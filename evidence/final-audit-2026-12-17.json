@@ -1,7 +1,7 @@
 {
   "task_id": "final-audit-2026-12-17",
   "status": "complete_with_known_limits",
-  "timestamp": "2026-12-17T05:05:00+08:00",
+  "timestamp": "2026-12-17T06:30:00+08:00",
   "baseline": {
     "head_at_start": "f7e86ea",
     "origin_master_at_start": "f7e86ea",
@@ -31,22 +31,61 @@
         "docs/新人上手-保姆级.md",
         "docs/站点-四类验收流水线.md",
         "docs/部署-容器.md",
+        "docs/项目规格.md",
+        "docs/方案矩阵.md",
         "plans/README.md",
         "plans/证据/README.md",
-        ".agent/skills/add-new-api.md",
-        ".agent/skills/add-new-feature.md",
-        ".agent/skills/code-review-checklist.md",
-        ".agent/skills/high-concurrency-checklist.md",
-        ".agent/skills/incident-rollback.md",
-        ".agent/skills/project-audit-sop.md",
-        ".agent/skills/release-checklist.md",
-        ".agent/skills/verification-matrix.md",
+        ".agent/skills/*.md",
         "计划书/backlog-2026-12-12.md"
       ]
     },
     {
-      "sha": "followup",
-      "subject": "test(api): align OpenAPI contract and strengthen audit-flagged tests (HEAD of the audit branch; see git log)"
+      "sha": "0fafa8d",
+      "subject": "docs(audit): close final-audit findings with report, evidence and ledger corrections",
+      "files": [
+        ".agent/memory/*.md",
+        "README.md",
+        "docs/00-索引.md",
+        "docs/coverage-policy.json",
+        "docs/新人上手-保姆级.md",
+        "docs/方案矩阵.md",
+        "docs/站点-四类验收流水线.md",
+        "docs/部署-容器.md",
+        "docs/项目规格.md",
+        "evidence/final-audit-2026-12-17.json",
+        "evidence/release-6.8.2.json",
+        "plans/证据/README.md",
+        "reports/acceptance-2026-12-16.md",
+        "reports/change-report-2026-12-17.html",
+        "reports/release-6.8.2.md",
+        "site/README.md",
+        "test_ledger.md",
+        "workflow_status.md",
+        "计划书/backlog-2026-12-12.md"
+      ]
+    },
+    {
+      "sha": "05a84f5",
+      "subject": "test(api): align OpenAPI contract and strengthen audit-flagged tests",
+      "files": [
+        ".agent/memory/audit-history.md",
+        ".agent/memory/known-issues.md",
+        "captchas/aliyun/co_test.py",
+        "captchas/aliyun/direct_sms_test.py",
+        "captchas/aliyun/refresh_bypass_test.py",
+        "docs/API.md",
+        "docs/coverage-policy.json",
+        "docs/openapi.json",
+        "evidence/final-audit-2026-12-17.json",
+        "reports/change-report-2026-12-17.html",
+        "tests/test_challenges.py",
+        "tests/test_engines_factories.py",
+        "tests/test_research_assertions.py",
+        "tests/test_runpy.py",
+        "tests/test_service.py",
+        "workflow_status.md",
+        "计划书/backlog-2026-12-12.md"
+      ]
     }
   ],
   "audit_workflow": {
@@ -63,11 +102,27 @@
       "skills": "StructuredOutput retry cap exceeded"
     },
     "rerun_run_id": "wf_a47fc331-717",
-    "rerun_note": "wf_a47fc331-717 (slim docs/api/tests): docs 11, api 12, tests 12 findings returned; docs items D-1..D-11 and api/test items AP-*/TR-* below"
+    "rerun_note": "wf_a47fc331-717 (slim docs/api/tests): docs 11, api 12, tests 12 findings returned; docs items D-1..D-11 and api/test items AP-*/TR-* below",
+    "round2": {
+      "run_id": "wf_bdc53e6b-15c",
+      "agents": 4,
+      "completed": {
+        "archassets": "0 findings（docs/项目规格 §2/§8、docs/00-索引、README、plans/README 已覆盖架构与决策索引；无 ADR 目录且文档未承诺；docs/golden 仅放数据夹具属设计）",
+        "research": "1 low：site-ci.yml checkout 缺 persist-credentials:false（已修）；另核对 pytest 自证测试与 GitHub Pages 静态站验收要点，无新增"
+      },
+      "failed": {
+        "plandocs": "agent failed（主控直接完成，见 plan_docs 段）"
+      },
+      "review": {
+        "label": "audit2:reviewer",
+        "status": "see review 段"
+      }
+    }
   },
   "network": {
     "websearch": "empty result (backend unavailable on this machine)",
-    "webfetch": "redirected to context-mode MCP unavailable in session"
+    "webfetch": "round 1 redirected to unavailable context-mode MCP; round 2 subagent WebFetch succeeded on GitHub docs (actions/checkout README, GitHub Actions security hardening / automatic token authentication, GitHub Pages overview & limits; one custom-domain URL 404)",
+    "round2_note": "3 topics cross-checked with upstream docs; only finding was site-ci checkout credential persistence"
   },
   "deterministic_checks": [
     {
@@ -139,6 +194,51 @@
       "cmd": "node scripts/gates.selftest.mjs",
       "rc": 0,
       "result": "26/26"
+    },
+    {
+      "cmd": "node scripts/validate-docs.mjs",
+      "rc": 0,
+      "result": "13 处文档数字与事实源一致（round2 复跑）"
+    },
+    {
+      "cmd": "node scripts/validate-openapi.mjs",
+      "rc": 0,
+      "result": "14 操作一致（round2 复跑）"
+    },
+    {
+      "cmd": "node scripts/validate-findings.mjs",
+      "rc": 0,
+      "result": "54 条（47 confirmed / 5 needs_validation / 2 rejected）（round2 复跑）"
+    },
+    {
+      "cmd": "node scripts/validate-doc-commands.mjs",
+      "rc": 0,
+      "result": "20 份文档，引用子命令全部存在（round2 复跑）"
+    },
+    {
+      "cmd": "node scripts/gates.selftest.mjs",
+      "rc": 0,
+      "result": "26/26（round2 复跑）"
+    },
+    {
+      "cmd": "python scripts/check_repo_hygiene.py",
+      "rc": 0,
+      "result": "1054 跟踪文件干净（round2 复跑）"
+    },
+    {
+      "cmd": "node site/scripts/check-acceptance.mjs",
+      "rc": 0,
+      "result": "check-acceptance OK: overall=passed, tracks=gate/ui/realcalls/e2e/review（round2 复跑）"
+    },
+    {
+      "cmd": "python yaml.safe_load(.github/workflows/site-ci.yml)",
+      "rc": 0,
+      "result": "1 job site; checkout with {fetch-depth:50, persist-credentials:false}"
+    },
+    {
+      "cmd": "gh run view 49907971888",
+      "rc": 0,
+      "result": "ci success on 05a84f5: cfsolve windows artifact / go / python 3.11 / python 3.12 / windows / findings"
     }
   ],
   "findings": [
@@ -589,6 +689,48 @@
       "source": "audit:tests(rerun)",
       "item": "tests/test_research_assertions.py:135 — stage2 assertions skip without stage2 corpus sample",
       "disposition": "known issue (corpus gap, documented skip)"
+    },
+    {
+      "id": "R2-1",
+      "severity": "P3",
+      "source": "audit2:research",
+      "item": ".github/workflows/site-ci.yml:31 checkout lacked persist-credentials:false while ci.yml 5 checkouts already set it (low, least-privilege consistency)",
+      "disposition": "fixed in round-2 commit"
+    },
+    {
+      "id": "R2-2",
+      "severity": "P2",
+      "source": "audit2:reviewer",
+      "item": "evidence JSON commits/rollback/limitations 与 f7e86ea..05a84f5 四个提交不符（缺 0fafa8d/05a84f5、followup 占位、rollback 只列两提交、称未触及 tests、hygiene 1052）",
+      "disposition": "fixed (evidence commits/rollback/limitations/timestamp updated; report + memory residues corrected; round2 commit recorded in follow-up commit)"
+    },
+    {
+      "id": "R2-3",
+      "severity": "P2",
+      "source": "audit2:reviewer",
+      "item": "docs/openapi.json /detect GET/POST 声明 504 error_code=timeout，但 probe.py 将所有异常映射为 TRANSPORT(502)，504 不可达",
+      "disposition": "fixed (504 removed; 502 description includes 探测超时)"
+    },
+    {
+      "id": "R2-4",
+      "severity": "P2",
+      "source": "audit2:reviewer",
+      "item": "SolveRequest 描述与实现矛盾：public_key 称 arkose 可放 sitekey（实际仅 public_key）；page_url 称适用 recaptcha_x（实际仅 turnstile_x verify 传递，arkose 缺 url 时作别名）",
+      "disposition": "fixed (public_key/page_url/url descriptions corrected)"
+    },
+    {
+      "id": "R2-5",
+      "severity": "P3",
+      "source": "audit2:reviewer",
+      "item": "docs/API.md backend/attempts 描述与响应不符：扩展类型无顶层 backend、route=auto no_challenge 无 backend、attempts 随 BackendRouter 通用而非仅 --flaresolverr",
+      "disposition": "fixed (API.md paragraph rewritten)"
+    },
+    {
+      "id": "R2-6",
+      "severity": "P3",
+      "source": "audit2:reviewer",
+      "item": "docs/openapi.json 兼容层 /createTask /getTaskResult security 含 {} 语义为允许匿名，实际 _authorized_compat 要求 Bearer 或 body.clientKey",
+      "disposition": "fixed (empty security object removed; bearerAuth only)"
     }
   ],
   "quiz": {
@@ -606,18 +748,68 @@
       "site/scripts/check-acceptance.mjs:98-118",
       "plans/证据/README.md",
       "docs/facts.json"
-    ]
+    ],
+    "round2": "问卷与自测沿用 reports/change-report-2026-12-17.html §8：8 题、8/8、100%、阈值 80%"
   },
   "rollback": {
-    "code": "git revert 810a2c7 e17cd5c (docs/CI/skills only; no site PROD_PATHS, solver, tests changed)",
-    "site": "only site/README.md changed (not in PROD_PATHS); no redeploy needed; site-acceptance.json binding 016b6de/f633f37 remains valid",
+    "code": "git revert <round2 commit> ; 之前审计提交: git revert 05a84f5 0fafa8d 810a2c7 e17cd5c（docs/CI/skills/evidence only；site/** PROD_PATHS 与 solver/** 未改）",
+    "site": "site/** PROD_PATHS 零改动（仅 site/README.md 文档，非 PROD_PATHS）；site-acceptance.json binding 016b6de/f633f37 保持有效；gh-pages 回滚目标 698cbf2",
     "data": "none"
   },
   "limitations": [
-    "本轮未重跑全量 pytest / run.py accept / 站点 build+Playwright：改动不触及 solver/、tests/、site 生产路径；对应证据沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance，CI 49898868225 在 810a2c7 上全绿",
-    "site/** 内容 P1（S-1）与 S-2/S-3/S-7/S-8 未修：site/content 与 components 属 PROD_PATHS，改动将使现有 site-acceptance.json 失效，需重做导出、部署、独立复审的完整站点发布轮；已逐条登记 backlog",
-    "联网检索通道不可用（WebSearch 空结果 / WebFetch 指向不可用 MCP），未做外部资料对照",
-    "审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败；docs/skills 由主控手工修复，api 契约由 validate-openapi 与 tests 域实跑覆盖",
-    "API 7/8 (401/404/405 retryable, 405 request_id) and TR-11/TR-12 (corpus-dependent skips) remain as known issues recorded in backlog"
-  ]
+    "本轮未重跑全量 pytest / run.py accept / 站点 build+Playwright：改动不触及 solver/、tests/、site 生产路径；对应证据沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance，CI 49907971888 在 05a84f5 上六 job 全绿；本轮改动后新 CI 结果见最终报告",
+    "site/** 内容 P1（S-1）与 S-2/S-3/S-4/S-7/S-8 未修：site/content 与 components 属 PROD_PATHS，改动将使现有 site-acceptance.json 失效，需重做导出、部署、独立复审的完整站点发布轮；已逐条登记 backlog",
+    "WebSearch 通道不可用（空结果）；第二轮子代理 WebFetch 可读 GitHub 官方文档，已完成 3 主题对照，未做更广的社区/第三方资料调研",
+    "第一轮审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败，由精简 Workflow wf_a47fc331-717 与主控手工补齐",
+    "第二轮审计 Workflow 4 个只读 agent 中 plandocs 失败（主控直接完成计划文档增量审计），archassets 0 发现，research 1 low 已修，reviewer 结果见 review 段",
+    "API 7/8 (401/404/405 retryable, 405 request_id) and TR-11/TR-12 (corpus-dependent skips) remain as known issues recorded in backlog",
+    "specify.exe 当前因 uv trampoline 错误不可运行；无 .specify/；本轮无 Spec Kit 依赖，未修复",
+    "ADR 独立目录不存在（决策索引在 docs/项目规格.md §8 与 status list/ICM），archassets 判定文档未承诺故不算缺口"
+  ],
+  "plan_docs": {
+    "snapshot": "2026-12-17",
+    "baseline": "05a84f5",
+    "scanned": 14,
+    "note": "计划书/ 14 份 = 7 审计报告 + 6 被审计原件 + 1 活动 backlog；本轮新增 计划书/计划文档审计-20261217.md",
+    "archive_copies": "plans/archive/plans-20261216/ 6 份副本 SHA-256 复算与 archive-manifest.md 全部一致（已验证）",
+    "ledger": "沿用 2026-12-16 275 点：真实完成 159 / 部分完成 34 / 未完成 12 / 文档滞后 25 / 无法验证 8 / 阻塞 11 / 不适用 25 / 需澄清 1",
+    "deletion_gate": {
+      "all_closed": "否（12 未完成 / 34 部分完成 / 11 阻塞）",
+      "no_open_decisions": "否（D-1/D-2/D-3/R-3/历史 key 改写/许可确认）",
+      "archived": "是",
+      "unreferenced": "否"
+    },
+    "decision": "维持 D-07：原件与归档副本保留；本轮删除 0、新归档 0；无需回滚",
+    "report": "计划书/计划文档审计-20261217.md"
+  },
+  "skills_check": {
+    "date": "2026-12-17",
+    "repo_skills": ".agent/skills/ 9 份齐全（add-new-api, add-new-feature, code-review-checklist, high-concurrency-checklist, incident-rollback, plan-doc-audit, project-audit-sop, release-checklist, verification-matrix）",
+    "rules": [
+      "AGENTS.md 存在（四类验收契约、graft/图谱优先、工程规则）",
+      ".agent/rules.md 不存在，AGENTS.md 覆盖",
+      "docs/skills 不存在，技能统一在 .agent/skills/"
+    ],
+    "globals": [
+      "~/.claude/skills 已装 four-track-acceptance、release-closeout-acceptance、gsd-spec-phase（Spec Kit 形态由 gsd-spec-phase 覆盖）",
+      "未发现 addyosmani/agent-skills"
+    ],
+    "spec_kit": "~/.local/bin/specify.exe 存在但 specify --version 报 uv trampoline failed to canonicalize script path；仓库无 .specify/；未安装/未修复（无本轮依赖）",
+    "desktop_rules": "Desktop/编码规则/第一性原理.txt 存在；UI规则skills.md 未找到",
+    "network_install": "本轮未新增安装任何技能；WebSearch 空结果，子代理 WebFetch 可读 GitHub 文档，无外部技能缺口",
+    "record": "workflow_status.md 技能检查记录（2026-12-17）"
+  },
+  "review": {
+    "round2": {
+      "workflow": "wf_bdc53e6b-15c",
+      "agent": "audit2:reviewer",
+      "verdict": "Request Changes",
+      "findings": 5,
+      "breakdown": {
+        "P2": 3,
+        "P3": 2
+      },
+      "disposition": "all 5 addressed in round-2 commit: evidence scope/rollback/limitations/timestamp; openapi /detect 504 removal + SolveRequest descriptions + compat security; API.md backend/attempts; report and memory residue cleanup. Gates re-run after fix."
+    }
+  }
 }

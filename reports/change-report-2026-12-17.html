@@ -28,7 +28,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 
 <h2>1. 上下文：为什么做这次变更</h2>
 <p>v6.8.2 已经完成四类验收、9 域独立复审、站点复审 r6/r7、gh-pages 部署与 tag/Release。本轮把仓库当作"明天要交给真实用户与部署者"的产品重新做一遍只读审计：6 维并行（docs / api / site / ci / tests / skills），加主控逐项复核。审计不打算推翻已完成的项目状态，重点是找那些"门禁全绿、交付说明却与现实不符"的缝隙。</p>
-<p>结论是主体状态成立：<code>validate-docs</code> 13 处一致、<code>validate-openapi</code> 14 操作一致、<code>validate-findings</code> 54 条、<code>check_repo_hygiene</code> 1052 个跟踪文件干净、<code>check-acceptance</code> 仍为 passed。问题集中在三类：周期脚本与容器文档说错自己的行为（<code>.dockerignore</code>、<code>ci.yml</code> 权限、<code>rotate_logs.ps1</code> BOM、<code>docs/部署-容器.md</code> 的预热降级描述）、若干数字/状态在文档与台账里过期、以及公开站内容有三处与事实源冲突（已撤回的 udemy 结论、CTA 目标、默认回放时长）。前两类本轮直接修；第三类位于站点 <code>PROD_PATHS</code>，单改会使 <code>site-acceptance.json</code> 的绑定失效，必须伴随一次完整的导出+部署+独立复审，本轮逐条登记进 backlog，不在一次审计提交里偷偷改。</p>
+<p>结论是主体状态成立：<code>validate-docs</code> 13 处一致、<code>validate-openapi</code> 14 操作一致、<code>validate-findings</code> 54 条、<code>check_repo_hygiene</code> 1054 个跟踪文件干净（复跑）、<code>check-acceptance</code> 仍为 passed。问题集中在三类：周期脚本与容器文档说错自己的行为（<code>.dockerignore</code>、<code>ci.yml</code> 权限、<code>rotate_logs.ps1</code> BOM、<code>docs/部署-容器.md</code> 的预热降级描述）、若干数字/状态在文档与台账里过期、以及公开站内容有三处与事实源冲突（已撤回的 udemy 结论、CTA 目标、默认回放时长）。前两类本轮直接修；第三类位于站点 <code>PROD_PATHS</code>，单改会使 <code>site-acceptance.json</code> 的绑定失效，必须伴随一次完整的导出+部署+独立复审，本轮逐条登记进 backlog，不在一次审计提交里偷偷改。</p>
 
 <h2>2. 直觉：关键决策与取舍</h2>
 <table>
@@ -44,7 +44,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <h2>3. 做了什么</h2>
 <table>
 <tr><th>类别</th><th>变更</th><th>落点</th></tr>
-<tr><td>CI 安全</td><td>顶部 <code>permissions: contents: read</code>；4 个 checkout 加 <code>persist-credentials: false</code>（python 保留 <code>fetch-depth: 0</code>）</td><td><code>.github/workflows/ci.yml</code></td></tr>
+<tr><td>CI 安全</td><td>顶部 <code>permissions: contents: read</code>；4 个 checkout 加 <code>persist-credentials: false</code>（python 保留 <code>fetch-depth: 0</code>）；第二轮复核补 <code>site-ci.yml</code> 第 6 个 checkout 的 <code>persist-credentials: false</code></td><td><code>.github/workflows/ci.yml</code>、<code>.github/workflows/site-ci.yml</code></td></tr>
 <tr><td>构建上下文</td><td>忽略表补 <code>.env*</code>、<code>.agent</code>、<code>.claude</code>、<code>site</code>、<code>evidence</code>、<code>reports</code>、<code>corpus</code>、<code>vendor</code>、<code>cache*</code>、<code>**/logs</code>、<code>**/*.log</code>、覆盖率产物、<code>.venv314</code></td><td><code>.dockerignore</code></td></tr>
 <tr><td>脚本编码</td><td><code>rotate_logs.ps1</code> 前置 UTF-8 BOM，Windows PowerShell 5.1 可解析</td><td><code>scripts/rotate_logs.ps1</code></td></tr>
 <tr><td>容器文档</td><td>预热 3 次失败 <code>exit 1</code> 硬失败；compose <code>PREWARM_ADDONS: "0"</code> 首启现场下载分钟级、期间 <code>/health</code> 503</td><td><code>docs/部署-容器.md</code></td></tr>
@@ -54,6 +54,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>台账与报告</td><td>B-35 标的已闭环（<code>532a1f0</code>）；新增第六轮审计表（A-1..A-13、S-1..S-8）；验收/发布/台账表述按实据修正</td><td><code>计划书/backlog-2026-12-12.md</code>、<code>reports/{acceptance-2026-12-16,release-6.8.2}.md</code>、<code>test_ledger.md</code>、<code>docs/coverage-policy.json</code></td></tr>
 <tr><td>站点说明</td><td>验收证据指向 <code>evidence/site-acceptance.json</code>；预算口径标明历史；<code>check-env</code> 空前缀缺口如实在 README/known-issues 更正</td><td><code>site/README.md</code>、<code>.agent/memory/known-issues.md</code></td></tr>
 <tr><td>审计证据</td><td>本轮发现、验证命令与退出码、处置与未闭环项</td><td><code>evidence/final-audit-2026-12-17.json</code></td></tr>
+<tr><td>第二轮复核</td><td>只读 Workflow <code>wf_bdc53e6b-15c</code>：架构资产核查无缺口；联网调研 3 主题得 1 条 low（<code>site-ci.yml</code> checkout 漏 <code>persist-credentials: false</code>）已修；计划文档增量审计维持 D-07（原件保留，6 份归档副本哈希复核一致），新增 <code>计划书/计划文档审计-20261217.md</code></td><td><code>.github/workflows/site-ci.yml</code>、<code>计划书/计划文档审计-20261217.md</code>、<code>workflow_status.md</code>、<code>evidence/final-audit-2026-12-17.json</code></td></tr>
 <tr><td>契约与测试加固（复跑补齐）</td><td><code>docs/openapi.json</code> 修正 10 处契约（/detect 502/503、扩展请求/响应字段、兼容层 19 种 type 与 200 schema、clientKey 鉴权、504 ≤300、cached、X-Request-Id 声明）；<code>docs/API.md</code> 认证例外与 backend 说明；两个"自证"复审聚合用例改为驱动生产 <code>cmd_review</code>；研究断言测试委托生产 <code>scripts/research.py</code>；收紧 4 处弱断言；三个 aliyun 实验脚本加 <code>__main__</code> 守卫消除根目录 pytest 收集错误</td><td><code>docs/openapi.json</code>、<code>docs/API.md</code>、<code>tests/test_runpy.py</code>、<code>tests/test_research_assertions.py</code>、<code>tests/test_service.py</code>、<code>tests/test_challenges.py</code>、<code>tests/test_engines_factories.py</code>、<code>captchas/aliyun/*_test.py</code></td></tr>
 </table>
 
@@ -65,7 +66,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
   ├─ 主控修：.dockerignore · ci.yml 权限 · rotate_logs.ps1 BOM      → e17cd5c
   ├─ 主控修：文档数字 · 技能章节 · 证据豁免 · backlog                → 810a2c7
   ├─ 验证：validate-docs 13 处 · openapi 14 操作 · findings 54
-  │        hygiene 1052 文件 · YAML parse · PS 5.1 parse_errors=0
+  │        hygiene 1054 文件 · YAML parse · PS 5.1 parse_errors=0
   ├─ ci 49898868225 @ 810a2c7 → 6 job 全 success
   └─ 审计收尾：站点内容缺陷登记 S-1..S-8 · 报告/证据/记忆/台账同步 → 收尾提交</pre>
 
@@ -75,20 +76,21 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>文档数字</td><td><code>node scripts/validate-docs.mjs</code></td><td class="ok">13 处一致（6.8.2 / 1440 / 91% / 59 / 54）</td></tr>
 <tr><td>API 契约</td><td><code>node scripts/validate-openapi.mjs</code></td><td class="ok">14 操作与源码一致</td></tr>
 <tr><td>结论库</td><td><code>node scripts/validate-findings.mjs</code></td><td class="ok">54 条（47/5/2）</td></tr>
-<tr><td>仓库卫生</td><td><code>python scripts/check_repo_hygiene.py</code></td><td class="ok">1052 个跟踪文件无运行产物</td></tr>
+<tr><td>仓库卫生</td><td><code>python scripts/check_repo_hygiene.py</code></td><td class="ok">1054 个跟踪文件无运行产物（第二轮复跑）</td></tr>
 <tr><td>CI YAML</td><td><code>yaml.safe_load(.github/workflows/ci.yml)</code></td><td class="ok">permissions contents: read；5 job；5 checkout persist-credentials=false</td></tr>
 <tr><td>PowerShell 5.1</td><td><code>[Parser]::ParseFile(scripts/rotate_logs.ps1)</code></td><td class="ok">parse_errors=0；首三字节 239,187,191</td></tr>
 <tr><td>GitHub CI</td><td><code>gh run view 49898868225</code></td><td class="ok">windows / python 3.11 / python 3.12 / go / findings / cfsolve windows artifact 全 success（<code>810a2c7</code>）</td></tr>
 <tr><td>站点绑定</td><td><code>git status --porcelain -- site</code>（改动前）</td><td class="ok">PROD_PATHS 零改动；<code>site-acceptance.json</code>（<code>016b6de</code>/<code>f633f37</code>）保持有效</td></tr>
 <tr><td>契约与测试（复跑）</td><td><code>validate-openapi</code> 14 操作；<code>gates.selftest</code> 26/26；<code>pytest tests/test_runpy.py -k review</code> 2 passed；challenges+engines+research 70 passed / 6 skipped；service 定向 3 passed；根目录 <code>pytest --collect-only</code> 1440 collected / 0 error；<code>validate-docs</code> 13 处一致；hygiene 1054 文件</td><td class="ok">全部通过（<code>810a2c7</code>/<code>0fafa8d</code> 两次 ci 与 <code>0fafa8d</code> site-ci 均 success）</td></tr>
-<tr><td>全量测试 / 验收</td><td>未重跑 <code>pytest</code> 全量 / <code>run.py accept</code> / 站点 build</td><td class="warn">改动不触及 solver/site 生产路径；沿用 f7e86ea 已验证结果与最近一次 ci（含完整 python/go/windows/findings 套件）。三次审计提交后的 ci 结果见最终报告</td></tr>
+<tr><td>全量测试 / 验收</td><td>未重跑 <code>pytest</code> 全量 / <code>run.py accept</code> / 站点 build</td><td class="warn">前三个提交（e17cd5c/810a2c7/0fafa8d）不触及 solver 或测试；05a84f5 仅改 docs/openapi.json、docs/API.md、tests 与 captchas 实验脚本守卫，不触及 site 生产路径；全量 pytest/accept/站点 build 沿用 f7e86ea 已验证结果与 ci 49907971888（05a84f5 六 job 全绿）。本轮改动后的 ci/site-ci 结果见最终报告</td></tr>
+<tr><td>第二轮门禁复跑</td><td><code>validate-docs</code> 13 处；<code>validate-openapi</code> 14 操作；<code>validate-findings</code> 54；<code>validate-doc-commands</code> 20 份；<code>gates.selftest</code> 26/26；<code>check_repo_hygiene</code> 1054 文件；<code>site/scripts/check-acceptance.mjs</code> OK overall=passed；<code>site-ci.yml</code> YAML parse 通过（1 job，with 含 persist-credentials False）</td><td class="ok">全部通过（<code>05a84f5</code> 工作树 + 本轮变更）</td></tr>
 </table>
 
 <h2>6. 风险与回滚</h2>
 <ul>
-<li>代码：本轮只改文档、CI 配置、<code>.dockerignore</code>、PowerShell 编码与技能/台账，<code>git revert 810a2c7 e17cd5c</code> 及收尾提交即可整体回退，不涉及 solver 或测试逻辑。</li>
+<li>代码：四个提交可按序整体回退 <code>git revert 05a84f5 0fafa8d 810a2c7 e17cd5c</code>，再加本轮提交；只涉及文档、CI 配置、<code>.dockerignore</code>、PowerShell 编码、OpenAPI/API 契约、测试断言收紧与实验脚本守卫，不改 solver 运行时与 site <code>PROD_PATHS</code>。</li>
 <li>站点：仅改不在 <code>PROD_PATHS</code> 的 <code>site/README.md</code>，无需重新部署；<code>016b6de</code>/<code>f633f37</code> 的验收绑定不受影响。gh-pages 回滚目标仍为 <code>698cbf2</code>（导出 <code>183af92</code>）。</li>
-<li>CI：移除 <code>permissions</code>/<code>persist-credentials</code> 的唯一影响是恢复默认令牌权限，不改变任何测试步骤；回滚即 revert。</li>
+<li>CI：移除 <code>permissions</code>/<code>persist-credentials</code> 的唯一影响是恢复默认令牌权限，不改变任何测试步骤；<code>site-ci.yml</code> 的 <code>fetch origin master/gh-pages</code> 对公开仓库匿名可跑，回滚即 revert。</li>
 <li>数据：无持久化数据变更。</li>
 </ul>
 
@@ -97,7 +99,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <li><b>站点内容 P1（待站点发布轮）</b>：<code>site/content/site.ts</code> 仍把已撤回的 udemy 2026-11-04 回放失败结论写成"已知限制（必须读）"（CHANGELOG 1049-1050、F-051 rejected 证明回放成功 200/306,752B）。同批还有首页 CTA 文案与目标不符（S-2）、默认回放写 30 分钟而 <code>DEFAULT_TTL=1500</code>（S-3）、快速开始 <code>run.py e2e</code> 注释失真（S-7）、404 页 viewport meta（S-8）。这些都在站点 <code>PROD_PATHS</code>，需独立一轮内容修复 + 导出 + 部署 + 复审，已登记 <code>计划书/backlog-2026-12-12.md</code> 第六轮。</li>
 <li><code>check-env.mjs</code> 在 <code>SITE_BASE_PATH</code> 为空而 URL 带路径时不报错（S-4 的代码缺口）；README 与 known-issues 已改为如实描述，脚本修复留待同一站点轮。</li>
 <li>审计 Workflow 的 docs/api/skills 三维因网关错误失败；api 契约由确定性门禁与 tests 维实跑覆盖，docs/skills 由主控直接核验修复。</li>
-<li>联网搜索（WebSearch 空结果 / WebFetch 指向不可用 MCP）本轮不可用，未做外部资料对照。</li>
+<li>联网通道：WebSearch 始终空结果（后端不可用）；第二轮只读调研子代理经 WebFetch 抓取到 GitHub Actions 安全加固、令牌认证、<code>actions/checkout</code> README 与 GitHub Pages 文档（1 个 custom-domain URL 404），据此发现 <code>site-ci.yml</code> 一处 low 并修复；其余结论来自本地实跑。</li>
 <li>其余 P3 已知限制：<code>site-ci</code> PR paths、<code>check_repo_hygiene</code> 跳过 <code>.js/.html</code>、<code>review_diff.py</code> 未提交改动只 NOTE、<code>check-acceptance</code> PROD_PATHS 缺 <code>site/seo</code>、actions 未钉 SHA、<code>acceptance.json</code> 的 <code>p2_mentions</code> 口径等，均见 <code>evidence/final-audit-2026-12-17.json</code>。</li>
 <li><b>服务错误体（待 service 批次）</b>：<code>solver/service.py</code> 的 401/404/405 手工错误体缺 <code>retryable</code>，405 无 <code>request_id</code>（AP-7/AP-8）。改服务代码会牵动 facts 行数链，本轮登记不改。</li>
 <li><b>语料样本</b>：<code>test_alias_shapes</code> 的真实语料用例与 <code>test_structure_assertion_on_real_corpus</code> 的 6 条 stage2 断言因仓库 corpus 缺 <code>iframe.deobfuscated.js</code>/<code>response.decoded.txt</code> 固定 skip（TR-11/TR-12），属 R-3 样本缺口。</li>

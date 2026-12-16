@@ -185,7 +185,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 后端优先级（配置了多个时）：**`cfsolve`（纯协议）→ 本地浏览器 → `flaresolverr`**，
 失败会自动回落并在 `attempts` 里留下每一跳的原因。
 
-成功响应始终带 `backend`（直连主链路为 `camoufox`，路由路径为实际解出凭证的后端：`camoufox` / `cfsolve` / `pydoll` / `flaresolverr`；万盾扩展类型在 `routed_by.backend` 记 `captchas`）。配置了兜底后端（`--flaresolverr`）时，还会多一个字段：
+主链路成功响应带顶层 `backend`（值为实际解出凭证的后端：`camoufox` / `cfsolve` / `pydoll` / `flaresolverr`；直连主链路为 `camoufox`）。万盾扩展类型没有顶层 `backend`，在 `routed_by.backend` 记 `captchas`；`route=auto` 的 `no_challenge` 放行（`solved:false`）不返回 `backend` 与 `attempts`。经 `BackendRouter` 求解的成功响应带 `attempts` 尝试轨迹（生产装配默认如此；单后端时通常只有一跳）：
 
 | 字段 | 说明 |
 |---|---|
