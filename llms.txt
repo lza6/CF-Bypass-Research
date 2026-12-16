@@ -6,17 +6,17 @@
 
 ## Pages
 
-- [首页](https://lza6.github.io/CF-Bypass-Research/)
-- [原理](https://lza6.github.io/CF-Bypass-Research/how-it-works/)
-- [实测](https://lza6.github.io/CF-Bypass-Research/benchmarks/)
+- [Cloudflare 过盾](https://lza6.github.io/CF-Bypass-Research/)
+- [工作原理](https://lza6.github.io/CF-Bypass-Research/how-it-works/)
+- [实测数据](https://lza6.github.io/CF-Bypass-Research/benchmarks/)
 - [文档](https://lza6.github.io/CF-Bypass-Research/docs/)
-- [安全](https://lza6.github.io/CF-Bypass-Research/security/)
+- [安全与授权使用](https://lza6.github.io/CF-Bypass-Research/security/)
 - [版本记录](https://lza6.github.io/CF-Bypass-Research/changelog/)
-- [Home](https://lza6.github.io/CF-Bypass-Research/en/)
+- [Cloudflare Bypass](https://lza6.github.io/CF-Bypass-Research/en/)
 - [How it works](https://lza6.github.io/CF-Bypass-Research/en/how-it-works/)
 - [Benchmarks](https://lza6.github.io/CF-Bypass-Research/en/benchmarks/)
 - [Docs](https://lza6.github.io/CF-Bypass-Research/en/docs/)
-- [Security](https://lza6.github.io/CF-Bypass-Research/en/security/)
+- [Security and authorized use](https://lza6.github.io/CF-Bypass-Research/en/security/)
 - [Changelog](https://lza6.github.io/CF-Bypass-Research/en/changelog/)
 
 ## Machine-readable
