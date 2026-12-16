@@ -119,6 +119,22 @@ if (!existsSync(sitemapPath)) {
   if (!xml.includes('<lastmod>')) fail('sitemap has no lastmod values');
 }
 
+// --- llms.txt mirrors the indexable surface and machine-readable entrypoints ---
+const llmsPath = join(OUT, 'llms.txt');
+if (!existsSync(llmsPath)) {
+  fail('missing out/llms.txt');
+} else {
+  const llms = readFileSync(llmsPath, 'utf8');
+  if (!/^# CF Solver\s*$/m.test(llms)) fail('llms.txt is missing the CF Solver title');
+  const links = new Set([...llms.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((match) => match[1]));
+  for (const pathname of indexable) {
+    const expected = `${SITE_URL}${pathname}`;
+    if (!links.has(expected)) fail(`llms.txt is missing indexable URL ${expected}`);
+  }
+  if (!links.has(`${SITE_URL}/sitemap.xml`)) fail('llms.txt is missing the sitemap link');
+  if (!links.has(`${SITE_URL}/robots.txt`)) fail('llms.txt is missing the robots link');
+}
+
 // --- sitemap files must exist and be non-empty ----------------------------
 if (!existsSync(join(OUT, '404.html'))) fail('missing out/404.html');
 for (const file of ['out/404.html', 'out/404/index.html', 'out/_not-found/index.html']) {
@@ -202,6 +218,7 @@ writeFileSync(
       noindex: ['/styleguide/', '/en/styleguide/'],
       notFound: ['out/404.html', 'out/404/index.html', 'out/_not-found/index.html'],
       ogImages: ['/og/zh.png', '/og/en.png'],
+      llms: '/llms.txt',
       assertions: [
         'canonical equals the sitemap URL',
         '3 hreflang alternates per page, zh-CN and en differ',
@@ -210,6 +227,7 @@ writeFileSync(
         'JSON-LD parses and carries @type/@graph',
         'robots.txt declares the sitemap and disallows /styleguide/',
         'no /:3000 placeholder origin outside placeholder builds',
+        'llms.txt lists every indexable URL plus sitemap and robots',
       ],
     },
     null,

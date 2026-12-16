@@ -1,7 +1,7 @@
 # CF Solver public site
 
 Static product site for `CF-Bypass-Research`. Next.js App Router, static export,
-Framer-style motion (`motion`), and two WebGL scenes with a static fallback.
+CSS-driven reveals, and two WebGL scenes with a static fallback.
 
 This directory is independent of the Python solver. It never calls `/solve`,
 `/detect`, `/health`, or any other service endpoint. It is an entry point plus a
@@ -13,14 +13,13 @@ dated evidence surface; the repository `docs/` remains the source of truth.
 |---|---|
 | Next.js | 16.4.5 |
 | React / React DOM | 19.3.1 |
-| motion | 14.9.1 |
 | three / @react-three/fiber | 0.187.0 / 9.8.2 |
 | Tailwind CSS | 4.3.4 |
 | TypeScript | 5.9.3 |
 
-`@react-three/drei` was removed: the scenes only needed HTML labels and one line
-primitive, and the dependency pulled more than it saved. Labels are DOM overlays;
-connectors are mesh boxes.
+`@react-three/drei` and `motion` were removed: the scenes only needed HTML labels
+and one line primitive, while the remaining reveals run through CSS. Labels are
+DOM overlays; connectors are mesh boxes.
 
 ## Commands
 
@@ -35,8 +34,8 @@ npm run test:content   # locale parity, title/description limits, benchmark sche
 npm run test:tokens    # no hardcoded colors outside the token / 3D whitelist
 npm run test:contrast  # WCAG contrast for dark/light tokens
 npm run test:seo       # keyword rows + 120-day freshness
-npm run csp            # add CSP meta to every HTML, write out/_headers
-npm run verify:csp     # reject unsafe-inline/eval, missing hashes, external resources
+npm run csp            # add CSP meta to every HTML, write cache-aware out/_headers
+npm run verify:csp     # reject unsafe-inline/eval, missing hashes, external resources or cache rules
 npm run verify:out     # canonical/hreflang/sitemap/robots/JSON-LD/OG/placeholder scan
 npm run verify:site    # Playwright routes, hreflang, JSON-LD, axe, reduced-motion, no-WebGL
 npm run test:e2e       # Playwright runtime errors, keyboard focus, reduced-motion, CLS
@@ -59,8 +58,8 @@ touch targets). Builds require a standard `NODE_ENV=production`; a global
 `NODE_ENV=development` in the shell breaks Next 16 prerender of `/_global-error`.
 
 `npm run build` runs three gates in order: `scripts/check-env.mjs` (public origin),
-`next build`, then `scripts/gen-og.mjs` + `scripts/check-out.mjs` (stable
-`/og/{zh,en}.png` paths and SEO artifact assertions). A missing or placeholder
+`next build`, then `scripts/gen-og.mjs` + `scripts/gen-llms.mjs` + `scripts/check-out.mjs`
+(stable `/og/{zh,en}.png` paths, `llms.txt`, sitemap and SEO artifact assertions). A missing or placeholder
 `NEXT_PUBLIC_SITE_URL` stops the build instead of silently shipping `localhost`
 canonical URLs.
 
@@ -94,7 +93,8 @@ before hydration and the matrix reports misleading interaction failures.
 - Static export: no server, no cookies, no accounts, no form, no third-party scripts.
 - CSP is generated after the build. `scripts/gen-csp.mjs` hashes every inline script
   and injects a meta policy into each HTML file, then writes `out/_headers` for hosts
-  that support response headers.
+  that support response headers. The file revalidates HTML and marks hashed
+  `/_next/static/*` assets immutable; `verify:csp` rejects omissions.
 - `script-src` is `'self'` plus `'sha256-…'` hashes, with single quotes. An unquoted
   hash is ignored by the browser and blocks every inline script; `verify:csp` checks
   for the quoted form.
@@ -106,12 +106,13 @@ before hydration and the matrix reports misleading interaction failures.
 
 ## Deployment status
 
-The site is verified locally only. GitHub Pages is not enabled, and no Cloudflare
-Pages token is configured. That means the hosting-specific header behaviour
-(`_headers`, HSTS, `frame-ancestors` as a response header) is **not** verified.
-GitHub Pages would ignore `_headers`; if it is used, the meta CSP is the only
-policy and `frame-ancestors` is not enforced. Prefer a host that supports response
-headers.
+The site is live on GitHub Pages at <https://lza6.github.io/CF-Bypass-Research/>.
+No Cloudflare Pages token or custom domain is configured. GitHub Pages ignores
+`out/_headers`, so the immutable policy and response-header CSP are generated and
+locally validated but **not active in production**. GitHub Pages currently sends
+HSTS and `Cache-Control: public, max-age=600`; the meta CSP remains the only page
+policy there, without `frame-ancestors`. Cloudflare/Custom-domain response headers
+remain pending external credentials.
 
 ## Content rules
 
@@ -160,9 +161,8 @@ CLS 0.1, TBT 300ms.
 
 - Real low-end hardware was not tested. The 3D fallback was exercised with Chromium's
   SwiftShader software renderer and CPU throttling; see `plans/证据/ui-v1/3d-fps.json`.
-- Hosting headers were not tested because deployment was intentionally left local.
-  `NEXT_PUBLIC_SITE_URL` must be supplied at build time before any public build; the
-  build fails without it.
+- Cloudflare Pages response headers were not tested because no account credentials
+  exist. GitHub Pages serves the current public deployment and ignores `_headers`.
 - `npm audit --omit=dev` is clean. The Lighthouse toolchain (`@lhci/cli` →
   `lighthouse` → `puppeteer-core`/`proxy-agent`/`basic-ftp`) carries 9 high advisories
   that only ship as dev dependencies and never reach `out/`; the published fix is a

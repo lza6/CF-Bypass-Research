@@ -28,12 +28,27 @@ const fails = [];
 if (!existsSync(join(OUT, '_headers'))) fails.push('missing out/_headers');
 const headers = existsSync(join(OUT, '_headers')) ? readFileSync(join(OUT, '_headers'), 'utf8') : '';
 const headerCsp = (headers.match(/Content-Security-Policy:\s*(.+)/i) || [])[1] || '';
+const rules = headers
+  .trim()
+  .split(/\r?\n\r?\n+/)
+  .map((block) => {
+    const [pathname = '', ...headerLines] = block.split(/\r?\n/);
+    return { pathname: pathname.trim(), headers: headerLines.join('\n') };
+  });
+const rootRule = rules.find((rule) => rule.pathname === '/*');
+const staticRule = rules.find((rule) => rule.pathname === '/_next/static/*');
 if (!headerCsp) fails.push('missing CSP in _headers');
 if (/script-src[^;]*unsafe-inline/i.test(headerCsp)) fails.push('script-src contains unsafe-inline');
 if (/script-src[^;]*unsafe-eval/i.test(headerCsp)) fails.push('script-src contains unsafe-eval');
 if (!/frame-ancestors\s+'none'/i.test(headerCsp)) fails.push('missing frame-ancestors none');
 if (!/object-src\s+'none'/i.test(headerCsp)) fails.push('missing object-src none');
 if (!/base-uri\s+'none'/i.test(headerCsp)) fails.push('missing base-uri none');
+if (!rootRule || !/Cache-Control:\s*public,\s*max-age=0,\s*must-revalidate/i.test(rootRule.headers)) {
+  fails.push('missing revalidating HTML cache policy in _headers');
+}
+if (!staticRule || !/Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i.test(staticRule.headers)) {
+  fails.push('missing immutable cache policy for /_next/static/* in _headers');
+}
 
 const files = walk(OUT);
 for (const f of files) {
@@ -64,4 +79,4 @@ if (fails.length) {
   for (const f of fails.slice(0, 30)) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`CSP OK: ${files.length} html files, ${(headerCsp.match(/sha256-/g) || []).length} hashes`);
+console.log(`CSP OK: ${files.length} html files, ${(headerCsp.match(/sha256-/g) || []).length} hashes, cache rules OK`);
