@@ -1,6 +1,7 @@
 # CF-Bypass-Research 项目总状态与待办清单（单一状态源）
 
 > 审计状态（2026-12-16）：逐点证据与缺口见 [计划文档审计-20261216](计划文档审计-20261216.md)。当前未满足归档删除门，原件保留。
+> 收口增量（2026-12-16/17）：见 [计划文档审计-20261216-增量收口](计划文档审计-20261216-增量收口.md) 与 §0.6。
 
 > **本文件是项目唯一状态源与施工图。** 2026-11-30 审计合成版：合并并取代三份文档——原《项目总状态与待办清单》（2026-11-18 重写版）、原《R-1-自建stealth引擎方案》（设计稿 v1）、《下一步改进指南 v6.5.1→v6.6.0》（十五卡施工图）。三份原件已备份于 `plans/archive/audit-2026-11-30-被审计文档/`（含 SHA256SUMS），git 历史可查：`git show ff26a01:计划书/CF-Bypass-Research-项目总状态与待办清单.md`（同理 R-1 方案与改进指南）。
 > 逐点审计证据与状态判定：`plans/证据/audit-2026-11-30-三文档验收.md`（86 点：真实完成 62 · 部分完成 6 · 未完成 3 · 文档滞后 11 · 阻塞 3 · 不适用 1）。
@@ -107,6 +108,25 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | 部署 | gh-pages `c38d900`（导出 `be42a96`）；回滚点 `29112d4` | `deploy: static export be42a96` |
 | 线上验收 | live-e2e 14 路由 / 39 视口 / failures=0；HTTP 矩阵 24/24 | `evidence/live-e2e-2026-12-16.json`、`evidence/site-http-2026-12-16.json` |
 | 发布 | tag `site-2026-12-16` | 见 GitHub Release 与 `reports/release-site-2026-12-16.md`；`ci` 49667285947 / `site-ci` 49667846256 双绿（`c6504a8`） |
+
+## 0.6 批次登记：v6.8.2 收口、四类验收与站点复核（2026-12-16/17）
+
+> 承 §0.4/§0.5。收口代码 `338677a`，站点部署 gh-pages `f633f37`（导出 `016b6de`）。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 复审门禁修复 | 已合入 | `review_diff.py` 行首 VERDICT；`run.py` 未归属 `-z -uall` + 按域 `--context`（`183af92`） |
+| scripts 域 P1 | 已修复 | `check_repo_hygiene.py`（cookie 赋值形态/前缀键/坏 JSON）、`r1_stealth_ab.py` 递归脱敏（`2809392`） |
+| 站点 P1/缓存头 | 已修复 | `gen-csp` `! Cache-Control` + `check-csp` + 夹具测试；`live-e2e` 每次尝试新建 `AbortSignal`（`f4a4794`/`183af92`） |
+| CI 加固 | 已合入 | `ci.yml` fork checkout `persist-credentials: false` + `permissions: contents: read` + `.cargo/config` 移除断言（`338677a`） |
+| 测试/事实数字 | 已同步 | 全量 pytest **1440 项**（1432 passed + 8 skipped）、solver 91.04%；`docs/facts.json`、site content/data、README/CHANGELOG/test_ledger（`016b6de`） |
+| 四类验收 | passed | `evidence/acceptance.json`：UI 70/70（axe 0、17 截图）、realcalls 46/46、E2E 40/40、复审聚合 PASS（7 域实审 PASS、5 域空 diff SKIP） |
+| 分域复审 | PASS | service/runtime-go/site-app/site-tooling/scripts/tests-a/tests-b；site-tooling 拆 5 段合并；详见 `reports/acceptance-2026-12-16.md` §2 |
+| 站点复审 | PASS | r6 PASS（5 P2）、r7 PASS（4 P2）；r4/r5 FAIL 已修复；`evidence/code-review-site-2026-12-16-perf-r*.md` |
+| 站点验收 | passed | `evidence/site-acceptance.json`；`ACCEPTANCE_REQUIRE_MAST=1 check-acceptance` OK；线上 live 14 路由/39 视口/0 失败；HTTP 矩阵 24/24 |
+| 部署 | gh-pages `f633f37` | 导出 `016b6de`；回滚 `698cbf2`（导出 `183af92`） |
+| 发布 | tag `v6.8.2` + Release | `evidence/release-6.8.2.json`、`reports/release-6.8.2.md` |
+| 仍阻塞 | 未授权/外部 | D-1 CF Pages 凭证（P-06 缓存头）、D-2 Search Console、D-3 英文母语审校、R-3 stage2 真机快照、历史明文 key rewrite |
 
 ## 1. 当前基线（2026-11-30 审计实测）
 

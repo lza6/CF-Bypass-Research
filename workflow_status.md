@@ -420,3 +420,23 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | CI + 发布 | Done | `ci` 49667285947 success、`site-ci` 49667846256 success（`c6504a8`）；tag `site-2026-12-16` + Release |
 
 
+
+## 批次：v6.8.2 收口与四类验收（2026-12-16/17，code `338677a` / 站点导出 `016b6de`）
+
+> 承 v6.8.2 前后端收口。修复复审门禁与 scripts 域 P1、站点缓存头与 live 探测 P1；测试计数同步 1440；重跑四类验收与站点复审/部署/线上验收。
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| 复审门禁 | Done | `scripts/review_diff.py` 只认行首 VERDICT；`run.py` 未归属检查 `-z -uall` + 按域 `--context`；`evidence/code-review*.md` |
+| scripts 域 P1 | Done | `check_repo_hygiene.py` cookie 赋值形态/`*_prefix`/SAFE markers/坏 JSON；`r1_stealth_ab.py` 递归脱敏；`2809392` |
+| 站点 P1 | Done | `gen-csp` `! Cache-Control` 摘除 + `check-csp` 强制 + `cache-headers.test.mjs`；`live-e2e` fetchWithRetry 每尝试新建 `AbortSignal`；`SiteHeader` 尾斜杠归一；`f4a4794`、`183af92` |
+| 测试与事实同步 | Done | 全量 pytest **1440 项**（1432 passed + 8 skipped），覆盖率 91.04%；`docs/facts.json`、site benchmarks/changelog、README/CHANGELOG/test_ledger 同步；`016b6de` |
+| CI 加固 | Done | `ci.yml` fork checkout `persist-credentials: false` + `permissions: contents: read` + `.cargo/config` 移除断言；`338677a`（复审 P1） |
+| 四类验收 | passed | `evidence/acceptance.json`：UI 70/70（axe 0、17 截图）、realcalls 46/46、E2E 40/40、复审聚合 PASS（7 域实审 + 5 域 SKIP） |
+| 分域复审 | PASS | service/runtime-go/site-app/site-tooling/scripts/tests-a/tests-b 全 PASS；site-tooling 96 KB 拆 5 段合并；报告 `evidence/code-review-*.md` |
+| 站点复审 | PASS | r4 FAIL（gen-csp P1）→修→r5 FAIL（AbortSignal P1）→修→r6 PASS（5 P2）；r7 PASS（4 P2，覆盖 016b6de）；`evidence/code-review-site-2026-12-16-perf-r*.md` |
+| 本地站点门禁 | Done | build/CSP 17 HTML·18 hash；bundle 144,139/155,000；content 23/23；E2E 55/55；matrix 6/0；basepath 14/27/0；verify:site axe 0 |
+| 部署 + 线上验收 | Done | gh-pages `f633f37`（`deploy: static export 016b6de`）；live-e2e 14 路由/39 视口/failures=0；HTTP 矩阵 24/24；`evidence/site-acceptance.json` + `ACCEPTANCE_REQUIRE_MAST=1 check-acceptance` OK |
+| CI | Done | `ci` 49803074498、`site-ci` 49803074414 success（`7852791`）；`338677a` ci 见 GitHub Actions |
+| 发布 | Done | tag `v6.8.2` + GitHub Release；`evidence/release-6.8.2.json`；`reports/acceptance-2026-12-16.md` |
+| 剩余 | — | P-06（GH Pages 缓存头待 D-1）；分域/站点复审 P2 已登记；D-2/D-3、R-3 stage2、历史 key rewrite 未授权 |

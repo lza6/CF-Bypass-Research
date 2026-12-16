@@ -55,3 +55,10 @@
 - [站点/已修] 404 页语言切换曾把未知路径硬拼成 `/en/_not-found/`（404 链接）→ `SiteHeader.languageTarget` 只映射 `PAGES` 里的已知路由，未知路由回对方语言首页；`test:basepath` 14 页 / 27 链接 / 0 失败抓出并复验。
 - [站点/已知限制] `ui-shots` 在 headless SwiftShader 下 3D 场景只有弱观感；真机 GPU 观感待人工看，静态降级与数据完整不受影响。
 - [部署/已知窗口] GitHub Pages 原子部署 + 内容哈希：HTML 缓存 `max-age=600`，部署瞬间持旧 HTML 的访客可能请求到已删除的旧 chunk（实测部署后约 2 分钟内旧 chunk 404，随后恢复/新页可用）。静态内容仍可见、无白屏；未做版本目录隔离，属托管层的固有窗口，重访或 10 分钟后自愈。
+
+## 2026-12-16（v6.8.2 收口第二段）
+- [验收/已修] 新增测试后未重跑全量 pytest，facts 停在 1437 而实测 1440，accept r3 在 validate-docs 直接失败（ci e90b020 同因红灯）→ 016b6de 同步 facts/docs/site 到 1440 并重新部署 f633f37。教训：加完测试先跑全量 pytest + validate-docs --write 再进 accept。
+- [复审/已修] review_diff 旧逻辑会把正文里引用的 `VERDICT: PASS` 当结论 → 现只认行首 VERDICT 行，末行 bare VERDICT 规范化追加；tests-b/site-app 域切分误报通过 run.py 的 --context 事实说明消除。
+- [站点/复审 P2 遗留] r6/r7 PASS 共 9 条 P2：live-e2e 末次重试后多余 sleep / favicon 与 404 无超时；gen-llms 标签启发式与 basePath 无单测；gen-llms SITE_URL 可回退 localhost；check-out 不查 llms localhost/标签数；cache-headers 测试依赖 cwd 且无 inline script 样本；changelog 6.8.2 日期 12-14 与实测日期 12-16 不一致。均为优化项，不影响功能与线上。
+- [网络/环境] GitHub Pages 边缘从本机直连抖动（Node undici connect timeout / curl reset）；Windows 系统代理 127.0.0.1:10808 不通会让 Playwright 走代理失败：live-e2e 需临时关 ProxyEnable 后恢复；根 scripts/site-http-matrix.mjs 改用 curl --noproxy + 逐次重试。
+- [git] 推送偶发 remote hung up；重试即成功（本轮 7852791 第二次成功）。

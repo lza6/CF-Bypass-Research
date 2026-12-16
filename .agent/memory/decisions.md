@@ -14,3 +14,8 @@
 - 2026-12-13 run_wrapped 进程拓扑修复：不用"枚举后代 assign"（仍有竞态），改 CREATE_SUSPENDED→assign→ResumeThread（race-free；trampoline 在 job 内时其 spawn 的 worker 自动继承）。代价=~50 行 ctypes 辅助；收益=研究台 `research run` 的内存护栏对真实 worker 生效（此前只 cap 住 46KB launcher）。
 - 2026-12-14 SSRF 守卫归位：子 URL 校验下沉 `multicaptcha.validate_sub_urls(body, check_target)`，供显式 `want` 与 `route=auto` 两条入口共调；兼容入口在 `_run_mc` 补顶层 host 校验。理由：三处各判一份必然漂移（本轮就是这么漏的）。
 - 2026-12-14 复审轨道容错：单域 `claude -p` 非 0 退出不再中断后续域（收集 `failed` 后继续）；缺报告的域记 UNKNOWN 判 FAIL；跑前删除上一轮同名报告（否则旧 PASS 冒充本轮结论）；`--timeout` 透传（默认仍 1800s）。起因：site-app 域连续两次撞 1800s 超时，而同一 diff 曾 468s 完成 —— 属模型服务长尾，不靠放大超时解决。
+
+- 2026-12-16 D-07：`计划书/` 六份原件保留（归档副本 plans/archive/plans-20261216/ 就绪），未满足删除门不删。
+- 2026-12-16 复审门禁规则：只接受行首 `VERDICT: PASS|FAIL`；域切片事实用 --context 随 diff 传给复审进程，不在复审器里放宽判定。
+- 2026-12-16 测试数变更必须连带三处同步（docs/facts.json、site/data/benchmarks.ts、site/content/site.ts changelog）+ 重新部署 gh-pages + 重新生成 site-acceptance.json，因为 check-acceptance 绑定 code_sha/export_sha/页面计数。
+- 2026-12-16 site-acceptance 绑定：code_sha/export_sha 016b6de、deploy gh-pages f633f37、review covered_sha 016b6de（r6/r7 PASS）。
