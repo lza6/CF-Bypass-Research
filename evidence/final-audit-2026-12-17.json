@@ -43,6 +43,10 @@
         ".agent/skills/verification-matrix.md",
         "计划书/backlog-2026-12-12.md"
       ]
+    },
+    {
+      "sha": "followup",
+      "subject": "test(api): align OpenAPI contract and strengthen audit-flagged tests (HEAD of the audit branch; see git log)"
     }
   ],
   "audit_workflow": {
@@ -59,7 +63,7 @@
       "skills": "StructuredOutput retry cap exceeded"
     },
     "rerun_run_id": "wf_a47fc331-717",
-    "rerun_note": "wf_a47fc331-717 (slim docs/api/tests): docs returned 11 findings (D-1..D-11 below); api and tests agents were still running when the fixes were committed — deterministic gates (validate-openapi, pytest collection via prior tests agent) independently cover those two dimensions"
+    "rerun_note": "wf_a47fc331-717 (slim docs/api/tests): docs 11, api 12, tests 12 findings returned; docs items D-1..D-11 and api/test items AP-*/TR-* below"
   },
   "network": {
     "websearch": "empty result (backend unavailable on this machine)",
@@ -105,6 +109,36 @@
       "cmd": "gh run view 49898868225",
       "rc": 0,
       "result": "ci success on 810a2c7: windows, python 3.11, python 3.12, go, findings, cfsolve windows artifact"
+    },
+    {
+      "cmd": ".venv/Scripts/python.exe -m pytest tests/test_runpy.py -k \"review_verdict or review_skip\" -q",
+      "rc": 0,
+      "result": "2 passed (production cmd_review driven)"
+    },
+    {
+      "cmd": ".venv/Scripts/python.exe -m pytest tests/test_challenges.py tests/test_engines_factories.py tests/test_research_assertions.py -q",
+      "rc": 0,
+      "result": "70 passed, 6 skipped"
+    },
+    {
+      "cmd": ".venv/Scripts/python.exe -m pytest tests/test_service.py -k \"oversized_body_on_detect_also_413 or allow_private_hosts_still_rejects_non_http_scheme or rate_refund_only_for_admission_rejections\" -q",
+      "rc": 0,
+      "result": "3 passed"
+    },
+    {
+      "cmd": ".venv/Scripts/python.exe -m pytest --collect-only -q",
+      "rc": 0,
+      "result": "1440 tests collected, 0 errors (captcha experiment scripts no longer execute at import)"
+    },
+    {
+      "cmd": "node scripts/validate-openapi.mjs",
+      "rc": 0,
+      "result": "14 operations consistent after OpenAPI contract update"
+    },
+    {
+      "cmd": "node scripts/gates.selftest.mjs",
+      "rc": 0,
+      "result": "26/26"
     }
   ],
   "findings": [
@@ -387,6 +421,174 @@
       "source": "audit:docs(rerun)",
       "item": "README.md:17 — compat task type count 19 vs 27",
       "disposition": "fixed (27 = 19 solvable + 8 rejected)"
+    },
+    {
+      "id": "AP-1",
+      "severity": "P2",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json — /detect responses missing 502 and declaring unreachable 503",
+      "disposition": "fixed (502 added to GET/POST, 503 removed)"
+    },
+    {
+      "id": "AP-2",
+      "severity": "P2",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json — SolveRequest missing extension fields; sitekey rule wrong",
+      "disposition": "fixed (extension fields added; sitekey description corrected)"
+    },
+    {
+      "id": "AP-3",
+      "severity": "P2",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json — SolveResponse missing backend/error/error_code/stage/hint/verify_* fields",
+      "disposition": "fixed (fields added)"
+    },
+    {
+      "id": "AP-4",
+      "severity": "P2",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json — CompatTaskRequest.task.type enum only 3 values; missing task fields",
+      "disposition": "fixed (19 solvable types + public_key/referer/render_flow)"
+    },
+    {
+      "id": "AP-5",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json — compat 200 response schemas lack taskId/status/solution/request_id",
+      "disposition": "fixed (CompatCreateTaskResponse / CompatTaskResultResponse)"
+    },
+    {
+      "id": "AP-6",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json + docs/API.md — compat endpoints document Bearer only although body.clientKey is accepted",
+      "disposition": "fixed (security alternative + docs note)"
+    },
+    {
+      "id": "AP-7",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "solver/service.py:2663,2601,2718 — 401/404/405 manual error bodies lack retryable",
+      "disposition": "known issue: code change deferred to next service batch (no behavior change in audit commit)"
+    },
+    {
+      "id": "AP-8",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "solver/service.py:2730 — 405 lacks request_id and may reuse previous id on keep-alive",
+      "disposition": "known issue: deferred (same batch as AP-7)"
+    },
+    {
+      "id": "AP-9",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json:578 — /solve 504 description says timeout <=120, actual 300",
+      "disposition": "fixed (<=300)"
+    },
+    {
+      "id": "AP-10",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json:635,807 — /detect 200 schema missing cached",
+      "disposition": "fixed (cached added to GET/POST)"
+    },
+    {
+      "id": "AP-11",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/openapi.json:1181,1401 — /metrics and /console declare X-Request-Id not sent by handlers",
+      "disposition": "fixed (header declaration removed)"
+    },
+    {
+      "id": "AP-12",
+      "severity": "P3",
+      "source": "audit:api(rerun)",
+      "item": "docs/API.md:192 — backend field condition/values inaccurate",
+      "disposition": "fixed (always present; camoufox/cfsolve/pydoll/flaresolverr; captchas via routed_by.backend)"
+    },
+    {
+      "id": "TR-1",
+      "severity": "P2",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_runpy.py — test_review_verdict_uses_last_match reimplemented regex locally, never called production",
+      "disposition": "fixed (drives cmd_review with fake subprocess)"
+    },
+    {
+      "id": "TR-2",
+      "severity": "P2",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_runpy.py — test_review_skip_domains_do_not_gate used local classify() copy",
+      "disposition": "fixed (drives cmd_review; asserts 11 SKIP + 1 PASS)"
+    },
+    {
+      "id": "TR-3",
+      "severity": "P2",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_research_assertions.py — local oracle duplicate of scripts/research.py assertions",
+      "disposition": "fixed (delegates to research._stage2_hits/_source_hits/_run_all)"
+    },
+    {
+      "id": "TR-4",
+      "severity": "P2",
+      "source": "audit:tests(rerun)",
+      "item": "captchas/aliyun/*_test.py — top-level asyncio.run caused 3 pytest collection errors and live traffic",
+      "disposition": "fixed (guarded by if __name__ == \"__main__\"; root collect clean 1440)"
+    },
+    {
+      "id": "TR-5",
+      "severity": "P2",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_service.py:1079 — disconnected branch asserted True unconditionally",
+      "disposition": "fixed (health check after disconnect)"
+    },
+    {
+      "id": "TR-6",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_challenges.py:77 — tautological < check",
+      "disposition": "fixed (asserts raw evil string absent)"
+    },
+    {
+      "id": "TR-7",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_engines_factories.py:214 — hint assertion accepted any non-empty hint",
+      "disposition": "fixed (requires pip install in hint)"
+    },
+    {
+      "id": "TR-8",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_service.py:1505 — non-http rejection assertion had near-tautological or \"http\" branch",
+      "disposition": "fixed (SolveError + INVALID_REQUEST + 非 http)"
+    },
+    {
+      "id": "TR-9",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_service.py:1605 — pytest.raises(Exception) too broad",
+      "disposition": "fixed (SolveError BROWSER_UNAVAILABLE + 正在关闭)"
+    },
+    {
+      "id": "TR-10",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "docs/coverage-policy.json:182 — _page_common why claimed JS behavior tests that do not exist",
+      "disposition": "fixed (why rewritten honestly)"
+    },
+    {
+      "id": "TR-11",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_alias_shapes.py:48 — real-corpus test always skipped on bundled corpus (iframe.deobfuscated.js absent)",
+      "disposition": "known issue (needs sample or pick_deobf change; skip documented)"
+    },
+    {
+      "id": "TR-12",
+      "severity": "P3",
+      "source": "audit:tests(rerun)",
+      "item": "tests/test_research_assertions.py:135 — stage2 assertions skip without stage2 corpus sample",
+      "disposition": "known issue (corpus gap, documented skip)"
     }
   ],
   "quiz": {
@@ -415,6 +617,7 @@
     "本轮未重跑全量 pytest / run.py accept / 站点 build+Playwright：改动不触及 solver/、tests/、site 生产路径；对应证据沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance，CI 49898868225 在 810a2c7 上全绿",
     "site/** 内容 P1（S-1）与 S-2/S-3/S-7/S-8 未修：site/content 与 components 属 PROD_PATHS，改动将使现有 site-acceptance.json 失效，需重做导出、部署、独立复审的完整站点发布轮；已逐条登记 backlog",
     "联网检索通道不可用（WebSearch 空结果 / WebFetch 指向不可用 MCP），未做外部资料对照",
-    "审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败；docs/skills 由主控手工修复，api 契约由 validate-openapi 与 tests 域实跑覆盖"
+    "审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败；docs/skills 由主控手工修复，api 契约由 validate-openapi 与 tests 域实跑覆盖",
+    "API 7/8 (401/404/405 retryable, 405 request_id) and TR-11/TR-12 (corpus-dependent skips) remain as known issues recorded in backlog"
   ]
 }

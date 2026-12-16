@@ -1076,7 +1076,9 @@ def test_oversized_body_on_detect_also_413(live_server):
         # 服务端在客户端还在写超大 body 时提前断连 —— 413 契约的预期表现之一
         disconnected = True
     if disconnected:
-        assert True  # 连接被关即契约成立（服务端没有继续吞攻击者的流量）
+        # 断连必须是"读够阈值主动关"而不是服务崩溃：随后健康检查仍要 200。
+        alive, _ = _get(live_server, "/health")
+        assert alive == 200, "超大 body 断连后服务必须仍存活"
         return
     assert status == 413, f"expected 413 or disconnect, got {status}: {body}"
     assert body["error_code"] == "payload-too-large"
@@ -1500,9 +1502,10 @@ def test_allow_private_hosts_still_rejects_non_http_scheme():
     """`--allow-private-hosts` 只该跳过私网判定，不该放行 file:/gopher:（P3-17）。"""
     s = service.Solver(browser_factory=factory_returning(FakeBrowser()), allow_private_hosts=True)
     try:
-        with pytest.raises(Exception) as ei:
+        with pytest.raises(SolveError) as ei:
             s.guard_hop("file:///etc/passwd")
-        assert "非 http" in str(ei.value) or "http" in str(ei.value)
+        assert ei.value.code is ErrorCode.INVALID_REQUEST
+        assert "非 http" in str(ei.value)
     finally:
         s.close()
 
@@ -1602,8 +1605,10 @@ def test_rate_refund_only_for_admission_rejections():
     try:
         # stopping 触发的 BROWSER_UNAVAILABLE（服务正在关闭）→ 退
         s._stopping.set()
-        with pytest.raises(Exception):
+        with pytest.raises(SolveError) as ei:
             s.solve(HOST, timeout=10, force=True)
+        assert ei.value.code is ErrorCode.BROWSER_UNAVAILABLE
+        assert "正在关闭" in str(ei.value)
         s._stopping.clear()
         assert s._rate_limiter.snapshot()["total"] == 0
     finally:

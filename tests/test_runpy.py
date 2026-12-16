@@ -290,54 +290,66 @@ def test_accept_skip_browser_conflicts_with_ui_track(monkeypatch, capsys):
 
 
 def test_review_verdict_uses_last_match(tmp_path, monkeypatch):
-    """复审输出里复述格式示例时，聚合必须取**最后一个** VERDICT。"""
-    _load_runpy()
-    reports = {}
-    for name, text in {
-        "a": "VERDICT: PASS\n示例 VERDICT: FAIL\nVERDICT: PASS\n",
-        "b": "VERDICT: PASS\nVERDICT: FAIL\n",
-        "c": "没有 verdict",
-    }.items():
-        p = tmp_path / f"review-{name}.md"
-        p.write_text(text, encoding="utf-8")
-        reports[name] = p
-    # 直接验证聚合逻辑（不跑真 claude）：构造两个文件后手工检查正则口径
-    import re
-    text_a = reports["a"].read_text(encoding="utf-8")
-    assert re.findall(r"VERDICT:\s*(PASS|FAIL)", text_a, re.I)[-1] == "PASS"
-    text_b = reports["b"].read_text(encoding="utf-8")
-    assert re.findall(r"VERDICT:\s*(PASS|FAIL)", text_b, re.I)[-1] == "FAIL"
-    assert re.findall(r"VERDICT:\s*(PASS|FAIL)", reports["c"].read_text(encoding="utf-8")) == []
+    """复审输出里复述格式示例时，聚合只认行首 VERDICT 并取最后一个（驱动生产 cmd_review）。"""
+    mod = _load_runpy()
+
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
+            args = cmd[2:]
+            out = Path(args[args.index("--out") + 1])
+            if "site/app" in args:
+                # 行首 FAIL 后又有行首 PASS：取最后一个；正文里引用的 "示例 VERDICT: FAIL" 不算
+                out.write_text(
+                    "正文引用示例：VERDICT: FAIL（不在行首）\n"
+                    "VERDICT: FAIL\n\nVERDICT: PASS\n", encoding="utf-8")
+            else:
+                # 只有正文引用、没有行首 VERDICT → UNKNOWN，不能被当成某条结论
+                out.write_text("讨论旧结论时引用 VERDICT: PASS 字样\n", encoding="utf-8")
+            return 0
+        raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
+
+    monkeypatch.setattr(mod, "run", fake_run)
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
+    out = tmp_path / "aggregate.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out)))
+    text = out.read_text(encoding="utf-8")
+    assert rc == 1, "存在 UNKNOWN 领域时汇总不得判 PASS"
+    assert "| site-app | PASS |" in text, "必须取最后一个行首 VERDICT，而不是正文引用或前一个 FAIL"
+    assert "| service | UNKNOWN |" in text
 
 
 def test_review_skip_domains_do_not_gate(tmp_path, monkeypatch):
-    """EMPTY-DIFF 领域记 SKIP 不进判定；有实 diff 的领域决定整体 PASS/FAIL。
+    """EMPTY-DIFF 领域记 SKIP 不进判定；有实 diff 的领域决定整体 PASS/FAIL（驱动生产 cmd_review）。
 
     幻觉背景（2026-11-18 实测）：空 diff 喂 claude -p 会稳定编造不存在的文件
     （backend/app、apps/edge 等）并给 FAIL。所以 review_diff.py 对空 diff 短路
     落 EMPTY-DIFF 报告，聚合只统计有实 diff 的领域。
     """
-    _load_runpy()
-    real = tmp_path / "real.md"
-    real.write_text("VERDICT: PASS\n", encoding="utf-8")
-    empty = tmp_path / "empty.md"
-    empty.write_text(
-        "# 独立代码复审\n\n- diff_bytes: 0\n\n---\n\n"
-        "EMPTY-DIFF: 本领域没有待审代码。汇总按 SKIP 处理，不计入 PASS/FAIL。\n",
-        encoding="utf-8")
+    mod = _load_runpy()
 
-    # 模拟 cmd_review 的判定段：real 有 verdict，empty 是 SKIP
-    def classify(path):
-        text = path.read_text(encoding="utf-8")
-        if "EMPTY-DIFF:" in text and not re.findall(r"^VERDICT:", text, re.I | re.M):
-            return "SKIP"
-        m = re.findall(r"^VERDICT:\s*(PASS|FAIL)", text, re.I | re.M)
-        return m[-1].upper() if m else "UNKNOWN"
+    def fake_run(cmd, **kwargs):
+        if cmd[:2] == [sys.executable, str(ROOT / "scripts" / "review_diff.py")]:
+            args = cmd[2:]
+            out = Path(args[args.index("--out") + 1])
+            if "site/app" in args:
+                out.write_text("VERDICT: PASS\n", encoding="utf-8")
+            else:
+                out.write_text(
+                    "# 独立代码复审\n\n- diff_bytes: 0\n\n---\n\n"
+                    "EMPTY-DIFF: 本领域没有待审代码。汇总按 SKIP 处理，不计入 PASS/FAIL。\n",
+                    encoding="utf-8")
+            return 0
+        raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
 
-    assert classify(real) == "PASS"
-    assert classify(empty) == "SKIP"
-    judged = [classify(real)]
-    assert all(v == "PASS" for v in judged)
+    monkeypatch.setattr(mod, "run", fake_run)
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
+    out = tmp_path / "aggregate.md"
+    rc = mod.cmd_review(argparse.Namespace(out=str(out)))
+    text = out.read_text(encoding="utf-8")
+    assert rc == 0, "唯一实 diff 领域 PASS 时聚合为 PASS，SKIP 领域不参与判定"
+    assert "VERDICT: PASS" in text
+    assert text.count("| SKIP |") == 11, text
+    assert text.count("| PASS |") == 1, text
 
 
 def test_review_diff_empty_diff_short_circuits(tmp_path, monkeypatch):

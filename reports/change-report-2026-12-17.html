@@ -54,6 +54,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>台账与报告</td><td>B-35 标的已闭环（<code>532a1f0</code>）；新增第六轮审计表（A-1..A-13、S-1..S-8）；验收/发布/台账表述按实据修正</td><td><code>计划书/backlog-2026-12-12.md</code>、<code>reports/{acceptance-2026-12-16,release-6.8.2}.md</code>、<code>test_ledger.md</code>、<code>docs/coverage-policy.json</code></td></tr>
 <tr><td>站点说明</td><td>验收证据指向 <code>evidence/site-acceptance.json</code>；预算口径标明历史；<code>check-env</code> 空前缀缺口如实在 README/known-issues 更正</td><td><code>site/README.md</code>、<code>.agent/memory/known-issues.md</code></td></tr>
 <tr><td>审计证据</td><td>本轮发现、验证命令与退出码、处置与未闭环项</td><td><code>evidence/final-audit-2026-12-17.json</code></td></tr>
+<tr><td>契约与测试加固（复跑补齐）</td><td><code>docs/openapi.json</code> 修正 10 处契约（/detect 502/503、扩展请求/响应字段、兼容层 19 种 type 与 200 schema、clientKey 鉴权、504 ≤300、cached、X-Request-Id 声明）；<code>docs/API.md</code> 认证例外与 backend 说明；两个"自证"复审聚合用例改为驱动生产 <code>cmd_review</code>；研究断言测试委托生产 <code>scripts/research.py</code>；收紧 4 处弱断言；三个 aliyun 实验脚本加 <code>__main__</code> 守卫消除根目录 pytest 收集错误</td><td><code>docs/openapi.json</code>、<code>docs/API.md</code>、<code>tests/test_runpy.py</code>、<code>tests/test_research_assertions.py</code>、<code>tests/test_service.py</code>、<code>tests/test_challenges.py</code>、<code>tests/test_engines_factories.py</code>、<code>captchas/aliyun/*_test.py</code></td></tr>
 </table>
 
 <h2>4. 检查链</h2>
@@ -79,7 +80,8 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>PowerShell 5.1</td><td><code>[Parser]::ParseFile(scripts/rotate_logs.ps1)</code></td><td class="ok">parse_errors=0；首三字节 239,187,191</td></tr>
 <tr><td>GitHub CI</td><td><code>gh run view 49898868225</code></td><td class="ok">windows / python 3.11 / python 3.12 / go / findings / cfsolve windows artifact 全 success（<code>810a2c7</code>）</td></tr>
 <tr><td>站点绑定</td><td><code>git status --porcelain -- site</code>（改动前）</td><td class="ok">PROD_PATHS 零改动；<code>site-acceptance.json</code>（<code>016b6de</code>/<code>f633f37</code>）保持有效</td></tr>
-<tr><td>全量测试 / 验收</td><td>未重跑 <code>pytest</code> / <code>run.py accept</code> / 站点 build</td><td class="warn">改动不触及 solver/tests/site 生产路径；沿用 f7e86ea 已验证结果与 <code>810a2c7</code> CI。CI 在 810a2c7 上跑过完整 python/go/windows/findings 套件</td></tr>
+<tr><td>契约与测试（复跑）</td><td><code>validate-openapi</code> 14 操作；<code>gates.selftest</code> 26/26；<code>pytest tests/test_runpy.py -k review</code> 2 passed；challenges+engines+research 70 passed / 6 skipped；service 定向 3 passed；根目录 <code>pytest --collect-only</code> 1440 collected / 0 error；<code>validate-docs</code> 13 处一致；hygiene 1054 文件</td><td class="ok">全部通过（<code>810a2c7</code>/<code>0fafa8d</code> 两次 ci 与 <code>0fafa8d</code> site-ci 均 success）</td></tr>
+<tr><td>全量测试 / 验收</td><td>未重跑 <code>pytest</code> 全量 / <code>run.py accept</code> / 站点 build</td><td class="warn">改动不触及 solver/site 生产路径；沿用 f7e86ea 已验证结果与最近一次 ci（含完整 python/go/windows/findings 套件）。三次审计提交后的 ci 结果见最终报告</td></tr>
 </table>
 
 <h2>6. 风险与回滚</h2>
@@ -97,6 +99,8 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <li>审计 Workflow 的 docs/api/skills 三维因网关错误失败；api 契约由确定性门禁与 tests 维实跑覆盖，docs/skills 由主控直接核验修复。</li>
 <li>联网搜索（WebSearch 空结果 / WebFetch 指向不可用 MCP）本轮不可用，未做外部资料对照。</li>
 <li>其余 P3 已知限制：<code>site-ci</code> PR paths、<code>check_repo_hygiene</code> 跳过 <code>.js/.html</code>、<code>review_diff.py</code> 未提交改动只 NOTE、<code>check-acceptance</code> PROD_PATHS 缺 <code>site/seo</code>、actions 未钉 SHA、<code>acceptance.json</code> 的 <code>p2_mentions</code> 口径等，均见 <code>evidence/final-audit-2026-12-17.json</code>。</li>
+<li><b>服务错误体（待 service 批次）</b>：<code>solver/service.py</code> 的 401/404/405 手工错误体缺 <code>retryable</code>，405 无 <code>request_id</code>（AP-7/AP-8）。改服务代码会牵动 facts 行数链，本轮登记不改。</li>
+<li><b>语料样本</b>：<code>test_alias_shapes</code> 的真实语料用例与 <code>test_structure_assertion_on_real_corpus</code> 的 6 条 stage2 断言因仓库 corpus 缺 <code>iframe.deobfuscated.js</code>/<code>response.decoded.txt</code> 固定 skip（TR-11/TR-12），属 R-3 样本缺口。</li>
 </ul>
 
 <h2>8. 测验</h2>

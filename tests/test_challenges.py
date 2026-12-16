@@ -74,7 +74,7 @@ def test_turnstile_stub_escapes_injection(evil):
     html = ch.build_turnstile_stub(evil)
     # 不变量：恶意值不得引入额外脚本结束标签（否则可提前闭合脚本块注入执行）
     assert html.count("</script>") == baseline, "恶意值引入了额外的 </script>"
-    assert "<" in html or "<" not in evil or evil.strip("<script>") == ""
+    assert evil not in html, "恶意值必须以转义后的 JS 字面量出现，不能原样落进页面"
 
 
 @pytest.mark.parametrize("bad", ["", "x" * 300])

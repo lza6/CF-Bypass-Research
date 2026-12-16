@@ -165,4 +165,5 @@ async def main():
     print('90s 超时, 短信未到', flush=True)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -211,4 +211,5 @@ def test_preflight_reports_install_hint(monkeypatch, module, engine):
         eng.preflight(engine)
     msg = str(ei.value)
     assert engine.value in msg or "not-configured" in msg
-    assert "pip install" in msg or getattr(ei.value, "hint", ""), "必须给安装提示"
+    hint = getattr(ei.value, "hint", "") or ""
+    assert "pip install" in hint, f"hint 必须是可执行的安装命令，实际: {hint!r}"

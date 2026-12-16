@@ -456,3 +456,8 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | CI | Done | `ci` 49898868225 @ `810a2c7` 六 job success；收尾提交的 ci/site-ci 见最终报告 |
 | 交付物 | Done | `evidence/final-audit-2026-12-17.json`、`reports/change-report-2026-12-17.html`（8 题自测 8/8）、记忆/技能/backlog |
 | 剩余 | — | S-1 站点已撤回 udemy 文案（P1，需站点发布轮）及 S-2/S-3/S-4脚本/S-7/S-8；A-8..A-13 已知限制；联网检索不可用 |
+
+### 复跑补齐（2026-12-17 同批，slim Workflow wf_a47fc331-717）
+
+- docs 11 / api 12 / tests 12 条发现：docs 全修；api 修 10 条 OpenAPI/API.md 契约（AP-7/8 服务错误体遗留）；tests 修 10 条（复审聚合两用例驱动生产 `cmd_review`、研究断言委托生产、aliyun 实验脚本 `__main__` 守卫、4 处弱断言收紧），TR-11/12 样本 skip 遗留。
+- 验证：根 `pytest --collect-only` 1440/0 error；定向 2+70+3 用例通过；validate-openapi 14 操作；gates.selftest 26/26；validate-docs 13 处；hygiene 1054 文件。

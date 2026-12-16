@@ -78,4 +78,5 @@ async def main():
             print(f'原文: {t[:200]}', flush=True)
             return
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

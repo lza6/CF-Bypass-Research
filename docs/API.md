@@ -4,7 +4,7 @@
 > 改接口时**两边都要改**（或用 `node scripts/validate-findings.mjs` 之后的手工复核兜住）。
 
 - Base URL：`http://127.0.0.1:8878`（默认只监听回环）
-- 认证：除 `GET /health`、`GET /`（只读状态页）与 `OPTIONS`（只回 `Allow`）外，全部端点要求 `Authorization: Bearer <token>`
+- 认证：除 `GET /health`、`GET /`（只读状态页）与 `OPTIONS`（只回 `Allow`）外，全部端点要求 `Authorization: Bearer <token>`；兼容层 `POST /createTask`、`POST /getTaskResult` 还接受 body 里的 `clientKey`（值与 Bearer token 相同）
 - 内容类型：`application/json; charset=utf-8`
 - 协议：HTTP/1.1，支持 keep-alive
 - 方法语义：`HEAD` = `GET` 的头、没有 body；`OPTIONS` → `204` + `Allow`；
@@ -185,11 +185,10 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 后端优先级（配置了多个时）：**`cfsolve`（纯协议）→ 本地浏览器 → `flaresolverr`**，
 失败会自动回落并在 `attempts` 里留下每一跳的原因。
 
-配置了兜底后端（`--flaresolverr`）时，还会多两个字段：
+成功响应始终带 `backend`（直连主链路为 `camoufox`，路由路径为实际解出凭证的后端：`camoufox` / `cfsolve` / `pydoll` / `flaresolverr`；万盾扩展类型在 `routed_by.backend` 记 `captchas`）。配置了兜底后端（`--flaresolverr`）时，还会多一个字段：
 
 | 字段 | 说明 |
 |---|---|
-| `backend` | 实际解出凭证的后端（`camoufox` / `flaresolverr`） |
 | `attempts` | 尝试轨迹：`[{backend, ok:true}]` 或 `[{backend, ok:false, error_code, stage}]`，未配置的后端记 `{skipped:true}` |
 
 ### Response（求解失败 —— 注意是 HTTP 200）

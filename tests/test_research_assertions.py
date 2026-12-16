@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import corpus  # noqa: E402
+import research  # noqa: E402
 
 NO_SAMPLES_REASON = (
     "corpus has no real session snapshot; "
@@ -68,41 +69,17 @@ def _entry_dir(entry: dict) -> Path:
 
 
 def assert_stage2_structure(js: str) -> dict:
-    """对 deobfuscated JS 做 6 类结构断言，返回 {断言名: bool}。
-
-    语义（对应 stage2/analysis/* 的离线等价物，字面量级匹配）：
-    """
-    return {
-        "dispatcher": "dispatcher" in js,
-        "collection_fn": "collection" in js,
-        "probe_state": "probe" in js,
-        "counter": "counter" in js,
-        "token": "token" in js,
-        "input": "input" in js,
-    }
+    """6 类结构断言：直接委托生产 scripts/research.py::_stage2_hits（测试不另维持副本）。"""
+    return research._stage2_hits(js)
 
 
 def assert_source_hypotheses(js: str) -> dict:
-    """source 的 3 条提取假设（§2.1 A/B/C）。"""
-    return {
-        # A：inline JS 含 _cf_chl_opt
-        "A_inline_chl_opt": "_cf_chl_opt" in js,
-        # B：setRequestHeader('cf-chl', ...) 里的 token 是静态串
-        "B_static_token": "setRequestHeader" in js and "cf-chl" in js,
-        # C：编码器形态。2026-11-18 实测（docs/challenges/jsd.md）：CF 已把码表
-        # 改为 charCodeAt/fromCharCode/atob 运行时构造，静态 alphabet/modulus/encoder
-        # 字面量不再出现 —— 运行时构造特征是当前真实形态；旧字面量形态保留为
-        # 历史分支（CF 若回退仍可感知）。
-        "C_encoder_shape": ("charCodeAt" in js and "fromCharCode" in js and "atob" in js)
-        or ("alphabet" in js and "modulus" in js)
-        or "encoder" in js,
-    }
+    """source 的 3 条提取假设：直接委托生产 scripts/research.py::_source_hits。"""
+    return research._source_hits(js)
 
 
 def run_assertions(js: str) -> dict:
-    out = assert_stage2_structure(js)
-    out.update(assert_source_hypotheses(js))
-    return out
+    return research._run_all(js)
 
 
 # --------------------------------------------------------------- 真样本用例

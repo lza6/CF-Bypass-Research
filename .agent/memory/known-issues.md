@@ -70,3 +70,8 @@
 - [发布记录/P3] tag `v6.8.2` 指向 `f7e86ea`（收口文档提交），功能代码在 `338677a`；回滚用 `git revert 338677a`。
 - [历史证据/P3] `evidence/site-ui-acceptance-2026-12-15.json` note 仍写 Python 测试 1397；`evidence/code-review-service.md:23` 的"无测试"表述早于补充用例，均保留历史原文。
 - [环境] 本机 PATH 的 `python` shim 会让 `run.ps1`/`run.bat` 静默无输出；用 `.venv/Scripts/python.exe` 或 `uv run ... python run.py <cmd>`。审计期间 WebSearch 空结果、WebFetch 被指向不可用 MCP。
+
+## 2026-12-17（终局审计·复跑补齐）
+- [服务错误体/P3 待 service 批次] `solver/service.py` 的 `_deny`(401)、`_send_not_found`(404)、`_unsupported_method`(405) 手工错误体缺 `retryable`；405 不经 `_track_inflight`，无 `request_id`/X-Request-Id。见 `evidence/final-audit-2026-12-17.json` AP-7/AP-8。
+- [测试样本/P3] `test_alias_shapes_on_corpus_has_no_unknown_static` 固定 skip（仓库 corpus 无 `iframe.deobfuscated.js`）；`test_structure_assertion_on_real_corpus` 的 6 条 stage2 参数固定 skip（无 `response.decoded.txt` 样本）。属 R-3 stage2 样本缺口。
+- [修复记录] 2026-12-17 复跑审计已修：复审聚合两用例改为驱动生产 `cmd_review`；研究断言测试委托生产 `research._run_all`；aliyun 三个实验脚本顶层 `asyncio.run` 加 `__main__` 守卫；oversized-body 断连后补 health 断言；turnstile 转义/engines hint/非 http/rate refund 断言收紧。

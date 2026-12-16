@@ -124,7 +124,7 @@
           },
           "sitekey": {
             "type": "string",
-            "description": "want=turnstile/recaptcha_v3/awswaf 时必需"
+            "description": "want=turnstile/recaptcha_v3 时必需；扩展类型（turnstile_x/recaptcha_x/hcaptcha）必需；arkose 用 public_key"
           },
           "action": {
             "type": "string",
@@ -154,6 +154,82 @@
           "proxy": {
             "type": "string",
             "description": "请求级出口（仅 cfsolve 纯协议后端支持）；其他后端显式返回 invalid-request"
+          },
+          "page_url": {
+            "type": "string",
+            "description": "扩展类型可选的拦截 origin（turnstile_x/recaptcha_x；arkose 与 url 同义，url 优先）；与 url 走同一 SSRF 守卫"
+          },
+          "verify_url": {
+            "type": "string",
+            "description": "turnstile_x：解完在同一浏览器会话 POST 验证的地址；与 url 走同一 SSRF 守卫"
+          },
+          "verify_payload": {
+            "type": "object",
+            "description": "turnstile_x 验证时 POST 的 JSON 载荷（必须是对象）"
+          },
+          "public_key": {
+            "type": "string",
+            "description": "arkose 必填（或放 sitekey）；FunCaptcha public key"
+          },
+          "scene_id": {
+            "type": "string",
+            "description": "aliyun 必填：场景 ID"
+          },
+          "prefix": {
+            "type": "string",
+            "description": "aliyun 必填：验证码前缀"
+          },
+          "region": {
+            "type": "string",
+            "description": "aliyun 可选：区域"
+          },
+          "pre_actions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "real_page 路径的前置动作，如 click/fill/select/press/wait"
+          },
+          "post_fetch": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "每项必须含 url"
+            },
+            "description": "仅 recaptcha_x v2 real_page 路径执行"
+          },
+          "real_page": {
+            "type": "boolean",
+            "description": "在真实页面执行（turnstile_x/recaptcha_x/hcaptcha 等）"
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "v2",
+              "v3",
+              "invisible"
+            ],
+            "description": "recaptcha_x 版本（默认 v2）"
+          },
+          "enterprise": {
+            "type": "boolean",
+            "description": "recaptcha_x Enterprise 标记"
+          },
+          "referer": {
+            "type": "string",
+            "description": "datadome 可选 Referer"
+          },
+          "render_flow": {
+            "type": "string",
+            "description": "perimeterx 可选流程名（默认 outlook_signup）"
+          },
+          "game_type": {
+            "type": "string",
+            "description": "arkose 可选 game_type（默认 4）"
+          },
+          "timeout_s": {
+            "type": "number",
+            "description": "扩展类型可选超时（秒），与 timeout 同范围 [5,300]"
           }
         }
       },
@@ -250,6 +326,49 @@
           "route": {
             "type": "string",
             "description": "route 回显（fixed/auto/direct/pure/browser）"
+          },
+          "backend": {
+            "type": "string",
+            "description": "实际解出凭证的后端：camoufox / cfsolve / pydoll / flaresolverr（扩展类型在 routed_by.backend 记 captchas）"
+          },
+          "error": {
+            "type": "string",
+            "description": "求解失败时的可读原因（HTTP 200 unsolved 或非 2xx 错误体）"
+          },
+          "error_code": {
+            "type": "string",
+            "description": "失败错误码（HTTP 200 unsolved 或非 2xx 错误体）"
+          },
+          "stage": {
+            "type": "string",
+            "description": "失败发生阶段（validate/admit/solve/wait/…）"
+          },
+          "hint": {
+            "type": "string",
+            "description": "面向调用方的处理建议"
+          },
+          "type": {
+            "type": "string",
+            "description": "扩展类型名（multicaptcha 响应）"
+          },
+          "verify_status": {
+            "type": "integer",
+            "description": "turnstile_x verify 模式：站点验证 HTTP 状态码"
+          },
+          "verify_success": {
+            "type": "boolean",
+            "description": "turnstile_x verify 模式：站点是否接收 token"
+          },
+          "verify_body": {
+            "type": "string",
+            "description": "turnstile_x verify 模式：站点响应体（截断）"
+          },
+          "verify_error_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "turnstile_x verify 模式：站点返回的错误码列表"
           }
         }
       },
@@ -287,9 +406,26 @@
                 "type": "string",
                 "enum": [
                   "AntiCloudflareTask",
+                  "TurnstileTaskProxyless",
+                  "TurnstileTaskProxylessM1",
                   "RecaptchaV3TaskProxyless",
-                  "TurnstileTaskProxyless"
-                ]
+                  "RecaptchaV3TaskProxylessM1",
+                  "RecaptchaV3TaskProxylessM1S7",
+                  "RecaptchaV3TaskProxylessM1S9",
+                  "NoCaptchaTaskProxyless",
+                  "RecaptchaV2TaskProxyless",
+                  "RecaptchaV2EnterpriseTaskProxyless",
+                  "RecaptchaV3EnterpriseTask",
+                  "RecaptchaV3EnterpriseTaskM1",
+                  "HCaptchaTaskProxyless",
+                  "FunCaptchaTaskProxyless",
+                  "DataDomeTaskProxyless",
+                  "PerimeterXTaskProxyless",
+                  "AkamaiTaskProxyless",
+                  "AwsWafTaskProxyless",
+                  "CloudflareTurnstileTaskProxyless"
+                ],
+                "description": "19 种可解类型；另有 8 种明确拒绝的类型见 docs/API.md（需视觉模型/分类或改用 TurnstileTaskProxyless）"
               },
               "websiteURL": {
                 "type": "string"
@@ -309,6 +445,18 @@
               "pageAction": {
                 "type": "string",
                 "description": "reCAPTCHA v3 pageAction"
+              },
+              "public_key": {
+                "type": "string",
+                "description": "FunCaptcha/arkose 的 public key（与 websiteKey 二选一）"
+              },
+              "referer": {
+                "type": "string",
+                "description": "DataDome 可选 Referer"
+              },
+              "render_flow": {
+                "type": "string",
+                "description": "PerimeterX 可选流程名"
               }
             }
           }
@@ -334,6 +482,55 @@
             "type": "string"
           },
           "errorDescription": {
+            "type": "string"
+          }
+        }
+      },
+      "CompatCreateTaskResponse": {
+        "type": "object",
+        "properties": {
+          "errorId": {
+            "type": "integer"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorDescription": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string",
+            "description": "成功时出现"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CompatTaskResultResponse": {
+        "type": "object",
+        "properties": {
+          "errorId": {
+            "type": "integer"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorDescription": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "ready"
+            ]
+          },
+          "solution": {
+            "type": "object",
+            "description": "status=ready 时出现；形状随 task.type（token/userAgent 或 cookies/userAgent）"
+          },
+          "request_id": {
             "type": "string"
           }
         }
@@ -575,7 +772,7 @@
             }
           },
           "504": {
-            "description": "超过本次求解预算（`error_code=timeout`）；调大 `timeout`（≤120）或降并发",
+            "description": "超过本次求解预算（`error_code=timeout`）；调大 `timeout`（≤300）或降并发",
             "content": {
               "application/json": {
                 "schema": {
@@ -663,6 +860,10 @@
                     },
                     "request_id": {
                       "type": "string"
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "命中探测缓存时出现 `true`（docs/API.md）"
                     }
                   }
                 }
@@ -733,8 +934,8 @@
               }
             }
           },
-          "503": {
-            "description": "探测所需资源不可用（`error_code=not-configured` / `browser-unavailable`）",
+          "502": {
+            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数",
             "content": {
               "application/json": {
                 "schema": {
@@ -745,12 +946,6 @@
             "headers": {
               "X-Request-Id": {
                 "description": "请求追踪标识（v6.0 T-79）。调用方可自带 X-Request-Id（合法则沿用，否则新生成 12 位 hex）",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Retry-After": {
-                "description": "429/503 且错误码有确定退避值时返回的秒数（rate-limited=30 / busy=2 / browser-unavailable=30）；not-configured 不可重试，不带此头。客户端按该值退避。",
                 "schema": {
                   "type": "string"
                 }
@@ -835,6 +1030,10 @@
                     },
                     "request_id": {
                       "type": "string"
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "命中探测缓存时出现 `true`（docs/API.md）"
                     }
                   }
                 }
@@ -923,8 +1122,8 @@
               }
             }
           },
-          "503": {
-            "description": "探测所需资源不可用（`error_code=not-configured` / `browser-unavailable`）",
+          "502": {
+            "description": "网络层失败（`error_code=transport`）：DNS / 连接 / TLS / 重定向超跳数",
             "content": {
               "application/json": {
                 "schema": {
@@ -935,12 +1134,6 @@
             "headers": {
               "X-Request-Id": {
                 "description": "请求追踪标识（v6.0 T-79）。调用方可自带 X-Request-Id（合法则沿用，否则新生成 12 位 hex）",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Retry-After": {
-                "description": "429/503 且错误码有确定退避值时返回的秒数（rate-limited=30 / busy=2 / browser-unavailable=30）；not-configured 不可重试，不带此头。客户端按该值退避。",
                 "schema": {
                   "type": "string"
                 }
@@ -1177,14 +1370,7 @@
                 }
               }
             },
-            "headers": {
-              "X-Request-Id": {
-                "description": "请求级追踪标识（v6.0 T-79）。调用方带合法 X-Request-Id 则沿用，否则服务端生成 12 位 hex。",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "headers": {}
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized",
@@ -1240,7 +1426,7 @@
     "/createTask": {
       "post": {
         "summary": "YesCaptcha 兼容：创建异步求解任务（返回 taskId）",
-        "description": "薄适配层：内部仍调用 /solve 的同一套链路（同一份缓存/准入/指标）。鉴权支持 Bearer 或 body.clientKey。不接受任务级代理字段（ERROR_PROXY_NOT_SUPPORTED）。",
+        "description": "薄适配层：内部仍调用 /solve 的同一套链路（同一份缓存/准入/指标）。鉴权支持 Bearer 或 body.clientKey。不接受任务级代理字段（ERROR_PROXY_NOT_SUPPORTED）。 鉴权：Authorization: Bearer 或 body.clientKey（值与 Bearer token 相同）。",
         "requestBody": {
           "required": true,
           "content": {
@@ -1257,7 +1443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CompatError"
+                  "$ref": "#/components/schemas/CompatCreateTaskResponse"
                 }
               }
             },
@@ -1306,7 +1492,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ]
       }
     },
     "/getTaskResult": {
@@ -1341,6 +1533,13 @@
                 "description": "请求级追踪标识（v6.0 T-79）。调用方带合法 X-Request-Id 则沿用，否则服务端生成 12 位 hex。",
                 "schema": {
                   "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompatTaskResultResponse"
                 }
               }
             }
@@ -1381,7 +1580,14 @@
               }
             }
           }
-        }
+        },
+        "description": "鉴权：Authorization: Bearer 或 body.clientKey（值与 Bearer token 相同）。",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ]
       }
     },
     "/console": {
@@ -1398,14 +1604,7 @@
                 }
               }
             },
-            "headers": {
-              "X-Request-Id": {
-                "description": "请求级追踪标识（v6.0 T-79）。调用方带合法 X-Request-Id 则沿用，否则服务端生成 12 位 hex。",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "headers": {}
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized",

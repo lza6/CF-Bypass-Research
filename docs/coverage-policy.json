@@ -179,7 +179,7 @@
     },
     "solver/_page_common.py": {
       "min": 100,
-      "why": "两页共用的前端内核常量（v6.4 D1 去重）：模块体内只有字符串常量，没有分支；注入后的行为契约由 tests/test_statuspage.py 与 tests/test_console.py 逐条守住（setKV 还原 class / 无 innerHTML / getJSON 非 JSON 兜底）"
+      "why": "两页共用的前端内核常量（v6.4 D1 去重）：模块体内只有字符串常量，没有分支，100% 覆盖来自导入赋值；注入后的 HTML 字符串由 tests/test_statuspage.py 与 tests/test_console.py 断言（setKV 还原 class / 无 innerHTML），getJSON 非 JSON 回退等浏览器内 JS 行为尚无独立测试"
     },
     "solver/auth.py": {
       "min": 85,

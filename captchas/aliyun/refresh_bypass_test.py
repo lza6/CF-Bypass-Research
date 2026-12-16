@@ -199,4 +199,5 @@ async def main():
             print('*** 刷新未绕过 (后端仍冷却) — 保留等待逻辑 ***', flush=True)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
