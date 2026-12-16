@@ -6,10 +6,11 @@ import { NAV_KEYS, PAGES, SITE, type Dict, type Locale } from "@/content/site";
 import { stripBasePath, withBasePath } from "@/lib/paths";
 import ThemeToggle from "@/components/ThemeToggle";
 
+const norm = (p: string) => p.replace(/\/+$/, "") || "/";
+
 function languageTarget(locale: Locale, pathname: string): string {
   // Unknown routes (404/_not-found) have no counterpart page; fall back to the
   // other locale's home instead of minting /en/_not-found/.
-  const norm = (p: string) => p.replace(/\/+$/, "") || "/";
   const clean = norm(pathname);
   const pages = Object.values(PAGES);
   if (locale === "zh") {
@@ -28,6 +29,7 @@ export default function SiteHeader({
   nav: Dict["nav"];
 }) {
   const pathname = stripBasePath(usePathname() ?? "/");
+  const current = norm(pathname);
   const other: Locale = locale === "zh" ? "en" : "zh";
   const [scrolled, setScrolled] = useState(false);
 
@@ -80,7 +82,7 @@ export default function SiteHeader({
         >
           {NAV_KEYS.map((key) => {
             const path = PAGES[key][locale];
-            const active = pathname === path;
+            const active = norm(path) === current;
             return (
               <a
                 key={key}
@@ -128,7 +130,7 @@ export default function SiteHeader({
                   <a
                     key={key}
                     href={withBasePath(path)}
-                    aria-current={pathname === path ? "page" : undefined}
+                    aria-current={norm(path) === current ? "page" : undefined}
                   >
                     {nav[key]}
                   </a>

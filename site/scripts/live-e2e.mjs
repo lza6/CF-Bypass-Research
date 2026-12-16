@@ -40,6 +40,21 @@ const WIDTHS = [320, 360, 414, 640, 641, 768, 834, 901, 960, 1023, 1024, 1280, 1
 
 const url = (path) => `${BASE}${path.replace(/^\//, '')}`;
 
+// Node's fetch intermittently fails to connect to the Pages edge from some
+// networks; retry plain link probes so a transient reset is not a site failure.
+async function fetchWithRetry(target, init = {}, attempts = 4) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fetch(target, init);
+    } catch (err) {
+      lastError = err;
+      await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+    }
+  }
+  throw lastError;
+}
+
 const report = {
   base: BASE,
   generatedAt: new Date().toISOString(),
@@ -125,7 +140,7 @@ try {
   const i = report.interactions;
   const fetchStatus = async (href) => {
     try {
-      const response = await fetch(new URL(href, BASE), {
+      const response = await fetchWithRetry(new URL(href, BASE), {
         signal: AbortSignal.timeout(10_000),
       });
       return response.status;
@@ -155,7 +170,7 @@ try {
     let faviconStatus = null;
     for (let attempt = 0; attempt < 5 && faviconStatus === null; attempt += 1) {
       try {
-        const faviconResponse = iconHref ? await fetch(new URL(iconHref, BASE)) : null;
+        const faviconResponse = iconHref ? await fetchWithRetry(new URL(iconHref, BASE)) : null;
         faviconStatus = faviconResponse ? faviconResponse.status : null;
       } catch {
         await page.waitForTimeout(400);
@@ -231,7 +246,7 @@ try {
       i.notFoundHrefs.every((href) => href && href.startsWith(`${basePath}/`));
     if (i.notFoundOk) {
       for (const href of i.notFoundHrefs) {
-        const target = await fetch(new URL(href, BASE)).catch(() => null);
+        const target = await fetchWithRetry(new URL(href, BASE)).catch(() => null);
         if (!target || target.status !== 200) {
           i.notFoundOk = false;
           fail(`404 page link ${href}: ${target ? target.status : 'network error'}`);

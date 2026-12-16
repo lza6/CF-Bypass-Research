@@ -67,6 +67,7 @@ writeFileSync(join(OUT, '_headers'), `/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /_next/static/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 `);
 

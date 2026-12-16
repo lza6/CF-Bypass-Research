@@ -49,6 +49,11 @@ if (!rootRule || !/Cache-Control:\s*public,\s*max-age=0,\s*must-revalidate/i.tes
 if (!staticRule || !/Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i.test(staticRule.headers)) {
   fails.push('missing immutable cache policy for /_next/static/* in _headers');
 }
+// Pages _headers are additive: a block that sets Cache-Control without first
+// detaching the one from /* emits two Cache-Control values for the same asset.
+if (staticRule && !/^\s*!\s*Cache-Control\s*$/im.test(staticRule.headers)) {
+  fails.push('/_next/static/* must detach the inherited Cache-Control with "! Cache-Control"');
+}
 
 const files = walk(OUT);
 for (const f of files) {
