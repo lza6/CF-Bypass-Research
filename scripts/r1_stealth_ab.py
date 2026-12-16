@@ -28,8 +28,11 @@ PORT = 8978
 PROXY = "http://127.0.0.1:10808"
 SOLVE_TIMEOUT = 300
 GAP = 32  # 同站串行间隔（>30s）
-TOKEN = (ROOT / ".env").read_text(encoding="utf-8").split("=", 1)[1].strip()
 REDACTED = "[REDACTED]"
+
+
+def _load_token() -> str:
+    return (ROOT / ".env").read_text(encoding="utf-8").split("=", 1)[1].strip()
 
 
 def _redact_text(text: str) -> str:
@@ -101,11 +104,12 @@ def wait_ready(port: int, timeout: float = 90) -> bool:
 
 
 def solve_once(port: int) -> dict:
+    token = _load_token()
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/solve",
         data=json.dumps({"url": TARGET, "want": "clearance", "timeout": 110}).encode(),
         headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {TOKEN}"})
+                 "Authorization": f"Bearer {token}"})
     t0 = time.monotonic()
     try:
         body = json.load(urllib.request.urlopen(req, timeout=SOLVE_TIMEOUT))

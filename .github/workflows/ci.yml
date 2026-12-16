@@ -177,6 +177,14 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Remove checkout machine-local Cargo config
+        working-directory: cfsolve
+        shell: pwsh
+        run: |
+          $config = Join-Path (Get-Location) '.cargo/config.toml'
+          if (Test-Path $config) {
+            Remove-Item -LiteralPath $config
+          }
       - name: Install pinned Rust toolchain
         working-directory: cfsolve
         shell: pwsh
