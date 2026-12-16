@@ -5,7 +5,7 @@
 - [环境] claude CLI 网络不稳（ECONNREFUSED / stream EOF）；可退 `HTTPS_PROXY=http://127.0.0.1:10808`（v2rayN mixed 端口）。
 - [门禁] Linux CI 上 solver/service.py 覆盖率低于 Windows（win-janitor 分支不可达）→ 已加跨平台 janitor 循环测试（1f8218d）；若 CI 仍红需查其它平台差异行。
 - [站点] 移动档 LHCI 受机器负载抖动（同构建 91 vs 99），warn 级设计容忍；未做"连跑 N 次中位数"。
-- [部署] GitHub Pages 项目页需 SITE_BASE_PATH=/CF-Bypass-Research 与 NEXT_PUBLIC_SITE_URL 同 path；check-env 已强制一致性。
+- [部署] GitHub Pages 项目页需 SITE_BASE_PATH=/CF-Bypass-Research 与 NEXT_PUBLIC_SITE_URL 同 path；check-env 只在 SITE_BASE_PATH 非空时校验一致性，SITE_BASE_PATH 为空而 URL 带 path 不会被拦（2026-12-17 站点审计更正，待下一站点批次修 check-env）。
 - [残留] plans/证据/site-v2 截图 JPEG q85；fullPage 仅关键页（体积 3.7MB）。
 
 - [站点/复审] claude -p 子进程模型 API 连接层不可达：2026-12-12 两次探测 300s/900s 均 timeout（非 diff 大小）。复审轨 blocked 时 site-acceptance.json 保持 partial、旧 FAIL 不改写；网络恢复后重跑 review_diff.py 补闭合。
@@ -62,3 +62,11 @@
 - [站点/复审 P2 遗留] r6/r7 PASS 共 9 条 P2：live-e2e 末次重试后多余 sleep / favicon 与 404 无超时；gen-llms 标签启发式与 basePath 无单测；gen-llms SITE_URL 可回退 localhost；check-out 不查 llms localhost/标签数；cache-headers 测试依赖 cwd 且无 inline script 样本；changelog 6.8.2 日期 12-14 与实测日期 12-16 不一致。均为优化项，不影响功能与线上。
 - [网络/环境] GitHub Pages 边缘从本机直连抖动（Node undici connect timeout / curl reset）；Windows 系统代理 127.0.0.1:10808 不通会让 Playwright 走代理失败：live-e2e 需临时关 ProxyEnable 后恢复；根 scripts/site-http-matrix.mjs 改用 curl --noproxy + 逐次重试。
 - [git] 推送偶发 remote hung up；重试即成功（本轮 7852791 第二次成功）。
+
+## 2026-12-17（终局审计）
+- [站点内容/P1 待站点发布轮] `site/content/site.ts:270,339,673,742` 仍把已撤回的 udemy 2026-11-04 回放失败结论写成必读限制（CHANGELOG 1049-1050 / F-051 rejected：回放成功 200/306,752B）。同批 S-2 首页 CTA 文案与目标不符、S-3 站点写默认 30 分钟而 `DEFAULT_TTL=1500`、S-7 快速开始 `run.py e2e` 注释 cached=true 失真、S-8 404 viewport meta。均在 `site` PROD_PATHS，需站点导出+部署+复审轮，见 backlog 第六轮。
+- [站点脚本/P2 待站点轮] `site/scripts/check-env.mjs` 在 `SITE_BASE_PATH` 为空而 URL 带 path 时不报错（README/known-issues 已更正）。
+- [复审统计/P3] `acceptance_report.py` 只从聚合 `evidence/code-review.md` 数 P2，`acceptance.json` 的 `p2_mentions=0` 是口径结果，不代表各域报告无 P2。
+- [发布记录/P3] tag `v6.8.2` 指向 `f7e86ea`（收口文档提交），功能代码在 `338677a`；回滚用 `git revert 338677a`。
+- [历史证据/P3] `evidence/site-ui-acceptance-2026-12-15.json` note 仍写 Python 测试 1397；`evidence/code-review-service.md:23` 的"无测试"表述早于补充用例，均保留历史原文。
+- [环境] 本机 PATH 的 `python` shim 会让 `run.ps1`/`run.bat` 静默无输出；用 `.venv/Scripts/python.exe` 或 `uv run ... python run.py <cmd>`。审计期间 WebSearch 空结果、WebFetch 被指向不可用 MCP。

@@ -8,12 +8,12 @@
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
 | Python 用例 | **1440** | `python -m pytest tests/ -q` | 1432 passed + 8 skipped（2026-12-16 复跑；v6.8.2） |
-| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 69 个模块门槛全通过，solver/ 91.01%（2026-12-16 复跑） |
+| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 69 个模块门槛全通过，solver/ 91.04%（2026-12-16 复跑） |
 | Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |
 | E2E 冒烟 | 3 个断言 | `.\run.ps1 smoke` | ✅ |
-| **E2E 真进程** | **40 项断言** | `.\run.ps1 e2e`（= `python scripts/e2e_local.py`） | **40/40**（14.2s，2026-12-14 复跑），落盘 `evidence/e2e-local.json` |
+| **E2E 真进程** | **40 项断言** | `.\run.ps1 e2e`（= `python scripts/e2e_local.py`） | **40/40**（21.5s，2026-12-16 复跑），落盘 `evidence/e2e-local.json` |
 | **热更新/滚动重启演练** | **17 项断言** | `python scripts/hot_update_drill.py` | **17/17**（52.7s，2026-11-11 复跑），落盘 `evidence/hot-update-20261111.json` |
 | 容器 E2E | 3 worker + 6 端点 + 滚动 | `docker compose up -d` | 见 `evidence/v47-container.md` |
 | 离线压测 | 3 模式 | `python scripts/loadtest.py` | hot **4929 QPS** / p99 3.43ms / cold 8/8 零拒绝 / share 每轮 1 solve（2026-11-11 复跑） |
@@ -21,7 +21,7 @@
 ## 1.5 公开站（site/）台账（2026-12-16）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2026-12-16 UI 收口批次（本机 Windows，root build `NEXT_PUBLIC_SITE_URL=https://ci.cf-solver.dev`；导出 `6da5305` + 复审修复）。
+> 最近一次全链实测：2026-12-16 v6.8.2 收口批次（本机 Windows，无前缀导出 `SITE_ALLOW_PLACEHOLDER=1`；导出 `016b6de` → 部署 `f633f37`，复审 r6/r7 PASS）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|
@@ -40,10 +40,10 @@
 | 全路由窄屏/字号 | 320 全 14 路由 + 200% 根字号（/、/docs/） | `site/tests/e2e/robustness.spec.ts` | 通过（2026-12-15 新增） |
 | 按钮级矩阵 | 5 用例：场景↔表格联动、内链落地、复制失败、关键词承载、skip-link+主题 | `site/tests/e2e/controls.spec.ts` | 5/5 通过 |
 | 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-16；新增 wall 挂载时刻用例） |
-| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-15.json`） |
+| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-16.json`） |
 | 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 27 内链 0 失败（2026-12-16；404 语言链接修复后复验） |
-| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-16.json`，部署 `c38d900` / 导出 `be42a96`） |
-| 线上 HTTP 矩阵 | `node cf-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-16.json`） |
+| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-16.json`，部署 `f633f37` / 导出 `016b6de`） |
+| 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-16.json`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 1,731.6 RPS / p95 28.71ms / p99 35.22ms（2026-12-16） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 320·287 ms、TBT 0、CLS 0；2026-12-16） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100 / 99 / 100 / 100（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0；2026-12-16） |

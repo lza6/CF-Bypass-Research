@@ -43,5 +43,5 @@
 
 ## 回滚
 
-- 后端：`git revert` 本 tag 或回退到 v6.8.1。
+- 后端：`git revert 338677a`（v6.8.2 功能代码提交；tag `v6.8.2` 指向收口文档提交 `f7e86ea`，对其 revert 只回滚文档）或回退到 v6.8.1。
 - 站点：gh-pages 回退到上一个成功部署 `698cbf2`（导出 `183af92`）；回退后重跑 `npm run test:live` 与 `node scripts/site-http-matrix.mjs` 确认。

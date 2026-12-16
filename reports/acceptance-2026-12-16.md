@@ -1,6 +1,6 @@
 # 四类验收与站点收口报告（2026-12-16/17）
 
-> 验收对象：`master` @ `338677a`（v6.8.2 收口批次），站点部署 gh-pages `f633f37`（导出 `016b6de`）。
+> 验收对象：`master` @ `338677a`（v6.8.2 收口批次）；UI/realcalls/E2E 三轨证据采集于 `7852791`（其后到 `338677a` 只改了 `.github/workflows/ci.yml`），站点部署 gh-pages `f633f37`（导出 `016b6de`）。
 > 证据：`evidence/acceptance.json`（四轨）、`evidence/site-acceptance.json`（站点）、`evidence/code-review*.md`（分域复审）、`evidence/live-e2e-2026-12-16.json`、`evidence/site-http-2026-12-16.json`。
 
 ## 1. 主验收四轨（evidence/acceptance.json，overall=passed）
@@ -30,7 +30,7 @@
 | tests-b | PASS | 覆盖生产改动归属见 `run.py` 域上下文说明 |
 | ui / core-detect / core-mcp / core-runtime / tests-core | SKIP | 本轮这些路径无 diff |
 
-未修复的 P2 属优化项（补测、边界输入加固、脚本健壮性），不影响本次发布行为，已登记 `.agent/memory/known-issues.md`。
+未修复的 P2 属优化项（补测、边界输入加固、脚本健壮性），不影响本次发布行为；分域复审的 P2 逐条见 `evidence/code-review-*.md` 各域报告，站点复审 P2 已登记 `.agent/memory/known-issues.md`。
 
 ## 3. 站点验收（evidence/site-acceptance.json，overall=passed）
 

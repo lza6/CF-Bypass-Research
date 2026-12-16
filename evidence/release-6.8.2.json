@@ -6,6 +6,8 @@
   "base_tag": "v6.8.1",
   "commit": "338677a",
   "tag": "v6.8.2",
+  "tag_commit": "f7e86ea",
+  "tag_note": "tag v6.8.2 指向收口文档提交 f7e86ea；功能代码提交为 338677a，回滚用 git revert 338677a 或回退到 v6.8.1",
   "deploy": {
     "gh_pages": "f633f37",
     "export_commit": "016b6de",
@@ -218,7 +220,7 @@
     "captchas/ 上游许可归属待书面确认（NOTICE pending）",
     "真机 iOS/Android 手测（B-18）与视觉回归基线（B-13/B-22）未引入",
     "P-06：GitHub Pages 缓存头不可控（HTML max-age=600，_headers 无效），待 CF Pages 迁移凭证",
-    "分域复审与站点复审遗留 P2 未修（登记 .agent/memory/known-issues.md）：含 live-e2e 重试尾部 sleep/无超时、gen-llms 无单测与 localhost 回退、ci.yml 动作未钉 SHA、run.py 未归属后缀白名单不含清单文件等",
+    "分域复审遗留 P2 未修（逐条见 evidence/code-review-*.md；站点复审 P2 登记 .agent/memory/known-issues.md）：含 live-e2e 重试尾部 sleep/无超时、gen-llms 无单测与 localhost 回退、ci.yml 动作未钉 SHA、run.py 未归属后缀白名单不含清单文件等",
     "site-tooling 域复审因 96KB 单次调用触达网关 30 分钟超时，实际为 5 段独立 claude -p 合并（原始各段报告在 evidence/）",
     "site-app 域首轮低算力复审误报 favicon 双前缀，经导出 HTML 实证反驳后带事实约束重审 PASS"
   ]

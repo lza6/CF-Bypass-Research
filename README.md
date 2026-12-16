@@ -14,7 +14,7 @@
 | 服务高可用 | 多进程池 + 失败摘除 2s / 回归 28s + 403 自愈 | 摘除/回归真机演练通过 |
 | 浏览器"半死"（进程活着但调用永不返回） | **v6.2 看门狗**：任务超期判定 `wedged` → 进程以 75 退出，supervisor 拉起干净进程 | 实测复现原缺陷（worker 永久卡死）；修复后 subprocess 断言退出码 75 |
 | 给 AI agent 用 | `python run.py mcp`（MCP stdio，5 工具：solve/fetch/detect/health/capabilities） | 零新依赖；见 `docs/MCP.md` |
-| 存量 YesCaptcha 客户端 | **v6.2 兼容层 19 种 task type** + 生态错误码词表 | 主链路 7 种 + 嫁接层 12 种 + 明确拒绝 8 种（图片识别类，含原因） |
+| 存量 YesCaptcha 客户端 | **v6.2 兼容层 27 种 task type**（19 种可解 + 8 种明确拒绝） + 生态错误码词表 | 主链路 7 种 + 嫁接层 12 种 + 明确拒绝 8 种（图片识别类，含原因） |
 | 内存敏感环境 | `--pure-only`：**72MB 无浏览器进程**的纯协议模式 | 同站 A/B 18.43s 最快 |
 | 非 CF 的验证码/反爬（DataDome / PerimeterX / Akamai / Arkose / hCaptcha / reCAPTCHA / 阿里滑块…） | **v6.1 万盾嫁接层**：`want=datadome` 等 11 个扩展类型；`route=auto` 探测到即自动分发 | 求解器本体未做真机实测（需 cloakbrowser + 真实挑战页）；嫁接层契约已测 |
 
@@ -253,7 +253,7 @@ https://steamdb.info/  →  status=200  len=201391  challenge_page=false  elapse
 
 ```
 solver/
-  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.4.3，3082 行）
+  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.8.2，3448 行）
   bootstrap.py          # CLI 装配（参数解析 + 组件装配 + 信号处理，v5.0 下沉）
   metrics.py            # Prometheus 文本渲染（v5.0 下沉，覆盖率 95%）
   request.py            # 请求解析与校验（D1 下沉：纯函数，52 项边界单测，覆盖率 99%）
@@ -402,11 +402,10 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 （`passed / partial / failed`）。缺任一轨、axe 违规、复审 FAIL 都不算通过；`--skip-review` /
 `--skip-browser` 会写 SKIPPED 标记并把汇总判为 `partial`（不冒充完整验收）。
 
-最近一轮（2026-11-19，v6.6.0 终态 + 研究线收尾）：UI 70/70、真实调用 46/46、E2E 40/40、
-发布 diff 独立复审 4 域 PASS，Python 1271 passed / 8 skipped（1279 收集）、solver 覆盖率 90.40%、
-Go 58 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；研究断言 3 pass / 0 fail / 6 skip
-（C_encoder_shape 已升级为运行时构造特征，见 `plans/证据/research-assertions-2026-11-19.json`）；
-R-3 call-depth 补丁与回归单测已推 fork 分支 `lza6/cfsolve@fix/vm-call-depth-limit`。
+最近一轮（2026-12-16/17，v6.8.2 收口）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
+（7 域实审 / 5 域 SKIP），Python 1440 项（1432 passed / 8 skipped）、solver 覆盖率 91.04%、
+Go 59 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；站点 E2E 55/55、线上 live 14 路由 / 39 视口
+failures=0、HTTP 矩阵 24/24。报告见 `reports/acceptance-2026-12-16.md` 与 `evidence/release-6.8.2.json`。
 
 `run.bat` 是同一套子命令的 cmd 包装。
 

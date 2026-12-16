@@ -19,3 +19,6 @@
 - 2026-12-16 复审门禁规则：只接受行首 `VERDICT: PASS|FAIL`；域切片事实用 --context 随 diff 传给复审进程，不在复审器里放宽判定。
 - 2026-12-16 测试数变更必须连带三处同步（docs/facts.json、site/data/benchmarks.ts、site/content/site.ts changelog）+ 重新部署 gh-pages + 重新生成 site-acceptance.json，因为 check-acceptance 绑定 code_sha/export_sha/页面计数。
 - 2026-12-16 site-acceptance 绑定：code_sha/export_sha 016b6de、deploy gh-pages f633f37、review covered_sha 016b6de（r6/r7 PASS）。
+
+- 2026-12-17：站点 `site/**` 生产路径内容缺陷（S-1..S-8）不在审计提交中顺手修——任何一处都会使 `site-acceptance.json`（016b6de/f633f37）失效，必须伴随导出、部署、独立复审的完整站点发布轮；本轮只修不在 PROD_PATHS 的 `site/README.md` 并逐条登记 backlog。
+- 2026-12-17：审计 Workflow 网关失败维度（docs/api/skills）不重开大轮；api 契约以 validate-openapi + tests 域实跑为准，docs/skills 由主控直接核验修复。

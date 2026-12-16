@@ -7,7 +7,7 @@
     "bootstrap.py 的 `except (ValueError, SolveError)` 引用了未导入的 SolveError，",
     "导致文档承诺的『缺依赖 → 友好提示 + exit 2』实际抛 NameError。",
     "",
-    "口径：min = 该模块**本轮实测值的整数部分**（floor）。它防的是向下漂移，",
+    "口径：min 为历史基线（登记当时的实测值，后续实测高于 min 属正常）。它防的是向下漂移，",
     "不是逼人把数字做高。给某个模块加代码却不加测试 → 覆盖率掉下 min → CI 红，",
     "这正是想要的信号。真的只能降门槛时，请在同一 commit 里写清理由。",
     "",
@@ -163,7 +163,7 @@
     },
     "captchas/recaptcha/onnx_classifier.py": {
       "min": 47,
-      "why": "目标名归一与 letterbox 预处理可测；模型加权推理需要权重文件。实测 48.0。"
+      "why": "目标名归一与 letterbox 预处理可测；模型加权推理需要权重文件。实测 66.0（2026-12-16）。"
     },
     "captchas/recaptcha/solve.py": {
       "min": 12,

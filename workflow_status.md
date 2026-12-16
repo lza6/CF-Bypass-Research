@@ -439,4 +439,20 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 部署 + 线上验收 | Done | gh-pages `f633f37`（`deploy: static export 016b6de`）；live-e2e 14 路由/39 视口/failures=0；HTTP 矩阵 24/24；`evidence/site-acceptance.json` + `ACCEPTANCE_REQUIRE_MAST=1 check-acceptance` OK |
 | CI | Done | `ci` 49803074498、`site-ci` 49803074414 success（`7852791`）；`338677a` ci 见 GitHub Actions |
 | 发布 | Done | tag `v6.8.2` + GitHub Release；`evidence/release-6.8.2.json`；`reports/acceptance-2026-12-16.md` |
-| 剩余 | — | P-06（GH Pages 缓存头待 D-1）；分域/站点复审 P2 已登记；D-2/D-3、R-3 stage2、历史 key rewrite 未授权 |
+| 剩余 | — | P-06（GH Pages 缓存头待 D-1）；分域复审 P2 见 `evidence/code-review-*.md`，站点复审 P2 已登记 known-issues；D-2/D-3、R-3 stage2、历史 key rewrite 未授权 |
+
+## 批次：终局审计与收尾（2026-12-17，code `e17cd5c` / `810a2c7` + 收尾提交；site 绑定 `016b6de` / `f633f37` 不变）
+
+> 把项目当即将交付产品做全量审计：6 维只读 Workflow（ci/site/tests 完成，docs/api/skills 网关失败）+ 主控复核；修配置/文档/技能/台账，站点内容缺陷登记 backlog。
+
+| 节点 | 状态 | 证据 |
+|---|---|---|
+| 只读审计 | Done | `wf_de297c65-b54`：ci 11 / site 9 / tests 8 条；docs/api/skills 失败已记录 |
+| CI 加固与忽略表 | Done | `ci.yml` permissions contents:read + 4 checkout persist-credentials:false；`.dockerignore` 补 .env/site/evidence/cache 等；`e17cd5c` |
+| 脚本编码 | Done | `rotate_logs.ps1` UTF-8 BOM，PS 5.1 parse_errors=0；`e17cd5c` |
+| 文档/技能/台账同步 | Done | 容器预热真实行为、数字 55/1440/132、五 job、verify 15 步、R-3 证据豁免、8 技能章节、B-35 闭环、第六轮表；`810a2c7` |
+| 站点说明修正 | Done | `site/README.md`（验收证据/预算/check-env 口径，非 PROD_PATHS）；站点内容 S-1..S-8 登记 backlog |
+| 确定性门禁 | Done | validate-docs 13 处、validate-openapi 14 操作、validate-findings 54、hygiene 1052 文件、YAML/PS 解析；`evidence/final-audit-2026-12-17.json` |
+| CI | Done | `ci` 49898868225 @ `810a2c7` 六 job success；收尾提交的 ci/site-ci 见最终报告 |
+| 交付物 | Done | `evidence/final-audit-2026-12-17.json`、`reports/change-report-2026-12-17.html`（8 题自测 8/8）、记忆/技能/backlog |
+| 剩余 | — | S-1 站点已撤回 udemy 文案（P1，需站点发布轮）及 S-2/S-3/S-4脚本/S-7/S-8；A-8..A-13 已知限制；联网检索不可用 |

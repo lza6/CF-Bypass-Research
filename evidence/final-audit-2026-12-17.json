@@ -1,0 +1,420 @@
+{
+  "task_id": "final-audit-2026-12-17",
+  "status": "complete_with_known_limits",
+  "timestamp": "2026-12-17T05:05:00+08:00",
+  "baseline": {
+    "head_at_start": "f7e86ea",
+    "origin_master_at_start": "f7e86ea",
+    "version": "6.8.2",
+    "tag": "v6.8.2 (points at f7e86ea)",
+    "site_code_sha": "016b6de",
+    "site_deploy_gh_pages": "f633f37",
+    "site_acceptance": "evidence/site-acceptance.json overall=passed",
+    "working_tree_at_start": "clean"
+  },
+  "commits": [
+    {
+      "sha": "e17cd5c",
+      "subject": "chore(ci): restrict workflow permissions and fix dockerignore and log rotation encoding",
+      "files": [
+        ".dockerignore",
+        ".github/workflows/ci.yml",
+        "scripts/rotate_logs.ps1"
+      ]
+    },
+    {
+      "sha": "810a2c7",
+      "subject": "docs(audit): sync stale counts, evidence exemptions, skill sections and sixth-round backlog",
+      "files": [
+        "README.md",
+        "docs/00-索引.md",
+        "docs/新人上手-保姆级.md",
+        "docs/站点-四类验收流水线.md",
+        "docs/部署-容器.md",
+        "plans/README.md",
+        "plans/证据/README.md",
+        ".agent/skills/add-new-api.md",
+        ".agent/skills/add-new-feature.md",
+        ".agent/skills/code-review-checklist.md",
+        ".agent/skills/high-concurrency-checklist.md",
+        ".agent/skills/incident-rollback.md",
+        ".agent/skills/project-audit-sop.md",
+        ".agent/skills/release-checklist.md",
+        ".agent/skills/verification-matrix.md",
+        "计划书/backlog-2026-12-12.md"
+      ]
+    }
+  ],
+  "audit_workflow": {
+    "run_id": "wf_de297c65-b54",
+    "agents": 6,
+    "completed": {
+      "ci": 11,
+      "site": 9,
+      "tests": 8
+    },
+    "failed": {
+      "docs": "API Error: 403 Forbidden (gateway)",
+      "api": "StructuredOutput retry cap exceeded",
+      "skills": "StructuredOutput retry cap exceeded"
+    },
+    "rerun_run_id": "wf_a47fc331-717",
+    "rerun_note": "wf_a47fc331-717 (slim docs/api/tests): docs returned 11 findings (D-1..D-11 below); api and tests agents were still running when the fixes were committed — deterministic gates (validate-openapi, pytest collection via prior tests agent) independently cover those two dimensions"
+  },
+  "network": {
+    "websearch": "empty result (backend unavailable on this machine)",
+    "webfetch": "redirected to context-mode MCP unavailable in session"
+  },
+  "deterministic_checks": [
+    {
+      "cmd": "node scripts/validate-docs.mjs",
+      "rc": 0,
+      "result": "13 处文档数字与事实源一致 (version 6.8.2 / python_tests 1440 / 覆盖率 91% / go_tests 59 / findings 54)"
+    },
+    {
+      "cmd": "node scripts/validate-openapi.mjs",
+      "rc": 0,
+      "result": "14 个操作与源码一致，鉴权声明正确，version 与事实源一致"
+    },
+    {
+      "cmd": "node scripts/validate-findings.mjs",
+      "rc": 0,
+      "result": "54 条结论（confirmed 47 / needs_validation 5 / rejected 2）"
+    },
+    {
+      "cmd": "python scripts/check_repo_hygiene.py",
+      "rc": 0,
+      "result": "1052 个跟踪文件，无运行产物"
+    },
+    {
+      "cmd": "python -c yaml.safe_load(ci.yml)",
+      "rc": 0,
+      "result": "top permissions contents: read; 5 jobs; 5 checkouts persist-credentials false (python fetch-depth 0, cfsolve-windows fetch-depth 1)"
+    },
+    {
+      "cmd": "powershell 5.1 Parser::ParseFile scripts/rotate_logs.ps1",
+      "rc": 0,
+      "result": "parse_errors=0; first3=239,187,191 (UTF-8 BOM)"
+    },
+    {
+      "cmd": "git status --porcelain -- site (before site/README.md doc fix)",
+      "rc": 0,
+      "result": "PROD_PATHS under site/** untouched until site/README.md (not in PROD_PATHS)"
+    },
+    {
+      "cmd": "gh run view 49898868225",
+      "rc": 0,
+      "result": "ci success on 810a2c7: windows, python 3.11, python 3.12, go, findings, cfsolve windows artifact"
+    }
+  ],
+  "findings": [
+    {
+      "id": "A-1",
+      "severity": "P2",
+      "source": "audit:ci",
+      "item": ".dockerignore missing .env/site/evidence/reports/corpus/cache/vendor and nested logs",
+      "disposition": "fixed e17cd5c"
+    },
+    {
+      "id": "A-2",
+      "severity": "P2",
+      "source": "audit:ci",
+      "item": "docs/部署-容器.md contradicts Dockerfile hard-fail prewarm and compose PREWARM_ADDONS=0",
+      "disposition": "fixed 810a2c7"
+    },
+    {
+      "id": "A-3",
+      "severity": "P2",
+      "source": "audit:ci",
+      "item": "ci.yml missing top-level permissions and persist-credentials:false on 4 checkouts",
+      "disposition": "fixed e17cd5c"
+    },
+    {
+      "id": "A-4",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "rotate_logs.ps1 lacks UTF-8 BOM, PowerShell 5.1 parse failure",
+      "disposition": "fixed e17cd5c"
+    },
+    {
+      "id": "A-5",
+      "severity": "P3",
+      "source": "audit:ci+main",
+      "item": "README/newcomer/index/pipeline stale counts and verify step description",
+      "disposition": "fixed 810a2c7"
+    },
+    {
+      "id": "A-6",
+      "severity": "P2",
+      "source": "audit:ci",
+      "item": "plans/证据 200KB rule contradicts tracked R-3 543/642KB samples",
+      "disposition": "fixed as documented exemption 810a2c7"
+    },
+    {
+      "id": "A-7",
+      "severity": "P3",
+      "source": "main",
+      "item": "8 skill files lacked standard pre-read/acceptance/evidence/rollback/pitfalls sections",
+      "disposition": "fixed 810a2c7"
+    },
+    {
+      "id": "A-8",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "site-ci.yml pull_request paths omit the workflow itself",
+      "disposition": "known limit (PR acceptance binds master ancestor by design)"
+    },
+    {
+      "id": "A-9",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "check_repo_hygiene.py credential scan skips .js/.html; no 200KB enforcement",
+      "disposition": "known limit"
+    },
+    {
+      "id": "A-10",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "review_diff.py --base only NOTE for uncommitted changes",
+      "disposition": "known limit (process: commit before review)"
+    },
+    {
+      "id": "A-11",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "check-acceptance.mjs PROD_PATHS lacks site/seo",
+      "disposition": "known limit (site/scripts in PROD_PATHS; change requires full site acceptance round)"
+    },
+    {
+      "id": "A-12",
+      "severity": "P3",
+      "source": "audit:ci",
+      "item": "ci.yml actions not pinned to commit SHA; pip install fallback masks lock failure; CFSOLVE_REPO duplicated literal",
+      "disposition": "known limit"
+    },
+    {
+      "id": "A-13",
+      "severity": "P3",
+      "source": "main",
+      "item": "local PATH python shim makes run.ps1/run.bat silent",
+      "disposition": "environment boundary; documented in newcomer guide"
+    },
+    {
+      "id": "S-1",
+      "severity": "P1",
+      "source": "audit:site",
+      "item": "site.ts publishes retracted udemy 2026-11-04 replay-failure conclusion (F-051 rejected)",
+      "disposition": "registered backlog S-1; deferred (site/content in PROD_PATHS; needs site release round)"
+    },
+    {
+      "id": "S-2",
+      "severity": "P2",
+      "source": "audit:site",
+      "item": "Home CTA label 'API docs' points to how-it-works / benchmarks",
+      "disposition": "registered backlog S-2; deferred"
+    },
+    {
+      "id": "S-3",
+      "severity": "P2",
+      "source": "audit:site",
+      "item": "site promises 30-minute replay default; server DEFAULT_TTL=1500s (25 min)",
+      "disposition": "registered backlog S-3; deferred"
+    },
+    {
+      "id": "S-4",
+      "severity": "P2",
+      "source": "audit:site",
+      "item": "README claims empty SITE_BASE_PATH with path URL is caught by verify:out; check-env does not check it",
+      "disposition": "README + known-issues corrected; code gap registered for next site batch"
+    },
+    {
+      "id": "S-5",
+      "severity": "P3",
+      "source": "audit:site",
+      "item": "site/README budget policy wording contradicts check-bundle.mjs",
+      "disposition": "fixed (README marked historical, current budgets stated)"
+    },
+    {
+      "id": "S-6",
+      "severity": "P3",
+      "source": "audit:site",
+      "item": "site/README current acceptance evidence points to 2026-12-11 batch",
+      "disposition": "fixed (points to evidence/site-acceptance.json)"
+    },
+    {
+      "id": "S-7",
+      "severity": "P2",
+      "source": "audit:site",
+      "item": "site quickstart claims run.py e2e shows cached=true; PowerShell/bash label only gives PowerShell",
+      "disposition": "registered backlog S-7; deferred"
+    },
+    {
+      "id": "S-8",
+      "severity": "P3",
+      "source": "audit:site",
+      "item": "404 page does not reuse rootViewport meta",
+      "disposition": "registered backlog S-8; deferred"
+    },
+    {
+      "id": "T-1",
+      "severity": "P2",
+      "source": "audit:tests",
+      "item": "acceptance report / status claim domain-review P2s registered in known-issues (not true)",
+      "disposition": "wording fixed to point at evidence/code-review-*.md"
+    },
+    {
+      "id": "T-2",
+      "severity": "P2",
+      "source": "audit:tests",
+      "item": "acceptance written against 338677a but UI/realcalls/E2E evidence collected at 7852791",
+      "disposition": "clarified in report; only ci.yml changed between them"
+    },
+    {
+      "id": "T-3",
+      "severity": "P2",
+      "source": "audit:tests",
+      "item": "test_ledger stale coverage/E2E/site rows and wrong evidence filenames",
+      "disposition": "fixed rows to final evidence"
+    },
+    {
+      "id": "T-4",
+      "severity": "P2",
+      "source": "audit:tests",
+      "item": "acceptance.json p2_mentions structurally 0 (acceptance_report.py reads only aggregate file)",
+      "disposition": "known limit (metrics field only; no gate depends on it)"
+    },
+    {
+      "id": "T-5",
+      "severity": "P3",
+      "source": "audit:tests",
+      "item": "tag v6.8.2 points to docs commit f7e86ea; rollback instructions said revert tag",
+      "disposition": "release notes now say revert 338677a; JSON tag note recorded"
+    },
+    {
+      "id": "T-6",
+      "severity": "P3",
+      "source": "audit:tests",
+      "item": "site-ui-acceptance-2026-12-15.json note says Python tests 1397",
+      "disposition": "historical evidence snapshot; noted in report"
+    },
+    {
+      "id": "T-7",
+      "severity": "P3",
+      "source": "audit:tests",
+      "item": "coverage-policy note says min=floor of current run but 31 modules above min; onnx why says 48.0",
+      "disposition": "note and onnx why corrected"
+    },
+    {
+      "id": "T-8",
+      "severity": "P3",
+      "source": "audit:tests",
+      "item": "code-review-service.md says new SSRF/validation paths have no tests (some exist)",
+      "disposition": "historical review report wording; noted, PASS verdict unchanged"
+    },
+    {
+      "id": "D-1",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "README.md:256 — service.py line count 3082 (v6.4.3) vs 3448",
+      "disposition": "fixed (README line updated to 3448)"
+    },
+    {
+      "id": "D-2",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "README.md:405 — recent acceptance paragraph still v6.6.0 / 1271 / 58",
+      "disposition": "fixed (rewritten to v6.8.2: 1440 / 91.04% / Go 59 / E2E 55 / live 0 failures)"
+    },
+    {
+      "id": "D-3",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "docs/项目规格.md:227 — L5 says CI is Linux-only; ci.yml has windows + cfsolve-windows jobs",
+      "disposition": "fixed (L5 now describes windows job coverage and remaining local-only behaviors)"
+    },
+    {
+      "id": "D-4",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "docs/00-索引.md:130 — CI map entry lists 3 job kinds, omits windows and cfsolve-windows",
+      "disposition": "fixed (five jobs)"
+    },
+    {
+      "id": "D-5",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "docs/项目规格.md:279 — says doctor is not in verify chain; verify step 15 is doctor --offline --gate",
+      "disposition": "fixed (bench only; verify includes doctor gate)"
+    },
+    {
+      "id": "D-6",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "docs/00-索引.md:103 — compat.py listed as 3 task types; actual 27 (7+12+8)",
+      "disposition": "fixed"
+    },
+    {
+      "id": "D-7",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "docs/方案矩阵.md:18,20-23 — table rows missing pydoll cell; columns shifted",
+      "disposition": "fixed (pydoll cells filled, header separator widened, title updated to five routes)"
+    },
+    {
+      "id": "D-8",
+      "severity": "P2",
+      "source": "audit:docs(rerun)",
+      "item": "plans/证据/README.md:20 — exemption text claimed no other >200KB files; 47 jpg screenshots exceed 200KB",
+      "disposition": "fixed (screenshots documented as visual-evidence exemption)"
+    },
+    {
+      "id": "D-9",
+      "severity": "P3",
+      "source": "audit:docs(rerun)",
+      "item": "docs/00-索引.md:73 — references reports/change-report-2026-12-17.html before creation",
+      "disposition": "resolved: report created in this batch"
+    },
+    {
+      "id": "D-10",
+      "severity": "P3",
+      "source": "audit:docs(rerun)",
+      "item": "docs/新人上手-保姆级.md:48 — ui-shots default output dir listed as plans/证据/site-v2/",
+      "disposition": "fixed (default site-v2-2026-12-14, current evidence site-v2-2026-12-15-perf)"
+    },
+    {
+      "id": "D-11",
+      "severity": "P3",
+      "source": "audit:docs(rerun)",
+      "item": "README.md:17 — compat task type count 19 vs 27",
+      "disposition": "fixed (27 = 19 solvable + 8 rejected)"
+    }
+  ],
+  "quiz": {
+    "total": 8,
+    "answered_correct": 8,
+    "score_percent": 100,
+    "pass_threshold_percent": 80,
+    "location": "reports/change-report-2026-12-17.html §8",
+    "answers_verified_against": [
+      ".dockerignore",
+      "Dockerfile:69-99",
+      "docker-compose.yml:29",
+      ".github/workflows/ci.yml",
+      "scripts/rotate_logs.ps1 (BOM bytes 239,187,191)",
+      "site/scripts/check-acceptance.mjs:98-118",
+      "plans/证据/README.md",
+      "docs/facts.json"
+    ]
+  },
+  "rollback": {
+    "code": "git revert 810a2c7 e17cd5c (docs/CI/skills only; no site PROD_PATHS, solver, tests changed)",
+    "site": "only site/README.md changed (not in PROD_PATHS); no redeploy needed; site-acceptance.json binding 016b6de/f633f37 remains valid",
+    "data": "none"
+  },
+  "limitations": [
+    "本轮未重跑全量 pytest / run.py accept / 站点 build+Playwright：改动不触及 solver/、tests/、site 生产路径；对应证据沿用 f7e86ea/016b6de 的 acceptance 与 site-acceptance，CI 49898868225 在 810a2c7 上全绿",
+    "site/** 内容 P1（S-1）与 S-2/S-3/S-7/S-8 未修：site/content 与 components 属 PROD_PATHS，改动将使现有 site-acceptance.json 失效，需重做导出、部署、独立复审的完整站点发布轮；已逐条登记 backlog",
+    "联网检索通道不可用（WebSearch 空结果 / WebFetch 指向不可用 MCP），未做外部资料对照",
+    "审计 Workflow 6 维中 3 维完成（ci/site/tests），docs/api/skills 三维因网关 403/StructuredOutput 重试上限失败；docs/skills 由主控手工修复，api 契约由 validate-openapi 与 tests 域实跑覆盖"
+  ]
+}

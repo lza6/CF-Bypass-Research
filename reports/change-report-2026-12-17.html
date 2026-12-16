@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-17 — 终局审计、CI 加固与文档同步</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-17</h1>
+<div class="sub">终局审计、CI 加固与文档同步 · master <code>810a2c7</code> + 审计收尾提交 · 站点绑定 <code>016b6de</code> / gh-pages <code>f633f37</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>v6.8.2 已经完成四类验收、9 域独立复审、站点复审 r6/r7、gh-pages 部署与 tag/Release。本轮把仓库当作"明天要交给真实用户与部署者"的产品重新做一遍只读审计：6 维并行（docs / api / site / ci / tests / skills），加主控逐项复核。审计不打算推翻已完成的项目状态，重点是找那些"门禁全绿、交付说明却与现实不符"的缝隙。</p>
+<p>结论是主体状态成立：<code>validate-docs</code> 13 处一致、<code>validate-openapi</code> 14 操作一致、<code>validate-findings</code> 54 条、<code>check_repo_hygiene</code> 1052 个跟踪文件干净、<code>check-acceptance</code> 仍为 passed。问题集中在三类：周期脚本与容器文档说错自己的行为（<code>.dockerignore</code>、<code>ci.yml</code> 权限、<code>rotate_logs.ps1</code> BOM、<code>docs/部署-容器.md</code> 的预热降级描述）、若干数字/状态在文档与台账里过期、以及公开站内容有三处与事实源冲突（已撤回的 udemy 结论、CTA 目标、默认回放时长）。前两类本轮直接修；第三类位于站点 <code>PROD_PATHS</code>，单改会使 <code>site-acceptance.json</code> 的绑定失效，必须伴随一次完整的导出+部署+独立复审，本轮逐条登记进 backlog，不在一次审计提交里偷偷改。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>不触碰 <code>site/app|components|content|data|lib|scripts|tests</code></td><td><code>check-acceptance</code> 要求 <code>code_sha..HEAD</code> 在这些路径上无改动且复审覆盖同一 SHA。改内容文案就要重跑 build/部署/复审/线上验收，属于一次独立站点发布轮。本轮只在不在 <code>PROD_PATHS</code> 的 <code>site/README.md</code> 修正说明，并把 4 条内容缺陷按 S-1..S-8 登记 backlog</td></tr>
+<tr><td>容器文档按 Dockerfile/compose 现实改写，而不是改代码对齐文档</td><td>Dockerfile 的"预热失败硬失败"是 2026-11-04 之后的明确取舍（避免产出"CI 绿、镜像缺件"）；compose 显式关预热是本地三省取舍。文档原本的"WARN 降级"是旧行为，改文档最小且不改变镜像语义</td></tr>
+<tr><td><code>ci.yml</code> 只补最小权限与凭据持留，不顺手钉 action SHA/改 pip 回退</td><td>5 个 job 统一 <code>contents: read</code> + <code>persist-credentials: false</code> 是复审 P1 同族缺口，YAML 解析可自证。action 钉 SHA 与依赖回退策略会影响构建稳定性与维护成本，登记为已知限制</td></tr>
+<tr><td><code>plans/证据</code> 的 R-3 大样本不删，登记豁免</td><td>两份 543–642 KB 的 <code>orchestrator*.js</code> 是不可再生的抓取样本原件且已脱敏；规则要服务"不留运行产物"的初衷，而不是逼删历史证据</td></tr>
+<tr><td>8 个技能文件只追加缺失段落，不重写原文</td><td>原文承载历史实证；审计要求的是"适用/前置读取/步骤/验收标准/证据要求/回滚/常见坑"统一可检索。追加段落对齐 <code>plan-doc-audit.md</code> 的成熟格式</td></tr>
+<tr><td>审计 Workflow 部分维度失败不重开大轮</td><td>6 维中 ci/site/tests 返回了 28 条发现；docs/skills 由主控直接核过并修完，api 契约由 <code>validate-openapi</code> 与 tests 维实跑覆盖。网关 403/结构化输出重试上限属外部通道，不阻塞交付</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>CI 安全</td><td>顶部 <code>permissions: contents: read</code>；4 个 checkout 加 <code>persist-credentials: false</code>（python 保留 <code>fetch-depth: 0</code>）</td><td><code>.github/workflows/ci.yml</code></td></tr>
+<tr><td>构建上下文</td><td>忽略表补 <code>.env*</code>、<code>.agent</code>、<code>.claude</code>、<code>site</code>、<code>evidence</code>、<code>reports</code>、<code>corpus</code>、<code>vendor</code>、<code>cache*</code>、<code>**/logs</code>、<code>**/*.log</code>、覆盖率产物、<code>.venv314</code></td><td><code>.dockerignore</code></td></tr>
+<tr><td>脚本编码</td><td><code>rotate_logs.ps1</code> 前置 UTF-8 BOM，Windows PowerShell 5.1 可解析</td><td><code>scripts/rotate_logs.ps1</code></td></tr>
+<tr><td>容器文档</td><td>预热 3 次失败 <code>exit 1</code> 硬失败；compose <code>PREWARM_ADDONS: "0"</code> 首启现场下载分钟级、期间 <code>/health</code> 503</td><td><code>docs/部署-容器.md</code></td></tr>
+<tr><td>数字同步</td><td>E2E 55、python tests 1440、截图 132、CI 五 job、verify 15 步、技能 9 份、最新报告指向本篇</td><td><code>README.md</code>、<code>docs/00-索引.md</code>、<code>docs/新人上手-保姆级.md</code>、<code>docs/站点-四类验收流水线.md</code></td></tr>
+<tr><td>证据规则</td><td>R-3 两份大样本登记审计豁免</td><td><code>plans/README.md</code>、<code>plans/证据/README.md</code></td></tr>
+<tr><td>技能</td><td>8 份技能补齐 前置读取/验收标准/证据要求/回滚/常见坑 等章节</td><td><code>.agent/skills/*.md</code></td></tr>
+<tr><td>台账与报告</td><td>B-35 标的已闭环（<code>532a1f0</code>）；新增第六轮审计表（A-1..A-13、S-1..S-8）；验收/发布/台账表述按实据修正</td><td><code>计划书/backlog-2026-12-12.md</code>、<code>reports/{acceptance-2026-12-16,release-6.8.2}.md</code>、<code>test_ledger.md</code>、<code>docs/coverage-policy.json</code></td></tr>
+<tr><td>站点说明</td><td>验收证据指向 <code>evidence/site-acceptance.json</code>；预算口径标明历史；<code>check-env</code> 空前缀缺口如实在 README/known-issues 更正</td><td><code>site/README.md</code>、<code>.agent/memory/known-issues.md</code></td></tr>
+<tr><td>审计证据</td><td>本轮发现、验证命令与退出码、处置与未闭环项</td><td><code>evidence/final-audit-2026-12-17.json</code></td></tr>
+</table>
+
+<h2>4. 检查链</h2>
+<pre>起点 f7e86ea（clean，origin/master 同步，v6.8.2 在 tag）
+  ├─ 审计 Workflow wf_de297c65-b54（6 维只读）
+  │    ├─ ci 完成（11 条）· site 完成（9 条）· tests 完成（8 条）
+  │    └─ docs / api / skills 失败（网关 403 / 结构化输出重试上限）
+  ├─ 主控修：.dockerignore · ci.yml 权限 · rotate_logs.ps1 BOM      → e17cd5c
+  ├─ 主控修：文档数字 · 技能章节 · 证据豁免 · backlog                → 810a2c7
+  ├─ 验证：validate-docs 13 处 · openapi 14 操作 · findings 54
+  │        hygiene 1052 文件 · YAML parse · PS 5.1 parse_errors=0
+  ├─ ci 49898868225 @ 810a2c7 → 6 job 全 success
+  └─ 审计收尾：站点内容缺陷登记 S-1..S-8 · 报告/证据/记忆/台账同步 → 收尾提交</pre>
+
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
+<tr><td>文档数字</td><td><code>node scripts/validate-docs.mjs</code></td><td class="ok">13 处一致（6.8.2 / 1440 / 91% / 59 / 54）</td></tr>
+<tr><td>API 契约</td><td><code>node scripts/validate-openapi.mjs</code></td><td class="ok">14 操作与源码一致</td></tr>
+<tr><td>结论库</td><td><code>node scripts/validate-findings.mjs</code></td><td class="ok">54 条（47/5/2）</td></tr>
+<tr><td>仓库卫生</td><td><code>python scripts/check_repo_hygiene.py</code></td><td class="ok">1052 个跟踪文件无运行产物</td></tr>
+<tr><td>CI YAML</td><td><code>yaml.safe_load(.github/workflows/ci.yml)</code></td><td class="ok">permissions contents: read；5 job；5 checkout persist-credentials=false</td></tr>
+<tr><td>PowerShell 5.1</td><td><code>[Parser]::ParseFile(scripts/rotate_logs.ps1)</code></td><td class="ok">parse_errors=0；首三字节 239,187,191</td></tr>
+<tr><td>GitHub CI</td><td><code>gh run view 49898868225</code></td><td class="ok">windows / python 3.11 / python 3.12 / go / findings / cfsolve windows artifact 全 success（<code>810a2c7</code>）</td></tr>
+<tr><td>站点绑定</td><td><code>git status --porcelain -- site</code>（改动前）</td><td class="ok">PROD_PATHS 零改动；<code>site-acceptance.json</code>（<code>016b6de</code>/<code>f633f37</code>）保持有效</td></tr>
+<tr><td>全量测试 / 验收</td><td>未重跑 <code>pytest</code> / <code>run.py accept</code> / 站点 build</td><td class="warn">改动不触及 solver/tests/site 生产路径；沿用 f7e86ea 已验证结果与 <code>810a2c7</code> CI。CI 在 810a2c7 上跑过完整 python/go/windows/findings 套件</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>代码：本轮只改文档、CI 配置、<code>.dockerignore</code>、PowerShell 编码与技能/台账，<code>git revert 810a2c7 e17cd5c</code> 及收尾提交即可整体回退，不涉及 solver 或测试逻辑。</li>
+<li>站点：仅改不在 <code>PROD_PATHS</code> 的 <code>site/README.md</code>，无需重新部署；<code>016b6de</code>/<code>f633f37</code> 的验收绑定不受影响。gh-pages 回滚目标仍为 <code>698cbf2</code>（导出 <code>183af92</code>）。</li>
+<li>CI：移除 <code>permissions</code>/<code>persist-credentials</code> 的唯一影响是恢复默认令牌权限，不改变任何测试步骤；回滚即 revert。</li>
+<li>数据：无持久化数据变更。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li><b>站点内容 P1（待站点发布轮）</b>：<code>site/content/site.ts</code> 仍把已撤回的 udemy 2026-11-04 回放失败结论写成"已知限制（必须读）"（CHANGELOG 1049-1050、F-051 rejected 证明回放成功 200/306,752B）。同批还有首页 CTA 文案与目标不符（S-2）、默认回放写 30 分钟而 <code>DEFAULT_TTL=1500</code>（S-3）、快速开始 <code>run.py e2e</code> 注释失真（S-7）、404 页 viewport meta（S-8）。这些都在站点 <code>PROD_PATHS</code>，需独立一轮内容修复 + 导出 + 部署 + 复审，已登记 <code>计划书/backlog-2026-12-12.md</code> 第六轮。</li>
+<li><code>check-env.mjs</code> 在 <code>SITE_BASE_PATH</code> 为空而 URL 带路径时不报错（S-4 的代码缺口）；README 与 known-issues 已改为如实描述，脚本修复留待同一站点轮。</li>
+<li>审计 Workflow 的 docs/api/skills 三维因网关错误失败；api 契约由确定性门禁与 tests 维实跑覆盖，docs/skills 由主控直接核验修复。</li>
+<li>联网搜索（WebSearch 空结果 / WebFetch 指向不可用 MCP）本轮不可用，未做外部资料对照。</li>
+<li>其余 P3 已知限制：<code>site-ci</code> PR paths、<code>check_repo_hygiene</code> 跳过 <code>.js/.html</code>、<code>review_diff.py</code> 未提交改动只 NOTE、<code>check-acceptance</code> PROD_PATHS 缺 <code>site/seo</code>、actions 未钉 SHA、<code>acceptance.json</code> 的 <code>p2_mentions</code> 口径等，均见 <code>evidence/final-audit-2026-12-17.json</code>。</li>
+</ul>
+
+<h2>8. 测验</h2>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：<code>docker-compose.yml</code> 给 <code>PREWARM_ADDONS</code> 的值是？<br>A. <code>"1"</code>　B. <code>"0"</code>　C. 未设置　D. <code>"auto"</code></li>
+<li><b>选择</b>：Dockerfile 默认 <code>PREWARM_ADDONS=1</code> 时，插件预热重试 3 次仍失败会发生什么？<br>A. 打 WARN 继续构建　B. 跳过中文字体　C. <code>exit 1</code> 中止构建　D. 改为运行期下载</li>
+<li><b>判断</b>：<code>ci.yml</code> 顶部现在有 <code>permissions: contents: read</code>，且 5 个 checkout 全部 <code>persist-credentials: false</code>。</li>
+<li><b>判断</b>：<code>scripts/rotate_logs.ps1</code> 已加 UTF-8 BOM，Windows PowerShell 5.1 解析 0 错误。</li>
+<li><b>简答</b>：为什么本轮不直接修 <code>site/content/site.ts</code> 的 udemy 文案和 <code>check-env.mjs</code> 的 base path 缺口？</li>
+<li><b>简答</b>：<code>plans/证据</code> 的 200KB 规则与实际入库的 R-3 大样本如何调和？</li>
+<li><b>选择</b>：本轮同步后，当前公开站 E2E 用例数 / python tests / UI 截图数分别是？<br>A. 46 / 1331 / 28　B. 55 / 1440 / 132　C. 55 / 1437 / 132　D. 54 / 1440 / 132</li>
+<li><b>简答</b>：本轮为什么没有重跑全量 <code>acceptance</code>？</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。<code>docker-compose.yml:29</code> 显式设 <code>PREWARM_ADDONS: "0"</code> 跳过构建期预热，代价是每个新容器首启现场下载插件（分钟级，期间 <code>/health</code> 503）。</li>
+<li>C。Dockerfile:84-100 重试 3 次仍失败即打印原因并 <code>exit 1</code>；不再采用会产出缺件镜像的 WARN 降级。</li>
+<li>对。YAML 解析：top permissions <code>{'contents': 'read'}</code>，5 个 checkout 的 <code>persist-credentials</code> 均为 <code>false</code>（python 保留 <code>fetch-depth: 0</code>，cfsolve-windows 保留 <code>fetch-depth: 1</code>）。</li>
+<li>对。首三字节 <code>239,187,191</code>；PowerShell 5.1 <code>Parser::ParseFile</code> 输出 <code>parse_errors=0</code>。</li>
+<li>两者都属于 <code>site/scripts</code>/<code>site/content</code>，在 <code>check-acceptance.mjs</code> 的 <code>PROD_PATHS</code> 内；改动会让 <code>site-acceptance.json</code>（<code>code_sha 016b6de</code>）立即失效，必须重新导出、部署、独立复审并重签汇总。本轮把它们登记在 backlog 第六轮（S-1..S-8），只修了不在 <code>PROD_PATHS</code> 的 <code>site/README.md</code>。</li>
+<li>两份 <code>orchestrator*.js</code>（642,751 B / 543,811 B）是不可再生的 R-3 抓取样本原件且已脱敏，不删除；<code>plans/证据/README.md</code> 登记审计豁免，<code>check_repo_hygiene.py</code> 本就不按体积强制，只强制造不可再生与无凭证两条。</li>
+<li>B。E2E 55（<code>evidence/site-acceptance.json tests.e2e_local</code>）、<code>docs/facts.json python_tests 1440</code>、UI 截图 132 张（16 路由面 × 4 视口 × 双主题 + 4 交互态）。</li>
+<li>改动只涉及 docs、CI 权限、<code>.dockerignore</code>、PS 脚本 BOM、技能、台账与不在 <code>PROD_PATHS</code> 的 <code>site/README.md</code>，未触及 <code>solver/</code>、<code>tests/</code>、<code>site</code> 生产路径，<code>acceptance.json</code> 与站点绑定继续有效；实际跑了 validate-docs / validate-openapi / validate-findings / hygiene / YAML 与 PS 解析，以及 <code>810a2c7</code> 上的 GitHub CI 全绿。</li>
+</ol>
+<p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
+</details>
+</div>
+</main></body></html>

@@ -35,3 +35,5 @@
 | 站点全链（6.8.2） | Playwright 52/52、content 22/22、test:basepath 14 页 27 链、线上 test:live failures=0、matrix 6/6、test:load 6000/0 | 12-14 |
 | 主验收四轨（2026-12-16/17，338677a） | UI 70/70 · realcalls 46/46 · E2E 40/40 · 复审聚合 PASS（7 实审/5 SKIP）；pytest 1440（1432+8 skip）· solver 91.04% | 12-16 |
 | 站点最终导出/review（2026-12-16/17） | 016b6de → gh-pages f633f37；gate build/CSP 17·18、bundle 144139、content 23、E2E 55、matrix 6/0、basepath 14/27/0；live 14/39/0；HTTP 24/24；r6/r7 PASS | 12-17 |
+
+| 终局审计批次（2026-12-17，e17cd5c/810a2c7） | validate-docs 13 处、validate-openapi 14 操作、validate-findings 54、hygiene 1052 文件、ci.yml YAML 解析、PS 5.1 parse rotate_logs.ps1、ci 49898868225 六 job 全绿；未重跑 pytest/accept（不涉 solver/tests/site 生产路径） | 12-17 |
