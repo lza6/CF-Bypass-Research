@@ -8,21 +8,22 @@
       "elapsed_s": 6.6,
       "solved": true,
       "error": null,
-      "token_prefix": "XXXX.DUMMY.TOKEN.XXXX",
+      "token_is_dummy": true,
       "verify_status": null
     },
     "verify": {
       "elapsed_s": 5.4,
       "solved": true,
       "error": null,
-      "token_prefix": "XXXX.DUMMY.TOKEN.XXXX",
+      "token_is_dummy": true,
       "verify_status": 200
     }
   },
   "verify_hits": [
     {
       "path": "/verify",
-      "token": "XXXX.DUMMY.TOKEN.XXXX",
+      "token_present": true,
+      "token_is_dummy": true,
       "probe": "e2e"
     }
   ],

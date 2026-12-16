@@ -23,6 +23,8 @@ export function rootMetadata(locale: Locale): Metadata {
   };
 }
 
+// Next.js prepends basePath to metadata image URLs itself (verified against the
+// exported HTML and check-out); adding withBasePath here would double the prefix.
 export function ogImageFor(locale: Locale): string {
   return locale === 'zh' ? '/og/zh.png' : '/og/en.png';
 }

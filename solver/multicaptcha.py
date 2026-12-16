@@ -135,6 +135,10 @@ def _normalize(type_: str, result: dict, elapsed: float) -> dict:
     return out
 
 
+def _as_type(value: object) -> str:
+    return value.strip().lower() if isinstance(value, str) else ""
+
+
 def effective_url(body: dict) -> str:
     """顶层 origin 的唯一解析规则：`url` 优先；arkose 另认 `page_url`（同义字段）。
 
@@ -144,14 +148,18 @@ def effective_url(body: dict) -> str:
     非字符串返回空串，由调用方统一按 400 处理。
     """
     url = body.get("url")
-    if not url and (body.get("type") or body.get("want") or "").strip().lower() == "arkose":
+    if not url and _as_type(body.get("type") or body.get("want")) == "arkose":
         url = body.get("page_url")
     return url if isinstance(url, str) else ""
 
 
 def validate_request(body: dict) -> None:
     """参数校验（移植自原 server.py /solve 的前置检查）。失败抛 SolveError。"""
-    type_ = (body.get("type") or body.get("want") or "").strip().lower()
+    raw_type = body.get("type") or body.get("want")
+    if raw_type is not None and not isinstance(raw_type, str):
+        raise SolveError(
+            ErrorCode.INVALID_REQUEST, "type/want 必须是字符串", stage="validate")
+    type_ = (raw_type or "").strip().lower()
     if type_ not in CAPTCHA_TYPES:
         raise SolveError(
             ErrorCode.INVALID_REQUEST,
@@ -182,9 +190,26 @@ def validate_request(body: dict) -> None:
     if type_ in ("turnstile_x", "recaptcha_x", "hcaptcha") and not body.get("sitekey"):
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 sitekey", stage="validate")
-    if type_ == "aliyun" and not (body.get("scene_id") and body.get("prefix")):
-        raise SolveError(
-            ErrorCode.INVALID_REQUEST, "type=aliyun 需要 scene_id + prefix", stage="validate")
+    if type_ == "aliyun":
+        for key in ("scene_id", "prefix"):
+            value = body.get(key)
+            if not isinstance(value, str) or not value:
+                raise SolveError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"type=aliyun 需要 scene_id + prefix（{key} 必须是非空字符串）",
+                    stage="validate")
+        region = body.get("region")
+        if region is not None and not isinstance(region, str):
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST, "region 必须是字符串", stage="validate")
+    for key in ("timeout", "timeout_s"):
+        value = body.get(key)
+        if value is None:
+            continue
+        if isinstance(value, bool):
+            raise SolveError(
+                ErrorCode.INVALID_REQUEST, f"{key} 必须是数字", stage="validate")
+        _clamp_timeout(value)  # 类型/有限性同主链路；超范围由 clamp 收敛
     if type_ == "arkose" and not body.get("public_key"):
         raise SolveError(
             ErrorCode.INVALID_REQUEST, "type=arkose 需要 public_key", stage="validate")
@@ -239,7 +264,7 @@ def _is_unusable_dependency(exc: BaseException) -> bool:
 
 async def solve_async(body: dict, timeout_s: float = 0) -> dict:
     """分发到 captchas/ 对应求解器并归一结果。同类型串行，跨类型并行。"""
-    type_ = (body.get("type") or body.get("want") or "").strip().lower()
+    type_ = _as_type(body.get("type") or body.get("want"))
     module = CAPTCHA_TYPES[type_]
     # 求解器一律以 `captchas.<vendor>.solve` 导入（与 `captchas/README.md` 的约定一致）。
     # 脚本模式（`python solver/service.py`）的 sys.path[0] 是 `solver/`，仓库根不在
@@ -534,7 +559,7 @@ def handle_compat_bypass(
     返回 `dict` = 归一后的响应体，调用方只需 `_send(200, ...)` 加一行审计。
     参数/目标不合法时抛 `SolveError`（错误码与主链路同一套）。
     """
-    want = (body.get("want") or "").strip().lower()
+    want = _as_type(body.get("want"))
     if not is_multicaptcha_type(want):
         return None
 

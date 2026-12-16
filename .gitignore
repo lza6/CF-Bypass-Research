@@ -104,3 +104,6 @@ solver/logs/
 reports/*.json
 # aliyun 求解器的测试手机号缓存（co_test.py 运行时产物；空文件也会出现在 git status）
 captchas/aliyun/co_test_phone.txt
+
+# 本机临时工作目录（审计导出、上游检查等一次性产物，不入库）
+/tmp/

@@ -147,6 +147,7 @@ try:  # 作为包导入（tests / 未来 solver 包）
     # ── 万盾嫁接层（v6.1）：扩展 want 类型走 captchas/ 子包，CF 主线零感知 ──
     from .multicaptcha import (
         CAPTCHA_TYPES,
+        effective_url as mc_effective_url,
         handle_compat_bypass as mc_handle_compat_bypass,
         inflight_tasks as mc_inflight_tasks,
         mark_start as mc_mark_start,
@@ -240,6 +241,7 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
     )
     from multicaptcha import (  # type: ignore[no-redef]
         CAPTCHA_TYPES,
+        effective_url as mc_effective_url,
         handle_compat_bypass as mc_handle_compat_bypass,
         inflight_tasks as mc_inflight_tasks,
         mark_start as mc_mark_start,
@@ -2902,7 +2904,8 @@ class Handler(BaseHTTPRequestHandler):
                         # 与旁路同一道子 URL 守卫（route=auto 是第二条入口）
                         mc_validate_sub_urls(mc_body, self.solver._check_target)
                         # 出口粘性同旁路（cookie 绑 IP）：复用主链路为该域粘住的出口
-                        _mc_entry = self.solver._entry_for(_host_of(url))
+                        _mc_entry = self.solver._entry_for(
+                            _host_of(mc_effective_url(mc_body) or url))
                         if _mc_entry is not None and not mc_body.get("proxy"):
                             mc_body["proxy"] = _mc_entry.raw_url
                         mc_mark_start(mc_body)

@@ -164,6 +164,7 @@ jobs:
         run: |
           $actual = (git -C cfsolve rev-parse HEAD).Trim()
           if ($actual -ne $env:CFSOLVE_REF) { throw "source SHA mismatch: $actual" }
+          if (-not (Test-Path 'cfsolve\profiles\safari-26-ios.json')) { throw 'cfsolve profile missing: profiles/safari-26-ios.json' }
       - name: Install native build prerequisites
         shell: pwsh
         run: |
@@ -233,6 +234,12 @@ jobs:
               sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             }
           })
+          $clangExe = Join-Path $env:ProgramFiles 'LLVM\bin\clang.exe'
+          $llvm = if (Test-Path $clangExe) {
+            ((& $clangExe --version 2>&1) | Select-Object -First 1)
+          } else {
+            (Get-Item (Join-Path $env:ProgramFiles 'LLVM\bin\libclang.dll')).VersionInfo.FileVersion
+          }
           $manifest = [ordered]@{
             schema_version = 1
             source_repo = $env:CFSOLVE_REPO
@@ -245,11 +252,17 @@ jobs:
             cargo = (& cargo --version)
             cmake = ((& cmake --version) | Select-Object -First 1)
             nasm = ((& nasm -v 2>&1) | Select-Object -First 1)
+            llvm = $llvm
             libclang_path = $env:LIBCLANG_PATH
             files = $files
           }
-          $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $artifact 'manifest.json') -Encoding utf8
-          $files | ForEach-Object { "$($_.sha256)  $($_.name)" } | Set-Content -LiteralPath (Join-Path $artifact 'SHA256SUMS') -Encoding ascii
+          $manifestPath = Join-Path $artifact 'manifest.json'
+          $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          $sums = [System.Collections.Generic.List[string]]::new()
+          $files | ForEach-Object { $sums.Add("$($_.sha256)  $($_.name)") }
+          $manifestSha = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sums.Add("$manifestSha  manifest.json")
+          $sums | Set-Content -LiteralPath (Join-Path $artifact 'SHA256SUMS') -Encoding ascii
       - name: Upload Windows cfsolve artifact
         uses: actions/upload-artifact@v4
         with:

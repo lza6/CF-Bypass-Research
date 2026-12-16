@@ -525,21 +525,35 @@ def _review_uncovered(review_base: str, paths: list[str]) -> list[str]:
     try:
         rels = []
         if review_base:
-            rels += subprocess.check_output(
-                ["git", "diff", "--name-only", f"{review_base}..HEAD"],
-                cwd=str(ROOT), text=True, errors="replace").splitlines()
+            out = subprocess.check_output(
+                ["git", "diff", "--name-only", "-z", f"{review_base}..HEAD"],
+                cwd=str(ROOT))
+            rels += [p.decode("utf-8", "replace") for p in out.split(b"\0") if p]
         # 未提交的工作树改动同样没人审：base 模式只覆盖 base..HEAD，默认模式本来就
-        # 只有工作树，两种模式都在这里取一次。
-        rels += [ln[3:] for ln in subprocess.check_output(
-            ["git", "status", "--porcelain"], cwd=str(ROOT),
-            text=True, errors="replace").splitlines() if len(ln) > 3]
+        # 只有工作树，两种模式都在这里取一次。必须 -z（不做引号/八进制转义，中文
+        # 路径不被判成非代码文件）且 -uall（未跟踪目录展开到文件，否则 `?? dir/`
+        # 没有后缀会被直接过滤掉）。
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+            cwd=str(ROOT))
+        entries = out.split(b"\0")
+        i = 0
+        while i < len(entries):
+            entry = entries[i]
+            i += 1
+            if len(entry) < 4:
+                continue
+            status = entry[:2].decode("ascii", "replace")
+            rel = entry[3:].decode("utf-8", "replace")
+            if "R" in status or "C" in status:
+                i += 1  # -z 下重命名/复制的原路径单独占一项
+            rels.append(rel)
     except (OSError, subprocess.CalledProcessError) as exc:
         # 门禁失败必须关闭：算不出未归属集合时，静默返回 [] 会让改动无声通过。
         print(f"FAIL: 未归属检查无法执行（git 失败）：{exc}", file=sys.stderr)
         return ["<git 失败：未归属检查未执行>"]
     uncovered = []
-    for line in rels:
-        rel = line.split(" -> ")[-1].strip()
+    for rel in rels:
         if not rel or not (rel.lower().endswith(exts) or rel.rsplit("/", 1)[-1] in names):
             continue
         if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in paths):
@@ -581,7 +595,8 @@ def cmd_review(a):
         # （2026-12-14 第 9 轮 P1）。其余 workflow 由下面「未归属路径」告警兜住。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
-                        "run.py", ".github/workflows/ci.yml",
+                        "run.py", "run.ps1", "run.bat",
+                        ".github/workflows/ci.yml",
                         "Dockerfile", "docker-compose.yml"]),
         # package.json 的 script 指向 site/scripts/*，必须与它一起审：分到 site-app
         # 时复审只能看到「五个 npm 命令指向本 diff 里不存在的文件」（2026-12-14 连续

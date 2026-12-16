@@ -44,8 +44,8 @@ npm run test:live      # live acceptance against the deployed site: 14 routes ax
 npm run test:load      # local static-site load test (6000 requests / 32 concurrency against 127.0.0.1:3101)
 npm run test:basepath  # rebuild with SITE_BASE_PATH, serve under the prefix, follow every internal link
 npm run test:matrix    # click every interactive control, assert its state change, keep screenshots + JSON
-node scripts/ui-shots.mjs  # 28 UI screenshots (4 viewports x 2 themes x 3 pages + 4 interactive states) -> ../plans/证据/site-v2/
-npm run test:bundle    # gzip budget gate (initial <=256000 / three <=266240 / css <=25600 B)
+node scripts/ui-shots.mjs  # 16 exported routes x 4 viewports (+ interactive states) -> ../plans/证据/site-v2-2026-12-14/
+npm run test:bundle    # gzip budget gate (initial <=155000 / three <=266240 / css <=12000 / fonts <=90000 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
 npm run lighthouse:mobile  # mobile preset（性能/TBT warn，a11y/BP/SEO error）
 ```

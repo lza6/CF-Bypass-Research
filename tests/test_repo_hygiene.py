@@ -105,6 +105,7 @@ def test_hygiene_script_flags_evidence_secrets_without_echoing_values(tmp_path):
     assert "evidence/bad.json#/cf_clearance" in out
     assert "/cookie_list/0/value" in out
     assert secret not in out
+    assert secret not in r.stderr.decode("utf-8", errors="replace")
 
 
 def test_hygiene_script_flags_ab_credential_prefix(tmp_path):
@@ -176,3 +177,48 @@ def test_hygiene_script_flags_unparseable_evidence_json(tmp_path):
 
     assert r.returncode == 1
     assert "broken.json#<invalid-json>" in out
+    assert "凭据扫描没跑成" in out
+    assert "证据凭据未脱敏" not in out
+
+
+def test_hygiene_script_flags_colon_and_escaped_cookie_shapes(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    secret = "COLON-SHAPED-COOKIE-VALUE-0123456789"
+    (evidence / "notes.md").write_text(
+        f'- "cf_clearance": "{secret}"\n', encoding="utf-8"
+    )
+    (evidence / "nested.json").write_text(
+        json.dumps({"raw": json.dumps({"cf_clearance": secret})}), encoding="utf-8"
+    )
+    _git(repo, "add", "evidence/notes.md", "evidence/nested.json")
+    _git(repo, "commit", "-qm", "colon shaped cookie evidence")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "notes.md#cookie-assignment-1" in out
+    assert "nested.json#/raw/cookie-assignment-1" in out
+    assert secret not in out
+    assert secret not in r.stderr.decode("utf-8", errors="replace")
+
+
+def test_hygiene_script_ignores_non_cookie_name_value_pairs(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    (evidence / "ua.json").write_text(json.dumps({
+        "headers": [{
+            "name": "user_agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        }],
+    }), encoding="utf-8")
+    _git(repo, "add", "evidence/ua.json")
+    _git(repo, "commit", "-qm", "benign name/value pair")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 0, out

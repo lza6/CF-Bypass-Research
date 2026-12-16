@@ -42,7 +42,8 @@ EVIDENCE_SUFFIXES = (".json", ".txt", ".md")
 REDACTED = {"", "[REDACTED]", "REDACTED", "<redacted>"}
 SAFE_TEST_MARKERS = ("XXXX.DUMMY.TOKEN",)
 COOKIE_TEXT = re.compile(
-    r'(?:cf_clearance|__cf_bm)\s*=\s*["\']?([A-Za-z0-9_.~-]{20,})', re.IGNORECASE
+    r'(?:cf_clearance|__cf_bm)\\?["\']?\s*[:=]\s*\\?["\']?([A-Za-z0-9_.~+/=-]{20,})',
+    re.IGNORECASE,
 )
 
 
@@ -76,7 +77,15 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
             if not isinstance(value, dict):
                 return
             name = str(value.get("name", "")).lower()
-            if name and _secret_value(value.get("value")):
+            if (
+                name
+                and _secret_value(value.get("value"))
+                and (
+                    "cookie" in pointer.lower()
+                    or "cookie" in name
+                    or name in {"cf_clearance", "__cf_bm"}
+                )
+            ):
                 hits.append(f"{path}#{pointer}/value (value hidden)")
             for key, item in value.items():
                 child = f"{pointer}/{key}"
@@ -130,10 +139,18 @@ def main() -> int:
                     evidence_secret_hits(f, path.read_text(encoding="utf-8", errors="ignore"))
                 )
 
-    if not hits and not secret_hits:
+    invalid_json = [h for h in secret_hits if "<invalid-json>" in h]
+    secret_hits = [h for h in secret_hits if "<invalid-json>" not in h]
+
+    if not hits and not secret_hits and not invalid_json:
         print(f"[OK] 仓库干净：{len(files)} 个跟踪文件中无运行产物")
         return 0
 
+    if invalid_json:
+        print(f"FAIL：{len(invalid_json)} 个证据文件不是合法 JSON，凭据扫描没跑成：\n")
+        for hit in invalid_json:
+            print(f"  {hit}")
+        print("\n修复：修好 JSON 或确认该文件不是证据后重跑本门禁。\n")
     if secret_hits:
         print(f"FAIL：{len(secret_hits)} 处证据凭据未脱敏（只显示字段路径）：\n")
         for hit in secret_hits:

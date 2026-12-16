@@ -38,11 +38,15 @@ def _load_token() -> str:
 _SECRET_TEXT = re.compile(
     r'(?i)(\\?["\']?(?:cf_clearance|token|__cf_bm)\\?["\']?\s*[:=]\s*\\?["\']?)[^"\'\s,;}&]+'
 )
+_SECRET_SPACE = re.compile(
+    r'(?i)(\b(?:cf_clearance|token|__cf_bm)\s+)([A-Za-z0-9_.~+/=-]{20,})'
+)
 
 
 def _redact_text(text: str) -> str:
     """Remove credential-shaped substrings from free-form error text."""
     text = _SECRET_TEXT.sub(rf'\1{REDACTED}', text)
+    text = _SECRET_SPACE.sub(rf'\1{REDACTED}', text)
     return re.sub(r'(?i)(Bearer\s+)\S+', rf'\1{REDACTED}', text)
 
 
@@ -51,7 +55,7 @@ def sanitize_solver_result(result: dict) -> dict:
     if not isinstance(result, dict):
         return {"ok": False, "error": "invalid-solver-response"}
     out = dict(result)
-    for key in ("cf_clearance", "token"):
+    for key in ("cf_clearance", "token", "__cf_bm"):
         value = out.pop(key, None)
         if isinstance(value, str):
             if value != REDACTED:

@@ -187,6 +187,33 @@ def test_build_injects_libclang_and_nasm_env(tmp_path, monkeypatch):
         assert seen["env"]["PROCESSOR_ARCHITEW6432"] == "AMD64"
         assert report["env_injected"]["PROCESSOR_ARCHITECTURE"] == "AMD64"
         assert report["env_injected"]["PROCESSOR_ARCHITEW6432"] == "AMD64"
+    else:
+        assert "PROCESSOR_ARCHITECTURE" not in report["env_injected"]
+
+
+def test_build_keeps_preset_processor_architecture(tmp_path, monkeypatch):
+    upstream = _fake_toolchain(tmp_path, monkeypatch)
+    monkeypatch.delenv("LIBCLANG_PATH", raising=False)
+    monkeypatch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "ARM64")
+    monkeypatch.setattr(research, "_find_libclang", lambda: None)
+    monkeypatch.setattr(research, "_find_nasm", lambda: None)
+    seen = {}
+
+    def _spy(cmd, *a, **k):
+        seen["env"] = k.get("env") or {}
+
+        class _R:
+            returncode = 0
+
+        return _R()
+
+    monkeypatch.setattr(research.subprocess, "run", _spy)
+    report = research.cmd_build(cfsolve_upstream=str(upstream))
+    assert report["returncode"] == 0
+    if sys.platform == "win32":
+        assert seen["env"]["PROCESSOR_ARCHITECTURE"] == "ARM64"
+        assert "PROCESSOR_ARCHITECTURE" not in report["env_injected"]
 
 
 def test_research_build_refuses_without_upstream(tmp_path, monkeypatch):

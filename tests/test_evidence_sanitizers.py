@@ -107,9 +107,22 @@ def test_r1_redact_text_covers_token_and_cookie_variants():
         f"__cf_bm={bm}",
         f'"__cf_bm": "{bm}"',
         f"cf_clearance={clearance}",
+        f"cf_clearance {clearance}",
+        f"invalid __cf_bm {bm}",
         f"Bearer {token}",
     ]
     for sample in samples:
         out = module._redact_text(sample)
         for value in (token, bm, clearance):
             assert value not in out, sample
+
+    for benign in ("token_count=3", "cf_clearance cookie missing", "tokenizer error"):
+        assert module._redact_text(benign) == benign
+
+
+def test_r1_sanitize_redacts_cf_bm_key_and_keeps_its_length():
+    module = _load("r1_stealth_ab_for_test_bm", "scripts/r1_stealth_ab.py")
+    bm = "bmtoken0123456789abcdef"
+    out = module.sanitize_solver_result({"ok": True, "__cf_bm": bm})
+    assert out["__cf_bm"] == "[REDACTED]"
+    assert out["__cf_bm_len"] == len(bm)

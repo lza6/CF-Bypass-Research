@@ -442,6 +442,10 @@ def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch)
             args = cmd[2:]
             out = Path(args[args.index("--out") + 1])
             if "run.py" in args:
+                # 进程非 0 却写出了完整的 VERDICT: PASS：必须记 FAIL
+                out.write_text("P0: none\nP1: none\n\nVERDICT: PASS\n", encoding="utf-8")
+                return 1
+            if "site/app" in args:
                 # 进程非 0 且只留下 EMPTY-DIFF 标记：必须记 FAIL，不能被当成 SKIP 剔除
                 out.write_text("EMPTY-DIFF: 本领域没有待审代码。\n", encoding="utf-8")
                 return 1
@@ -457,7 +461,33 @@ def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch)
 
     assert rc == 1, "有领域进程非 0 时汇总不得 PASS（哪怕它写出了 VERDICT: PASS）"
     assert "| runtime-go | FAIL |" in text
+    assert "| site-app | FAIL |" in text
     assert "VERDICT: FAIL" in text
+
+
+def test_review_uncovered_parses_porcelain_z_and_expands_untracked(monkeypatch):
+    mod = _load_runpy()
+    status = (
+        b"?? solver/newpkg/mod.py\0"
+        b"?? scripts/\xe4\xb8\xad\xe6\x96\x87.py\0"
+        b" M solver/service.py\0"
+        b" M docs/readme.md\0"
+        b"R  solver/new.py\0solver/old.py\0"
+    )
+
+    def fake_check_output(cmd, cwd=None):
+        assert "-z" in cmd and "--untracked-files=all" in cmd, cmd
+        return status
+
+    monkeypatch.setattr(mod.subprocess, "check_output", fake_check_output)
+    uncovered = mod._review_uncovered("", ["solver/service.py"])
+
+    assert "solver/newpkg/mod.py" in uncovered
+    assert "scripts/中文.py" in uncovered
+    assert "solver/new.py" in uncovered
+    assert "solver/old.py" not in uncovered, "重命名条目里的原路径不占独立一项"
+    assert "solver/service.py" not in uncovered, "已归属领域的路径不算未覆盖"
+    assert "docs/readme.md" not in uncovered
 
 
 # ── 复审基准透传（D-06，2026-12-13）────

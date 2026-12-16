@@ -9,13 +9,14 @@ import ThemeToggle from "@/components/ThemeToggle";
 function languageTarget(locale: Locale, pathname: string): string {
   // Unknown routes (404/_not-found) have no counterpart page; fall back to the
   // other locale's home instead of minting /en/_not-found/.
-  const clean = pathname.replace(/\/+$/, "") || "/";
+  const norm = (p: string) => p.replace(/\/+$/, "") || "/";
+  const clean = norm(pathname);
   const pages = Object.values(PAGES);
   if (locale === "zh") {
-    const match = pages.find((page) => page.zh.replace(/\/+$/, "") === clean);
+    const match = pages.find((page) => norm(page.zh) === clean);
     return match ? match.en : "/en/";
   }
-  const match = pages.find((page) => page.en.replace(/\/+$/, "") === clean);
+  const match = pages.find((page) => norm(page.en) === clean);
   return match ? match.zh : "/";
 }
 
@@ -26,7 +27,7 @@ export default function SiteHeader({
   locale: Locale;
   nav: Dict["nav"];
 }) {
-  const pathname = stripBasePath(usePathname());
+  const pathname = stripBasePath(usePathname() ?? "/");
   const other: Locale = locale === "zh" ? "en" : "zh";
   const [scrolled, setScrolled] = useState(false);
 

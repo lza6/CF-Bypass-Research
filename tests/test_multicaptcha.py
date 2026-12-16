@@ -98,6 +98,45 @@ def test_arkose_page_url_is_accepted_as_origin():
     mc.validate_request({"type": "arkose", "public_key": "k", "page_url": "https://a.test/"})
 
 
+@pytest.mark.parametrize("body", [
+    {"type": 123},
+    {"want": ["datadome"]},
+    {"type": {"name": "datadome"}},
+])
+def test_non_string_type_or_want_rejected_as_400(body):
+    with pytest.raises(SolveError) as ei:
+        mc.validate_request(body)
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_handle_compat_bypass_non_string_want_is_not_handled():
+    out = mc.handle_compat_bypass({"want": 123}, check_target=lambda h: None,
+                                  entry_for=lambda h: None)
+    assert out is None
+
+
+@pytest.mark.parametrize(("scene_id", "prefix"), [({}, "p"), ("s", ["p"]), ("", "p")])
+def test_aliyun_scene_id_and_prefix_must_be_non_empty_strings(scene_id, prefix):
+    with pytest.raises(SolveError) as ei:
+        mc.validate_request({"type": "aliyun", "scene_id": scene_id, "prefix": prefix})
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_aliyun_region_must_be_string():
+    with pytest.raises(SolveError) as ei:
+        mc.validate_request(
+            {"type": "aliyun", "scene_id": "s", "prefix": "p", "region": 1})
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+@pytest.mark.parametrize("key", ["timeout", "timeout_s"])
+@pytest.mark.parametrize("value", [True, "abc", float("nan"), float("inf")])
+def test_timeout_fields_reject_bool_and_non_numeric(key, value):
+    with pytest.raises(SolveError) as ei:
+        mc.validate_request({"type": "datadome", "url": "https://a.test/", key: value})
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
 # ── 成功谓词归一 ─────────────────────────────────────
 
 

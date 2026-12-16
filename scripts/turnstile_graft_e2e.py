@@ -64,7 +64,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             data = {}
         _Handler.hits.append({"path": self.path,
-                              "token": str(data.get("token"))[:24],
+                              "token_present": bool(data.get("token")),
+                              "token_is_dummy": str(data.get("token")).startswith(
+                                  "XXXX.DUMMY.TOKEN"),
                               "probe": data.get("probe")})
         out = json.dumps({"ok": True}).encode()
         self.send_response(200)
@@ -136,7 +138,7 @@ def main() -> int:
             "elapsed_s": round(time.time() - t0, 1),
             "solved": bool(r.get("solved")),
             "error": r.get("error"),
-            "token_prefix": str(r.get("token"))[:24],
+            "token_is_dummy": str(r.get("token") or "").startswith("XXXX.DUMMY.TOKEN"),
             "verify_status": r.get("verify_status"),
         }
         print(f"[{name}] {results[name]}")
@@ -154,10 +156,10 @@ def main() -> int:
 
     hits = list(_Handler.hits)
     ok_real_page = results.get("real_page", {}).get("solved") and \
-        str(results.get("real_page", {}).get("token_prefix", "")).startswith("XXXX.DUMMY.TOKEN")
+        results.get("real_page", {}).get("token_is_dummy")
     ok_verify = (results.get("verify", {}).get("solved")
                  and results["verify"].get("verify_status") == 200
-                 and any(h["path"] == "/verify" and h["token"].startswith("XXXX.DUMMY.TOKEN")
+                 and any(h["path"] == "/verify" and h["token_is_dummy"]
                          and h["probe"] == "e2e" for h in hits))
     summary = {"task_id": "T-GRAFT-E2E", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                "sitekey": SITEKEY, "override": "CLOAKBROWSER_BINARY_PATH",
@@ -165,7 +167,7 @@ def main() -> int:
                "verdict": "PASS" if (ok_real_page and ok_verify) else "FAIL",
                "limits": ["本地 Chromium 无 CloakBrowser C++ stealth 补丁",
                           "官方测试 key 恒通过：证明机械链路，不代表真实挑战成功率",
-                          "check_target/entry_for 用放宽的桩（只为本机 127.0.0.1 放行）；生产 SSRF 分支由 pytest 覆盖"]}
+                          "check_target/entry_for 用直通桩（不做 SSRF 与出口粘性判定）；生产 SSRF 分支由 pytest 覆盖"]}
     print("VERDICT", summary["verdict"])
     if args.json_out:
         out = Path(args.json_out)
