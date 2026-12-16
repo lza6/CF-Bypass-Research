@@ -8,7 +8,7 @@
 #   2. 禁止任何真实联网请求：不打真实目标站、不跑真机实验（预算纪律见 policy.md §2）。
 #   3. 覆盖率门槛 80%（policy.md）+ 逐模块门禁（docs/coverage-policy.json）+ 文档数字一致性
 #      + 接口规格一致性，任一不过即红。
-#   4. Windows 专属行为（SO_REUSEADDR 语义、NTFS 权限）由本地测试覆盖，CI 只跑 Linux。
+#   4. Windows 专属行为由 windows job 覆盖；cfsolve-windows 另产固定 SHA 的 Windows 二进制。
 #   5. 文件末尾有"为什么没有 container/e2e job"的实测结论 —— 想加回来之前先读完。
 
 name: ci
@@ -18,6 +18,7 @@ on:
     branches: [master, "feat/**"]
   pull_request:
     branches: [master]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -140,6 +141,104 @@ jobs:
           node-version: "20"
       # 这条守的是"文档结论不能凭空漂移"：每条结论必须指向仓库里真实存在的文件
       - run: node scripts/validate-findings.mjs
+
+  cfsolve-windows:
+    name: cfsolve windows artifact
+    runs-on: windows-latest
+    env:
+      CFSOLVE_REPO: https://github.com/lza6/cfsolve.git
+      CFSOLVE_REF: 633687b64bdc812a0dc5b2a44cce10f18b7f7ccc
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      PROCESSOR_ARCHITECTURE: AMD64
+      PROCESSOR_ARCHITEW6432: AMD64
+    steps:
+      - name: Checkout pinned cfsolve fork
+        uses: actions/checkout@v4
+        with:
+          repository: lza6/cfsolve
+          ref: 633687b64bdc812a0dc5b2a44cce10f18b7f7ccc
+          path: cfsolve
+          fetch-depth: 1
+      - name: Verify pinned source SHA
+        shell: pwsh
+        run: |
+          $actual = (git -C cfsolve rev-parse HEAD).Trim()
+          if ($actual -ne $env:CFSOLVE_REF) { throw "source SHA mismatch: $actual" }
+      - name: Install native build prerequisites
+        shell: pwsh
+        run: |
+          $packages = @()
+          if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) { $packages += 'nasm' }
+          if (-not (Test-Path "$env:ProgramFiles\LLVM\bin\libclang.dll")) { $packages += 'llvm' }
+          if ($packages.Count -gt 0) { choco install $packages -y --no-progress }
+          "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Load MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install pinned Rust toolchain
+        working-directory: cfsolve
+        shell: pwsh
+        run: |
+          rustup toolchain install
+          rustc --version
+          cargo --version
+      - name: Build cfsolve Windows binaries
+        working-directory: cfsolve
+        shell: pwsh
+        run: |
+          cargo build --release --locked --bins
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke-test binary entrypoints
+        working-directory: cfsolve
+        shell: pwsh
+        run: |
+          & .\target\release\challenge.exe --help | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "challenge --help failed: $LASTEXITCODE" }
+          & .\target\release\capture-proxy.exe --help | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "capture-proxy --help failed: $LASTEXITCODE" }
+      - name: Create artifact manifest and SHA-256 checksums
+        working-directory: cfsolve
+        shell: pwsh
+        run: |
+          $artifact = Join-Path $env:RUNNER_TEMP 'cfsolve-windows-artifact'
+          New-Item -ItemType Directory -Force -Path $artifact | Out-Null
+          Copy-Item target\release\challenge.exe $artifact
+          Copy-Item target\release\capture-proxy.exe $artifact
+          Copy-Item profiles\safari-26-ios.json $artifact
+          Copy-Item LICENSE $artifact
+          $files = @(Get-ChildItem -LiteralPath $artifact -File | ForEach-Object {
+            [ordered]@{
+              name = $_.Name
+              size = $_.Length
+              sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          })
+          $manifest = [ordered]@{
+            schema_version = 1
+            source_repo = $env:CFSOLVE_REPO
+            source_ref = $env:CFSOLVE_REF
+            workflow_commit = $env:GITHUB_SHA
+            workflow_run_id = $env:GITHUB_RUN_ID
+            generated_at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            runner = $env:RUNNER_OS
+            rustc = (& rustc --version)
+            cargo = (& cargo --version)
+            cmake = ((& cmake --version) | Select-Object -First 1)
+            nasm = ((& nasm -v 2>&1) | Select-Object -First 1)
+            libclang_path = $env:LIBCLANG_PATH
+            files = $files
+          }
+          $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $artifact 'manifest.json') -Encoding utf8
+          $files | ForEach-Object { "$($_.sha256)  $($_.name)" } | Set-Content -LiteralPath (Join-Path $artifact 'SHA256SUMS') -Encoding ascii
+      - name: Upload Windows cfsolve artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cfsolve-windows-${{ github.sha }}
+          path: ${{ runner.temp }}\cfsolve-windows-artifact\*
+          if-no-files-found: error
+          retention-days: 30
 
 # 为什么这里**没有** container / e2e job（2026-11-04 实测后撤下，别再"顺手加回来"）：
 #

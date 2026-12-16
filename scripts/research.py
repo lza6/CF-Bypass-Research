@@ -16,6 +16,7 @@ import hashlib
 import importlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -387,6 +388,14 @@ def cmd_build(cfsolve_upstream=None):
         if nasm and str(Path(nasm).parent) not in env.get("PATH", ""):
             env["PATH"] = env.get("PATH", "") + os.pathsep + str(Path(nasm).parent)
             injected["PATH+nasm"] = str(Path(nasm).parent)
+        if platform.machine().lower() in {"amd64", "x86_64"}:
+            for name, value in (
+                ("PROCESSOR_ARCHITECTURE", "AMD64"),
+                ("PROCESSOR_ARCHITEW6432", "AMD64"),
+            ):
+                if not env.get(name):
+                    env[name] = value
+                    injected[name] = value
     proc = subprocess.run(args, cwd=upstream, env=env, timeout=900)
     return {"returncode": proc.returncode, "command": args, "upstream": upstream,
             "env_injected": injected}

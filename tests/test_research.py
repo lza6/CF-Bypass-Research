@@ -181,6 +181,8 @@ def test_build_injects_libclang_and_nasm_env(tmp_path, monkeypatch):
     assert "LIBCLANG_PATH" in report["env_injected"]
     if sys.platform == "win32":
         assert str(nasm_dir) in seen["env"]["PATH"]
+        assert seen["env"]["PROCESSOR_ARCHITECTURE"] == "AMD64"
+        assert seen["env"]["PROCESSOR_ARCHITEW6432"] == "AMD64"
 
 
 def test_research_build_refuses_without_upstream(tmp_path, monkeypatch):
