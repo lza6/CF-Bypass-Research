@@ -81,6 +81,23 @@ def test_aliyun_and_arkose_params():
     mc.validate_request({"type": "arkose", "public_key": "k", "url": "https://a.test/"})
 
 
+@pytest.mark.parametrize("body", [
+    {"type": "perimeterx", "url": 123},
+    {"type": "perimeterx", "url": {"href": "https://a.test/"}},
+    {"type": "datadome", "url": 123},
+    {"type": "arkose", "public_key": "k", "url": 123},
+    {"type": "arkose", "public_key": "k", "url": "", "page_url": 123},
+])
+def test_non_string_url_rejected_as_400(body):
+    with pytest.raises(SolveError) as ei:
+        mc.validate_request(body)
+    assert ei.value.code is ErrorCode.INVALID_REQUEST
+
+
+def test_arkose_page_url_is_accepted_as_origin():
+    mc.validate_request({"type": "arkose", "public_key": "k", "page_url": "https://a.test/"})
+
+
 # ── 成功谓词归一 ─────────────────────────────────────
 
 
@@ -789,6 +806,18 @@ def test_http_self_url_type_allows_missing_url(live_service, monkeypatch):
     _install_fake(monkeypatch, "captchas.perimeterx.solve", solve_perimeterx=fake)
     status, body = _post(base, {"want": "perimeterx"})   # 无 url
     assert status == 200 and body["solved"] is True
+
+
+@pytest.mark.parametrize("payload", [
+    {"type": "perimeterx", "url": 123},
+    {"type": "datadome", "url": {"href": "https://a.test/"}},
+    {"type": "arkose", "public_key": "k", "url": 123},
+])
+def test_http_non_string_url_rejected_400(live_service, payload):
+    base, _ = live_service
+    status, body = _post(base, payload)
+    assert status == 400, body
+    assert "url" in body["error"]
 
 
 def test_http_timeout_field_accepted(live_service, monkeypatch):

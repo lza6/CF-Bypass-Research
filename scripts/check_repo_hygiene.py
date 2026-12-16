@@ -41,7 +41,9 @@ EVIDENCE_PREFIXES = ("evidence/", "plans/证据/")
 EVIDENCE_SUFFIXES = (".json", ".txt", ".md")
 REDACTED = {"", "[REDACTED]", "REDACTED", "<redacted>"}
 SAFE_TEST_MARKERS = ("XXXX.DUMMY.TOKEN",)
-COOKIE_TEXT = re.compile(r'cf_clearance\s*=\s*["\']?([A-Za-z0-9_.-]{20,})', re.IGNORECASE)
+COOKIE_TEXT = re.compile(
+    r'(?:cf_clearance|__cf_bm)\s*=\s*["\']?([A-Za-z0-9_.~-]{20,})', re.IGNORECASE
+)
 
 
 def _secret_value(value: object, minimum: int = 20) -> bool:
@@ -60,9 +62,13 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
         try:
             data = json.loads(text)
         except json.JSONDecodeError:
-            return hits
+            return [f"{path}#<invalid-json> (secret scan skipped)"]
 
         def walk(value: object, pointer: str) -> None:
+            if isinstance(value, str):
+                for match_no, _ in enumerate(COOKIE_TEXT.finditer(value), start=1):
+                    hits.append(f"{path}#{pointer}/cookie-assignment-{match_no} (value hidden)")
+                return
             if isinstance(value, list):
                 for index, item in enumerate(value):
                     walk(item, f"{pointer}/{index}")
@@ -70,7 +76,7 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
             if not isinstance(value, dict):
                 return
             name = str(value.get("name", "")).lower()
-            if name == "cf_clearance" and _secret_value(value.get("value")):
+            if name and _secret_value(value.get("value")):
                 hits.append(f"{path}#{pointer}/value (value hidden)")
             for key, item in value.items():
                 child = f"{pointer}/{key}"
@@ -80,7 +86,7 @@ def evidence_secret_hits(path: str, text: str) -> list[str]:
                         if _secret_value(cookie_value):
                             hits.append(f"{path}#{child}/{cookie} (value hidden)")
                     continue
-                if lowered in {"cf_clearance", "token"} and _secret_value(item):
+                if lowered in {"cf_clearance", "token", "__cf_bm"} and _secret_value(item):
                     hits.append(f"{path}#{child} (value hidden)")
                 if lowered == "product" and _secret_value(item, minimum=8):
                     hits.append(f"{path}#{child} (credential prefix hidden)")

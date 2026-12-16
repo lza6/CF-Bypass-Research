@@ -14,7 +14,7 @@
     "budgets": "statement budget 1,000,000 not reached within 45s; MAXIMUM_ITERATIONS=65536 did not bound it",
     "interpretation": "handler-level recursive/symbolic loop, not a whole-disassembler explosion"
   },
-  "tooling_changes": "temporary eprintln instrumentation + budgets added to D:\cfsolve-upstream, then reverted; challenge.exe rebuilt clean",
+  "tooling_changes": "temporary eprintln instrumentation + budgets added to D:/cfsolve-upstream, then reverted; challenge.exe rebuilt clean",
   "next": "upstream fix: add call-depth + per-handler step budget in call_plan/invoke so installed::read fails structurally instead of hanging; then retest the saved session offline",
-  "evidence": "D:\cfsolve-upstream (reverted), plans/证据/r3-stage2-20261110, local replay server in scratch"
+  "evidence": "D:/cfsolve-upstream (reverted), plans/证据/r3-stage2-20261110, local replay server in scratch"
 }

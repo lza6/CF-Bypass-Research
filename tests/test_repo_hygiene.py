@@ -123,3 +123,56 @@ def test_hygiene_script_flags_ab_credential_prefix(tmp_path):
     assert r.returncode == 1
     assert "ab-methods-test.json#/results/0/product" in out
     assert "abcdef123456" not in out
+
+
+def test_hygiene_script_scans_json_string_values_for_cookie_assignments(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    secret = "COOKIE-HEADER-VALUE-0123456789abcdef"
+    (evidence / "headers.json").write_text(json.dumps({
+        "detail": f"Set-Cookie: cf_clearance={secret}; Path=/",
+    }), encoding="utf-8")
+    _git(repo, "add", "evidence/headers.json")
+    _git(repo, "commit", "-qm", "cookie in string")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "headers.json#/detail/cookie-assignment-1" in out
+    assert secret not in out
+
+
+def test_hygiene_script_flags_any_named_cookie_value(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    secret = "BOT-MANAGEMENT-COOKIE-VALUE-0123456789"
+    (evidence / "cookies.json").write_text(json.dumps({
+        "cookie_list": [{"name": "__cf_bm", "value": secret, "domain": ".example.com"}],
+    }), encoding="utf-8")
+    _git(repo, "add", "evidence/cookies.json")
+    _git(repo, "commit", "-qm", "non clearance cookie")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "cookies.json#/cookie_list/0/value" in out
+    assert secret not in out
+
+
+def test_hygiene_script_flags_unparseable_evidence_json(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    (evidence / "broken.json").write_text('{"path": "D:\\cfsolve"}', encoding="utf-8")
+    _git(repo, "add", "evidence/broken.json")
+    _git(repo, "commit", "-qm", "broken json")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "broken.json#<invalid-json>" in out

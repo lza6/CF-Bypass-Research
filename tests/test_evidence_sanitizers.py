@@ -70,3 +70,46 @@ def test_turnstile_probe_payload_has_no_token_prefix():
     assert payload["token_present"] is True
     assert payload["token_len"] == len(secret)
     assert payload["browser_factory"] == "production_default"
+
+
+def test_r1_sanitize_twice_preserves_credential_lengths():
+    module = _load("r1_stealth_ab_for_test_twice", "scripts/r1_stealth_ab.py")
+    secret = "cf_clearance-secret-value-that-must-not-leak"
+    token = "turnstile-token-value-0123456789abcdef"
+    raw = {
+        "ok": True,
+        "cf_clearance": secret,
+        "token": token,
+        "cookie_list": [{"name": "__cf_bm", "value": secret}],
+    }
+
+    once = module.sanitize_solver_result(raw)
+    twice = module.sanitize_solver_result(once)
+
+    assert twice["cf_clearance_len"] == len(secret)
+    assert twice["token_len"] == len(token)
+    assert twice["cookie_list"][0]["value_len"] == len(secret)
+    assert secret not in json.dumps(twice)
+    assert token not in json.dumps(twice)
+
+
+def test_r1_redact_text_covers_token_and_cookie_variants():
+    module = _load("r1_stealth_ab_for_test_redact", "scripts/r1_stealth_ab.py")
+    token, bm, clearance = (
+        "tokenvalue0123456789abcdef",
+        "bmtoken0123456789abcdef",
+        "clearance0123456789abcdef",
+    )
+    samples = [
+        f"token={token}",
+        f'"token": "{token}"',
+        f'\\"token\\":\\"{token}\\"',
+        f"__cf_bm={bm}",
+        f'"__cf_bm": "{bm}"',
+        f"cf_clearance={clearance}",
+        f"Bearer {token}",
+    ]
+    for sample in samples:
+        out = module._redact_text(sample)
+        for value in (token, bm, clearance):
+            assert value not in out, sample

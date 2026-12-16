@@ -35,10 +35,14 @@ def _load_token() -> str:
     return (ROOT / ".env").read_text(encoding="utf-8").split("=", 1)[1].strip()
 
 
+_SECRET_TEXT = re.compile(
+    r'(?i)(\\?["\']?(?:cf_clearance|token|__cf_bm)\\?["\']?\s*[:=]\s*\\?["\']?)[^"\'\s,;}&]+'
+)
+
+
 def _redact_text(text: str) -> str:
     """Remove credential-shaped substrings from free-form error text."""
-    text = re.sub(r'(?i)([?\"]?cf_clearance[?\"]?\s*[:=]\s*[?\"]?)[^"\s,;}]+',
-                  rf'\1{REDACTED}', text)
+    text = _SECRET_TEXT.sub(rf'\1{REDACTED}', text)
     return re.sub(r'(?i)(Bearer\s+)\S+', rf'\1{REDACTED}', text)
 
 
@@ -50,7 +54,8 @@ def sanitize_solver_result(result: dict) -> dict:
     for key in ("cf_clearance", "token"):
         value = out.pop(key, None)
         if isinstance(value, str):
-            out[f"{key}_len"] = len(value)
+            if value != REDACTED:
+                out[f"{key}_len"] = len(value)
             out[key] = REDACTED
     cookies = out.get("cookies")
     if isinstance(cookies, dict):
@@ -66,7 +71,8 @@ def sanitize_solver_result(result: dict) -> dict:
             row = dict(item)
             value = row.get("value")
             if isinstance(value, str):
-                row["value_len"] = len(value)
+                if value != REDACTED:
+                    row["value_len"] = len(value)
                 row["value"] = REDACTED
             clean.append(row)
         out["cookie_list"] = clean
@@ -116,11 +122,11 @@ def solve_once(port: int) -> dict:
         body["_elapsed"] = round(time.monotonic() - t0, 1)
         return sanitize_solver_result(body)
     except urllib.error.HTTPError as e:
-        detail = e.read().decode(errors="replace")[:300]
+        detail = _redact_text(e.read().decode(errors="replace")[:300])
         return {"ok": False, "http": e.code, "body": detail,
                 "_elapsed": round(time.monotonic() - t0, 1)}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:160]}",
+        return {"ok": False, "error": _redact_text(f"{type(e).__name__}: {str(e)[:160]}"),
                 "_elapsed": round(time.monotonic() - t0, 1)}
 
 
@@ -133,7 +139,7 @@ def run_arm(name: str, stealth: bool, times: int, port: int) -> list[dict]:
             return [{"arm": name, "ok": False, "error": "solver-not-ready"}]
         for i in range(1, times + 1):
             log(f"{name} 第 {i}/{times} 次求解…")
-            r = sanitize_solver_result(solve_once(port))
+            r = solve_once(port)
             r["arm"] = name
             r["stealth"] = stealth
             r["n"] = i

@@ -161,11 +161,14 @@ def validate_request(body: dict) -> None:
         )
     # arkose 的 origin 就是顶层 url（solve_arkose 的形参叫 page_url）；两个字段名字
     # 不对称，容易让调用方以为该传 page_url —— 这里两个都收，url 优先。
-    url = effective_url(body)
-    if url and not isinstance(url, str):
+    raw_url = body.get("url")
+    if raw_url is None and type_ == "arkose":
+        raw_url = body.get("page_url")
+    if raw_url is not None and not isinstance(raw_url, str):
         # 非字符串（数字/对象）在这里就 400：否则后面 host_of() 会在执行期抛 TypeError → 500。
         raise SolveError(
             ErrorCode.INVALID_REQUEST, "url 必须是 http(s) 绝对地址", stage="validate")
+    url = effective_url(body)
     if not url and type_ not in _SELF_URL:
         raise SolveError(
             ErrorCode.INVALID_REQUEST, f"type={type_} 需要 url", stage="validate")

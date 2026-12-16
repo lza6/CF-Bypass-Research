@@ -385,6 +385,8 @@ def test_cmd_review_all_domains_empty_diff_aggregates_not_reviewed(tmp_path, mon
         raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
 
     monkeypatch.setattr(mod, "run", fake_run)
+    # 未归属检查读真实工作树；本用例只验「全空 diff → NOT-REVIEWED」聚合。
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
     out = tmp_path / "aggregate.md"
     rc = mod.cmd_review(argparse.Namespace(out=str(out)))
     text = out.read_text(encoding="utf-8")
@@ -414,6 +416,7 @@ def test_cmd_review_failed_domain_keeps_going_and_fails_aggregate(tmp_path, monk
         raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
 
     monkeypatch.setattr(mod, "run", fake_run)
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
     out = tmp_path / "aggregate.md"
     stale = tmp_path / "aggregate-site-app.md"
     stale.write_text("VERDICT: PASS\n", encoding="utf-8")
@@ -447,6 +450,7 @@ def test_cmd_review_nonzero_domain_overrides_written_pass(tmp_path, monkeypatch)
         raise AssertionError(f"unexpected subprocess: {cmd[:3]}")
 
     monkeypatch.setattr(mod, "run", fake_run)
+    monkeypatch.setattr(mod, "_review_uncovered", lambda base, paths: [])
     out = tmp_path / "aggregate.md"
     rc = mod.cmd_review(argparse.Namespace(out=str(out)))
     text = out.read_text(encoding="utf-8")

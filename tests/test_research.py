@@ -161,6 +161,8 @@ def test_build_injects_libclang_and_nasm_env(tmp_path, monkeypatch):
     nasm_dir.mkdir()
     (nasm_dir / "nasm.exe").write_bytes(b"MZ fake")
     monkeypatch.delenv("LIBCLANG_PATH", raising=False)
+    monkeypatch.delenv("PROCESSOR_ARCHITECTURE", raising=False)
+    monkeypatch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
     monkeypatch.setattr(research, "_find_libclang", lambda: str(dll_dir / "libclang.dll"))
     monkeypatch.setattr(research, "_find_nasm", lambda: str(nasm_dir / "nasm.exe"))
 
@@ -183,6 +185,8 @@ def test_build_injects_libclang_and_nasm_env(tmp_path, monkeypatch):
         assert str(nasm_dir) in seen["env"]["PATH"]
         assert seen["env"]["PROCESSOR_ARCHITECTURE"] == "AMD64"
         assert seen["env"]["PROCESSOR_ARCHITEW6432"] == "AMD64"
+        assert report["env_injected"]["PROCESSOR_ARCHITECTURE"] == "AMD64"
+        assert report["env_injected"]["PROCESSOR_ARCHITEW6432"] == "AMD64"
 
 
 def test_research_build_refuses_without_upstream(tmp_path, monkeypatch):
