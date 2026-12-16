@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -28,6 +29,48 @@ PROXY = "http://127.0.0.1:10808"
 SOLVE_TIMEOUT = 300
 GAP = 32  # 同站串行间隔（>30s）
 TOKEN = (ROOT / ".env").read_text(encoding="utf-8").split("=", 1)[1].strip()
+REDACTED = "[REDACTED]"
+
+
+def _redact_text(text: str) -> str:
+    """Remove credential-shaped substrings from free-form error text."""
+    text = re.sub(r'(?i)([?\"]?cf_clearance[?\"]?\s*[:=]\s*[?\"]?)[^"\s,;}]+',
+                  rf'\1{REDACTED}', text)
+    return re.sub(r'(?i)(Bearer\s+)\S+', rf'\1{REDACTED}', text)
+
+
+def sanitize_solver_result(result: dict) -> dict:
+    """Keep evidence metadata while removing clearance, token and cookie values."""
+    if not isinstance(result, dict):
+        return {"ok": False, "error": "invalid-solver-response"}
+    out = dict(result)
+    for key in ("cf_clearance", "token"):
+        value = out.pop(key, None)
+        if isinstance(value, str):
+            out[f"{key}_len"] = len(value)
+            out[key] = REDACTED
+    cookies = out.get("cookies")
+    if isinstance(cookies, dict):
+        out["cookie_names"] = list(cookies)
+        out["cookies"] = {name: REDACTED for name in cookies}
+    cookie_list = out.get("cookie_list")
+    if isinstance(cookie_list, list):
+        clean = []
+        for item in cookie_list:
+            if not isinstance(item, dict):
+                clean.append(item)
+                continue
+            row = dict(item)
+            value = row.get("value")
+            if isinstance(value, str):
+                row["value_len"] = len(value)
+                row["value"] = REDACTED
+            clean.append(row)
+        out["cookie_list"] = clean
+    for key in ("detail", "error", "body"):
+        if isinstance(out.get(key), str):
+            out[key] = _redact_text(out[key])
+    return out
 
 
 def log(msg: str) -> None:
@@ -67,7 +110,7 @@ def solve_once(port: int) -> dict:
     try:
         body = json.load(urllib.request.urlopen(req, timeout=SOLVE_TIMEOUT))
         body["_elapsed"] = round(time.monotonic() - t0, 1)
-        return body
+        return sanitize_solver_result(body)
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:300]
         return {"ok": False, "http": e.code, "body": detail,
@@ -86,7 +129,7 @@ def run_arm(name: str, stealth: bool, times: int, port: int) -> list[dict]:
             return [{"arm": name, "ok": False, "error": "solver-not-ready"}]
         for i in range(1, times + 1):
             log(f"{name} 第 {i}/{times} 次求解…")
-            r = solve_once(port)
+            r = sanitize_solver_result(solve_once(port))
             r["arm"] = name
             r["stealth"] = stealth
             r["n"] = i

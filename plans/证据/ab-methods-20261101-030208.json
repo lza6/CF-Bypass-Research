@@ -3,7 +3,7 @@
     "cfsolve": {
       "attempts": 3,
       "success": 0,
-      "success_rate": 0.0,
+      "success_rate": 0,
       "avg_ok_sec": null,
       "min_ok_sec": null,
       "max_ok_sec": null
@@ -19,7 +19,7 @@
     "camoufox": {
       "attempts": 3,
       "success": 3,
-      "success_rate": 1.0,
+      "success_rate": 1,
       "avg_ok_sec": 18.74,
       "min_ok_sec": 15.87,
       "max_ok_sec": 21.12
@@ -50,10 +50,11 @@
     {
       "ok": true,
       "elapsed": 60.91,
-      "product": "Cr0BtTmSzl8-",
+      "product": "[REDACTED]",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64",
       "method": "pydoll",
-      "site": "https://steamdb.info/"
+      "site": "https://steamdb.info/",
+      "product_present": true
     },
     {
       "ok": false,
@@ -65,37 +66,41 @@
     {
       "ok": true,
       "elapsed": 88.12,
-      "product": "ChCD3x9eG_YE",
+      "product": "[REDACTED]",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64",
       "method": "pydoll",
-      "site": "https://www.udemy.com/"
+      "site": "https://www.udemy.com/",
+      "product_present": true
     },
     {
       "ok": true,
       "elapsed": 21.12,
-      "product": "CkUs88gRIkhJ",
+      "product": "[REDACTED]",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64",
       "error": "",
       "method": "camoufox",
-      "site": "https://steamdb.info/"
+      "site": "https://steamdb.info/",
+      "product_present": true
     },
     {
       "ok": true,
       "elapsed": 19.23,
-      "product": "Cs6q6v_Sldbs",
+      "product": "[REDACTED]",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64",
       "error": "",
       "method": "camoufox",
-      "site": "https://www.glassdoor.com/"
+      "site": "https://www.glassdoor.com/",
+      "product_present": true
     },
     {
       "ok": true,
       "elapsed": 15.87,
-      "product": "CuOcJabwKxtZ",
+      "product": "[REDACTED]",
       "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64",
       "error": "",
       "method": "camoufox",
-      "site": "https://www.udemy.com/"
+      "site": "https://www.udemy.com/",
+      "product_present": true
     }
   ]
 }

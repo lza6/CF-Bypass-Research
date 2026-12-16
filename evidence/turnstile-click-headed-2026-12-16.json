@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-12-16T11:27:26+0800",
+  "sitekey": "3x00000000000000000000FF",
+  "mode": "headed",
+  "browser_factory": "production_default",
+  "ok": true,
+  "elapsed_s": 68.11,
+  "token_present": true,
+  "token_len": 21,
+  "token_field": "cf-turnstile-response",
+  "error_code": null,
+  "message": null
+}

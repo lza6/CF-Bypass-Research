@@ -29,6 +29,24 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solver"))
 
 
+def build_payload(*, sitekey: str, headed: bool, result: dict, elapsed: float) -> dict:
+    """Describe the outcome without writing even a prefix of the token."""
+    token = str(result.get("token") or "")
+    return {
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "sitekey": sitekey,
+        "mode": "headed" if headed else "headless",
+        "browser_factory": "production_default",
+        "ok": bool(token),
+        "elapsed_s": round(elapsed, 2),
+        "token_present": bool(token),
+        "token_len": len(token),
+        "token_field": result.get("token_field"),
+        "error_code": result.get("error_code"),
+        "message": result.get("message"),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sitekey", default="3x00000000000000000000FF")
@@ -37,29 +55,29 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=90.0)
     ap.add_argument("--headed", action="store_true", help="有头浏览器（验证 headed 下点击坐标）")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--json-out", default="", help="可选：把同一份已脱敏结果写入 JSON 文件")
     args = ap.parse_args()
 
     try:
-        from camoufox.sync_api import Camoufox
+        import camoufox  # noqa: F401
     except ImportError:
         print("camoufox 未安装：pip install camoufox && python -m camoufox fetch", file=sys.stderr)
         return 2
 
     import service as svc
 
-    proxy = None
+    proxy_pool = None
     if args.proxy:
-        proxy = {"server": args.proxy, "bypass": "127.0.0.1,localhost"}
+        from proxypool import ProxyPool
 
-    def factory(*, headless):
-        return Camoufox(headless=headless, proxy=proxy)
+        proxy_pool = ProxyPool([args.proxy])
 
     with tempfile.TemporaryDirectory(prefix="ts-click-probe-") as cache_dir:
         solver = svc.Solver(
             headless=not args.headed,
-            browser_factory=factory,
             cache_dir=cache_dir,
             token="probe",
+            proxy_pool=proxy_pool,
         )
         t0 = time.monotonic()
         try:
@@ -75,15 +93,11 @@ def main() -> int:
             elapsed = time.monotonic() - t0
             solver.close()
 
-    payload = {
-        "sitekey": args.sitekey,
-        "ok": ok,
-        "elapsed_s": round(elapsed, 2),
-        "token_prefix": str(result.get("token") or "")[:16],
-        "token_field": result.get("token_field"),
-        "error_code": result.get("error_code"),
-        "message": result.get("message"),
-    }
+    payload = build_payload(sitekey=args.sitekey, headed=args.headed, result=result, elapsed=elapsed)
+    if args.json_out:
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload, ensure_ascii=False) if args.json else payload)
     return 0 if ok else 1
 

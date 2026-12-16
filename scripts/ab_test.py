@@ -32,6 +32,12 @@ except Exception:  # noqa: BLE001
     pass
 
 
+def product_metadata(value: str | None) -> dict:
+    """Describe a credential-bearing product without persisting any prefix."""
+    value = value or ""
+    return {"product_present": bool(value), "product_len": len(value)}
+
+
 def method_cfsolve(binary: str, profile: str):
     from cfsolve_backend import CfsolveBackend
 
@@ -47,7 +53,7 @@ def method_cfsolve(binary: str, profile: str):
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}",
                     "elapsed": round(time.monotonic() - t0, 2)}
         return {"ok": True, "elapsed": out.get("elapsed", round(time.monotonic() - t0, 2)),
-                "product": (out.get("cf_clearance") or out.get("token") or "")[:12],
+                **product_metadata(out.get("cf_clearance") or out.get("token")),
                 "ua": (out.get("user_agent") or "")[:40]}
 
     return run
@@ -68,7 +74,7 @@ def method_pydoll(chrome: str, headless: bool):
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}",
                     "elapsed": round(time.monotonic() - t0, 2)}
         return {"ok": True, "elapsed": out.get("elapsed", round(time.monotonic() - t0, 2)),
-                "product": (out.get("cf_clearance") or "")[:12],
+                **product_metadata(out.get("cf_clearance")),
                 "ua": (out.get("user_agent") or "")[:40]}
 
     return run
@@ -103,7 +109,7 @@ def method_camoufox(os_persona: str):
                     time.sleep(0.15)
                 ua = page.evaluate("navigator.userAgent")
                 return {"ok": bool(clearance), "elapsed": round(time.monotonic() - t0, 2),
-                        "product": clearance[:12], "ua": (ua or "")[:40],
+                        **product_metadata(clearance), "ua": (ua or "")[:40],
                         "error": "" if clearance else "45s 内无 cf_clearance"}
             finally:
                 try:

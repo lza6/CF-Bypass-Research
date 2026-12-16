@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import json
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_repo_hygiene.py"
@@ -83,3 +84,42 @@ def test_hygiene_script_real_repo_is_clean():
                        capture_output=True)
     out = r.stdout.decode("utf-8", errors="replace")
     assert r.returncode == 0, out + r.stderr.decode(errors="replace")
+
+
+def test_hygiene_script_flags_evidence_secrets_without_echoing_values(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "evidence"
+    evidence.mkdir()
+    secret = "SENSITIVE-CLEARANCE-VALUE-0123456789"
+    (evidence / "bad.json").write_text(json.dumps({
+        "cf_clearance": secret,
+        "cookie_list": [{"name": "cf_clearance", "value": secret, "domain": ".example.com"}],
+    }), encoding="utf-8")
+    _git(repo, "add", "evidence/bad.json")
+    _git(repo, "commit", "-qm", "bad evidence")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "evidence/bad.json#/cf_clearance" in out
+    assert "/cookie_list/0/value" in out
+    assert secret not in out
+
+
+def test_hygiene_script_flags_ab_credential_prefix(tmp_path):
+    repo = _init_repo(tmp_path)
+    evidence = repo / "plans" / "证据"
+    evidence.mkdir(parents=True)
+    (evidence / "ab-methods-test.json").write_text(
+        json.dumps({"results": [{"product": "abcdef123456"}]}), encoding="utf-8"
+    )
+    _git(repo, "add", "plans/证据/ab-methods-test.json")
+    _git(repo, "commit", "-qm", "bad ab evidence")
+
+    r = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True)
+    out = r.stdout.decode("utf-8", errors="replace")
+
+    assert r.returncode == 1
+    assert "ab-methods-test.json#/results/0/product" in out
+    assert "abcdef123456" not in out

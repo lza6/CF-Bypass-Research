@@ -21,9 +21,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 # 命中即违规的跟踪路径模式（按顺序匹配，命中即报）。
 PATTERNS = (
@@ -34,6 +36,61 @@ PATTERNS = (
     re.compile(r"\.log$"),                 # 运行日志
     re.compile(r"(^|/)__pycache__/"),      # 字节码缓存
 )
+
+EVIDENCE_PREFIXES = ("evidence/", "plans/证据/")
+EVIDENCE_SUFFIXES = (".json", ".txt", ".md")
+REDACTED = {"", "[REDACTED]", "REDACTED", "<redacted>"}
+SAFE_TEST_MARKERS = ("XXXX.DUMMY.TOKEN",)
+COOKIE_TEXT = re.compile(r'cf_clearance\s*=\s*["\']?([A-Za-z0-9_.-]{20,})', re.IGNORECASE)
+
+
+def _secret_value(value: object, minimum: int = 20) -> bool:
+    return (
+        isinstance(value, str)
+        and value not in REDACTED
+        and len(value) >= minimum
+        and not value.startswith(SAFE_TEST_MARKERS)
+    )
+
+
+def evidence_secret_hits(path: str, text: str) -> list[str]:
+    """Return field locations only; never include credential values in diagnostics."""
+    hits: list[str] = []
+    if path.endswith(".json"):
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            return hits
+
+        def walk(value: object, pointer: str) -> None:
+            if isinstance(value, list):
+                for index, item in enumerate(value):
+                    walk(item, f"{pointer}/{index}")
+                return
+            if not isinstance(value, dict):
+                return
+            name = str(value.get("name", "")).lower()
+            if name == "cf_clearance" and _secret_value(value.get("value")):
+                hits.append(f"{path}#{pointer}/value (value hidden)")
+            for key, item in value.items():
+                child = f"{pointer}/{key}"
+                lowered = key.lower()
+                if lowered == "cookies" and isinstance(item, dict):
+                    for cookie, cookie_value in item.items():
+                        if _secret_value(cookie_value):
+                            hits.append(f"{path}#{child}/{cookie} (value hidden)")
+                    continue
+                if lowered in {"cf_clearance", "token"} and _secret_value(item):
+                    hits.append(f"{path}#{child} (value hidden)")
+                if lowered == "product" and _secret_value(item, minimum=8):
+                    hits.append(f"{path}#{child} (credential prefix hidden)")
+                walk(item, child)
+
+        walk(data, "")
+    else:
+        for match_no, _ in enumerate(COOKIE_TEXT.finditer(text), start=1):
+            hits.append(f"{path}#cookie-assignment-{match_no} (value hidden)")
+    return hits
 
 
 def tracked_files() -> list[str]:
@@ -56,20 +113,34 @@ def tracked_files() -> list[str]:
 def main() -> int:
     files = tracked_files()
     hits: list[str] = []
+    secret_hits: list[str] = []
     for f in files:
         if any(p.search(f) for p in PATTERNS):
             hits.append(f)
+        if f.startswith(EVIDENCE_PREFIXES) and f.lower().endswith(EVIDENCE_SUFFIXES):
+            path = Path(f)
+            if path.is_file():
+                secret_hits.extend(
+                    evidence_secret_hits(f, path.read_text(encoding="utf-8", errors="ignore"))
+                )
 
-    if not hits:
+    if not hits and not secret_hits:
         print(f"[OK] 仓库干净：{len(files)} 个跟踪文件中无运行产物")
         return 0
 
-    print(f"FAIL：{len(hits)} 个被跟踪的运行产物（应为可再生/运行态文件，不该入库）：\n")
-    for f in hits:
-        print(f"  {f}")
-    print("\n修复（--cached 只解除跟踪、保留工作区文件）：")
-    print("  git rm --cached " + " ".join(f'"{f}"' for f in hits))
-    print("\n并在提交信息里注明出库原因（参见 plans/证据/README.md 三条硬规则）。")
+    if secret_hits:
+        print(f"FAIL：{len(secret_hits)} 处证据凭据未脱敏（只显示字段路径）：\n")
+        for hit in secret_hits:
+            print(f"  {hit}")
+        print("\n修复：删除/替换原值，保留长度与元数据后重跑本门禁。\n")
+    if hits:
+        print(f"FAIL：{len(hits)} 个被跟踪的运行产物（应为可再生/运行态文件，不该入库）：\n")
+        for f in hits:
+            print(f"  {f}")
+        print("\n修复（--cached 只解除跟踪、保留工作区文件）：")
+        print("  git rm --cached " + " ".join(f'"{f}"' for f in hits))
+        print("\n并在提交信息里注明出库原因（参见 plans/证据/README.md 三条硬规则）。")
+
     return 1
 
 
