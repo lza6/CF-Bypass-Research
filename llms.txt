@@ -1,0 +1,27 @@
+# CF Solver
+
+> CF Solver is a self-hosted Cloudflare clearance and Turnstile token service.
+> It uses protocol and browser backends, returns tokens or clearance cookies through a local HTTP API,
+> and publishes benchmark limits, security boundaries and known limitations alongside the documentation.
+
+## Pages
+
+- [首页](https://lza6.github.io/CF-Bypass-Research/)
+- [原理](https://lza6.github.io/CF-Bypass-Research/how-it-works/)
+- [实测](https://lza6.github.io/CF-Bypass-Research/benchmarks/)
+- [文档](https://lza6.github.io/CF-Bypass-Research/docs/)
+- [安全](https://lza6.github.io/CF-Bypass-Research/security/)
+- [版本记录](https://lza6.github.io/CF-Bypass-Research/changelog/)
+- [Home](https://lza6.github.io/CF-Bypass-Research/en/)
+- [How it works](https://lza6.github.io/CF-Bypass-Research/en/how-it-works/)
+- [Benchmarks](https://lza6.github.io/CF-Bypass-Research/en/benchmarks/)
+- [Docs](https://lza6.github.io/CF-Bypass-Research/en/docs/)
+- [Security](https://lza6.github.io/CF-Bypass-Research/en/security/)
+- [Changelog](https://lza6.github.io/CF-Bypass-Research/en/changelog/)
+
+## Machine-readable
+
+- [Sitemap](https://lza6.github.io/CF-Bypass-Research/sitemap.xml)
+- [Robots policy](https://lza6.github.io/CF-Bypass-Research/robots.txt)
+
+English and Chinese pages describe the same product. Benchmarks are dated measurements, not guarantees.
