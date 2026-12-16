@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-15T12:18:14.693Z",
+  "generatedAt": "2026-12-16T12:33:40.696Z",
   "pages": [
     {
       "route": "/",
@@ -94,7 +94,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/2rwrpr5m4t0ch.css",
+      "href": "/CF-Bypass-Research/_next/static/chunks/3hdf82kp1f-ce.css",
       "status": 200
     },
     {
@@ -122,11 +122,11 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/0itvob6fdz2d5.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/16sdtvrqw-5_4.js",
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/3uvnd4mgm4177.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/1ldxyv_cj_p5j.js",
       "status": 200
     },
     {
@@ -209,18 +209,23 @@
     "url": "http://127.0.0.1:3103/CF-Bypass-Research/does-not-exist-check/",
     "status": 404,
     "hrefs": [
-      "/CF-Bypass-Research/_next/static/chunks/2rwrpr5m4t0ch.css",
+      "/CF-Bypass-Research/_next/static/chunks/3hdf82kp1f-ce.css",
       "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js",
       "/CF-Bypass-Research/_next/static/chunks/40wec9cq5kuxs.js",
       "/CF-Bypass-Research/_next/static/chunks/23e6jep2anmtk.js",
       "/CF-Bypass-Research/_next/static/chunks/2dgomwkxu2e4v.js",
       "/CF-Bypass-Research/_next/static/chunks/turbopack-31a7019egelp3.js",
-      "/CF-Bypass-Research/_next/static/chunks/3qfy96eoyh-ek.js",
+      "/CF-Bypass-Research/_next/static/chunks/1tuklb3whi74d.js",
       "/CF-Bypass-Research/_next/static/chunks/0cz1d0mv5g_q7.js",
       "/CF-Bypass-Research/",
+      "/CF-Bypass-Research/how-it-works/",
+      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/docs/",
+      "/CF-Bypass-Research/security/",
+      "/CF-Bypass-Research/changelog/",
       "/CF-Bypass-Research/en/"
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-15T12:18:14.858Z"
+  "measuredAt": "2026-12-16T12:33:41.154Z"
 }

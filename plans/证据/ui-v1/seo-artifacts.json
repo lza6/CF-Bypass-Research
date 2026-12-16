@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-14",
+  "measuredAt": "2026-12-16",
   "siteUrl": "https://ci.cf-solver.dev/CF-Bypass-Research",
   "placeholder": false,
   "indexable": [
@@ -29,6 +29,7 @@
     "/og/zh.png",
     "/og/en.png"
   ],
+  "llms": "/llms.txt",
   "assertions": [
     "canonical equals the sitemap URL",
     "3 hreflang alternates per page, zh-CN and en differ",
@@ -36,6 +37,7 @@
     "twitter:card is summary_large_image",
     "JSON-LD parses and carries @type/@graph",
     "robots.txt declares the sitemap and disallows /styleguide/",
-    "no /:3000 placeholder origin outside placeholder builds"
+    "no /:3000 placeholder origin outside placeholder builds",
+    "llms.txt lists every indexable URL plus sitemap and robots"
   ]
 }

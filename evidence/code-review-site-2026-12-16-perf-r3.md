@@ -1,0 +1,25 @@
+# 独立代码复审
+
+- generated_at: 2026-12-16T12:47:31
+- duration_sec: 324.2
+- diff_bytes: 61438
+- untracked_included: (none)
+- exit_code: 0
+
+---
+
+P0: none
+
+P1 | scripts/check_repo_hygiene.py:66 | `evidence_secret_hits` only inspects JSON structurally (keys `cf_clearance`/`token`/`product`, `cookies` dict, `name`+`value` pairs); it never applies `COOKIE_TEXT` to string values in JSON, while `.md`/`.txt` files are scanned for `cf_clearance=...`. `cookie_list` entries whose `name` is not literally `cf_clearance` (e.g. `__cf_bm`) are also not flagged, even though the equivalent `cookies` dict form is. JSON parse failures return zero hits silently. | An evidence JSON like `{"headers":{"set-cookie":["cf_clearance=eyJ...; Path=/"]}}` or `{"cookie_list":[{"name":"__cf_bm","value":"live-secret-..."}]}` passes the gate and CI prints “仓库干净”, while the same secret in a `.md` file is caught — operators are told the evidence is clean when it isn't. | Run `COOKIE_TEXT` over every string value reached by `walk`, flag any `name`/`value` dict (or `cookies` value) that is non-redacted and ≥20 chars regardless of cookie name, and fail (or warn loudly) when an evidence `.json` cannot be parsed instead of returning `[]`.
+
+P2 | scripts/r1_stealth_ab.py:132 | `run_arm` calls `sanitize_solver_result(solve_once(port))`, but `solve_once` already returns `sanitize_solver_result(body)`; the second pass treats `"[REDACTED]"` as a value and overwrites `cf_clearance_len` / `token_len` / `cookie_list[*].value_len` with `len("[REDACTED]") == 10`. | After this change every successful arm records `cf_clearance_len: 10`, losing the real token length the evidence was meant to preserve; the new unit test only calls the sanitizer once so it doesn't catch it. | Make `sanitize_solver_result` idempotent (skip fields already equal to `[REDACTED]`, keep existing `*_len`), and sanitize in exactly one place (either inside `solve_once` or in `run_arm`, not both).
+
+P2 | .github/workflows/ci.yml:184 | The “Install pinned Rust toolchain” step runs `rustup toolchain install` with no toolchain argument (rustup requires `<toolchain>...`) and there is no `rust-toolchain.toml`/explicit version; the non-zero exit is masked because the following `rustc --version` / `cargo --version` reset `$LASTEXITCODE`. `choco install nasm llvm` is also unpinned. | The job’s stated goal is a SHA-pinned Windows binary, yet the build silently uses whatever default toolchain and compiler/linker versions the runner image happens to have; artifact hashes and `manifest.json` tool versions drift across runs, and a rustup/runner-image change can break the build without any workflow change. | Install a specific version (`rustup toolchain install 1.xx.y --profile minimal` + `rustup override set` or a `rust-toolchain.toml`), check `$LASTEXITCODE` after each native command, and pin choco versions (`--version X.Y.Z`).
+
+P2 | tests/test_research.py:184 | The new assertions `seen["env"]["PROCESSOR_ARCHITECTURE"] == "AMD64"` do not prove injection: on a Windows runner `os.environ` already contains `PROCESSOR_ARCHITECTURE=AMD64`, so `if not env.get(name)` in `research.py` is false, nothing is injected, yet the assertion still passes from the inherited environment. | The new injection branch is never actually exercised on Windows; if the code were deleted or mis-keyed, this test would stay green. | Clear the variables with `monkeypatch.delenv("PROCESSOR_ARCHITECTURE", raising=False)` (and the W6432 one) before calling `cmd_build`, then assert both are present in `report["env_injected"]` as well as in `seen["env"]`.
+
+P2 | site/scripts/gen-llms.mjs:41 | Writes to relative `out/llms.txt` (CWD-dependent) instead of a path derived from the script location as sibling scripts do via `OUT`, and hardcodes the 12 routes separately from `check-out.mjs`’s `indexable` list. | Running `node site/scripts/gen-llms.mjs` from the repo root creates a stray `<root>/out/llms.txt` and leaves `site/out/llms.txt` missing, so `verify:out` fails with “missing out/llms.txt”; any future route added to the site must be edited in two places or postbuild fails. | Resolve the output path from `import.meta.url` (`new URL('../out/llms.txt', import.meta.url)`), `mkdirSync` the parent, and source the route list from the same shared definition used by `check-out.mjs` (or drop the duplicated list and assert against the built pages).
+
+P2 | scripts/r1_stealth_ab.py:36 | `_redact_text` only masks `cf_clearance=...` and `Bearer ...`; solver error bodies echoing `token=...`, `"token":"..."`, or other cookie assignments (`__cf_bm=...`) pass through unchanged into `detail`/`error`/`body`. | A 4xx/5xx body such as `{"token":"eyJhbGciOi..."}` (without the `Bearer ` prefix) is stored verbatim in the evidence JSON; the hygiene gate also won’t flag it because the key is `body`, not `token`. | Extend `_redact_text` to cover `token\s*[:=]`, generic `name=value` cookie pairs present in the solver response, or better, avoid persisting `body`/`error` strings and record only status code + message id. |
+
+VERDICT: FAIL
