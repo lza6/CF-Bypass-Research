@@ -1,4 +1,4 @@
 :HL["/CF-Bypass-Research/_next/static/chunks/28tiql4f_mdef.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"q-P_Zh4E14gElIjjJtMnw","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"J21LgOY29N2aV4CHcZcfK","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
