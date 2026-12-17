@@ -112,35 +112,6 @@ def test_resources_read_notice():
     assert "NPOSL-3.0" in text and "captcha-solver" in text
 
 
-def test_resources_list_includes_health():
-    resources = _call("resources/list")["result"]["resources"]
-    assert any(r["uri"] == "cf://health" and r["mimeType"] == "application/json"
-               for r in resources)
-
-
-def test_resources_read_health_uses_client():
-    fake = FakeClient()
-    out = mcp_server.handle_request({
-        "jsonrpc": "2.0", "id": 9, "method": "resources/read",
-        "params": {"uri": "cf://health"},
-    }, client=fake)
-    assert fake.calls == [("health", {})]
-    assert json.loads(out["result"]["contents"][0]["text"]) == {"ok": True, "state": "ready"}
-
-
-def test_resources_read_health_reports_client_error():
-    class Down(FakeClient):
-        def health(self):
-            raise client_mod.SolverClientError("服务不可达", status=0, code="", stage="")
-
-    out = mcp_server.handle_request({
-        "jsonrpc": "2.0", "id": 10, "method": "resources/read",
-        "params": {"uri": "cf://health"},
-    }, client=Down())
-    assert out["result"]["contents"] == []
-    assert "服务不可达" in out["result"]["error"]
-
-
 def test_parse_error_line_is_reported():
     # main() 的解析错误路径是纯逻辑，这里直接复用 JSONDecodeError 分支的等价断言。
     with pytest.raises(json.JSONDecodeError):

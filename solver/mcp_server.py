@@ -195,19 +195,9 @@ def handle_request(req: dict, client: SolverClient | None = None) -> dict | None
              "mimeType": "text/markdown", "description": "求解服务 API 契约"},
             {"uri": "cf://notice", "name": "NOTICE",
              "mimeType": "text/plain", "description": "第三方来源与许可证"},
-            {"uri": "cf://health", "name": "health",
-             "mimeType": "application/json",
-             "description": "求解服务实时健康状态（同 cf_health 工具）"},
         ]})
     if method == "resources/read":
         uri = str(params.get("uri") or "")
-        if uri == "cf://health":
-            try:
-                payload = (client or SolverClient()).health()
-            except SolverClientError as e:
-                return ok({"contents": [], "error": str(e)})
-            return ok({"contents": [{"uri": uri, "mimeType": "application/json",
-                                     "text": json.dumps(payload, ensure_ascii=False)}]})
         files = {"cf://docs/index": ROOT / "docs" / "00-索引.md",
                  "cf://docs/api": ROOT / "docs" / "API.md",
                  "cf://notice": ROOT / "NOTICE"}

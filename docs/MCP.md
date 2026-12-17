@@ -53,17 +53,6 @@ python run.py mcp
 **刻意不做**：`createTask/getTaskResult`（兼容层）、`shutdown`（运维面）、任何写入/管理工具。
 MCP 是只读调用面，不是管理后台。
 
-## 资源（resources）
-
-除工具外还暴露 4 个只读 resource，客户端支持时可直接读：
-
-| URI | 内容 |
-|---|---|
-| `cf://docs/index` | `docs/00-索引.md` |
-| `cf://docs/api` | `docs/API.md` |
-| `cf://notice` | `NOTICE`（第三方来源与许可证） |
-| `cf://health` | 求解服务实时健康状态（同 `cf_health` 工具，JSON；服务不可达时返回空 contents + error） |
-
 ## 安全
 
 - token 只从 `CF_SOLVE_TOKEN` 或 `.env` **读取**，不生成、不回显、不写日志。
