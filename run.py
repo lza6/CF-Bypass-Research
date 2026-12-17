@@ -587,7 +587,8 @@ def cmd_review(a):
         ("core-detect", ["solver/detect.py"]),
         ("core-mcp", ["solver/client.py", "solver/mcp_server.py", "solver/ratelimit.py"]),
         ("core-runtime", ["solver/prewarm.py", "solver/auth.py", "solver/bootstrap.py",
-                          "solver/backends.py", "solver/errors.py"]),
+                          "solver/backends.py", "solver/errors.py",
+                          "solver/pydoll_backend.py"]),
         # runtime 原为 gocfsolve+run.py+.github+site 一大块：单次 78KB、24 分钟，
         # 逼近 1800s 超时；拆成三块，每块 diff 更小、失败可定位。
         # .github 只点名 ci.yml：整个目录会和 site-tooling 的 site-ci.yml 重叠，
