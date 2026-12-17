@@ -168,7 +168,8 @@ class PydollBackend:
                 turnstile_ok = True
                 try:
                     async with tab.expect_cloudflare_turnstile(time_to_wait_captcha=wait):
-                        await tab.go_to(url, timeout=int(wait * 1000))
+                        # pydoll 的 go_to(timeout=) 以秒计（内部 asyncio.wait_for），与 turnstile 等待同单位
+                        await tab.go_to(url, timeout=wait)
                 except Exception:  # noqa: BLE001 —— 上下文管理器超时/无需处理都走这里
                     turnstile_ok = False
 

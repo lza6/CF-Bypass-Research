@@ -649,7 +649,9 @@ def cmd_review(a):
             "本域只列测试文件；它们覆盖的生产改动（arkose url/page_url、verify_payload 透传、"
             "post_fetch/pre_actions 形状 400、check_target SSRF 守卫与 handle_compat_bypass 接线）"
             "位于同一提交范围的 solver/multicaptcha.py、solver/compat.py、solver/service.py，"
-            "属 service 域，已另行复审。"
+            "属 service 域，已另行复审。pydoll_backend.py 的 go_to(timeout=) 秒级修正属 "
+            "core-runtime 域，已另行复审；pydoll 3.0.0 契约：go_to timeout 与 "
+            "time_to_wait_captcha 均以秒计。"
         ),
         "site-app": (
             "页头/页脚/导航链接统一经 lib/paths.withBasePath；Next.js 会给 metadata 图片 URL "
@@ -659,6 +661,11 @@ def cmd_review(a):
         "site-tooling": (
             "site/scripts 与 site/tests 配合 site/package.json 与 .github/workflows/site-ci.yml "
             "使用；根目录 scripts/ 属于 scripts 域。"
+        ),
+        "runtime-go": (
+            "docker-compose.yml 与 Dockerfile 的镜像 tag 6.9.1 属 v6.9.1 发版同批版本 bump："
+            "git tag v6.9.1、CHANGELOG [6.9.1]、docs/facts.json version 6.9.1 都在 v6.9.0..HEAD "
+            "范围内，只是不在本域切片里。"
         ),
     }
     review_base = str(getattr(a, "review_base", "") or "").strip()

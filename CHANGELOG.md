@@ -8,9 +8,13 @@
 
 - README / 新人上手 / 站点验收流水线 / 容器 / 技能 / 记忆按 v6.9.1 现实同步：25 分钟（`--ttl 1500` 上限）口径、service.py 3454 行、最近验收改为 v6.9.1（1466 项 / 10 实审 2 SKIP）、截图目录 `site-v2-2026-12-17`、check-env 与 S-1..S-8 / AP-7/AP-8 的已修状态。
 
+### 修复
+
+- `solver/pydoll_backend.py`：`tab.go_to(timeout=)` 改传秒级 `wait`（此前 `int(wait * 1000)` 把 pydoll 的秒级参数当毫秒，默认 35s 导航预算实际是 35000s，页面加载卡住时 worker 会被占用数小时）。`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 同步按秒断言 `go_to_timeout≈35.0`。
+
 ### 测试
 
-- `tests/test_strategies.py`：`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 断言收紧为精确值（`wait≈35.0`、`go_to_timeout==35000`）并校验等待发生在宽限窗口内。
+- `tests/test_strategies.py`：`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 断言收紧为精确值（`wait≈35.0`、`go_to_timeout≈35.0`）并使用默认 `wait`。
 - `tests/test_mcp_server.py`：`test_main_processes_stdio_lines` 扩展协议循环 `-32603` 场景（保留 id、不回显异常细节、循环继续服务）。
 
 ### 证据

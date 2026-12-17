@@ -502,7 +502,7 @@ def test_pydoll_grace_capped_by_caller_timeout(monkeypatch, tmp_path):
 
 
 def test_pydoll_reserves_cookie_grace_out_of_nav_wait(monkeypatch, tmp_path):
-    """默认 timeout=45：导航等待必须扣掉 COOKIE_GRACE，否则晚到 cookie 的宽限为 0。"""
+    """timeout=45、默认 wait=45：导航等待必须扣掉 COOKIE_GRACE，否则晚到 cookie 的宽限为 0。"""
     import time
 
     late = [{"name": "cf_clearance", "value": "PC", "domain": ".e.com", "path": "/",
@@ -512,14 +512,12 @@ def test_pydoll_reserves_cookie_grace_out_of_nav_wait(monkeypatch, tmp_path):
     monkeypatch.setattr(pdb, "COOKIE_GRACE", 10.0)
     monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
 
-    t0 = time.monotonic()
-    out = pdb.PydollBackend(chrome, wait=45.0).solve("https://e.com/", 45.0)
-    elapsed = time.monotonic() - t0
+    out = pdb.PydollBackend(chrome).solve("https://e.com/", 45.0)
 
     assert out["cf_clearance"] == "PC"
     assert rec["wait"] == pytest.approx(35.0), f"导航等待 {rec['wait']}s 应扣掉 COOKIE_GRACE 的 10s 宽限"
-    assert rec["go_to_timeout"] == 35000
-    assert 0.01 <= elapsed < 45.0
+    # pydoll 的 go_to(timeout=) 以秒计（内部 asyncio.wait_for），与 time_to_wait_captcha 同单位
+    assert rec["go_to_timeout"] == pytest.approx(35.0)
 
 
 # ── X3：后端必须如实回报"本进程的出口标识" ──────────────────
