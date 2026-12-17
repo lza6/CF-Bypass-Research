@@ -1,4 +1,4 @@
-"""pydoll 后端：用「零 WebDriver」的 CDP 直连 Chrome 来过盾。
+r"""pydoll 后端：用「零 WebDriver」的 CDP 直连 Chrome 来过盾。
 
 为什么单独做成**后端**而不是"引擎"：
   · 我们已有的引擎抽象（`solver/engines.py`）要求返回 Playwright 兼容的 browser 对象，
@@ -16,12 +16,16 @@
   · **headless 模式下 UA 会带 `HeadlessChrome`**（实测本机 Chrome 156 就是这样），
     这本身就是强检测信号 → 生产上应尽量 `headless=False`（服务器上配 xvfb）。
   · 只能拿 cookie 类产物（cf_clearance / aws-waf-token）；一次性 token 需要额外的 JS 取值逻辑，暂不支持。
+  · **Turnstile 点击后 cookie 晚到**：`expect_cloudflare_turnstile()` 在点击 checkbox 后
+    立即返回，`cf_clearance` 还要约 3s 才下发（2026-12-17 真机实测）。`_solve_async`
+    在退出上下文后按 `COOKIE_GRACE` 有界轮询，立刻读会把成功误报成 UNSOLVED。
   · **CDP 点击的 screen 坐标**：Chromium 的 `Input.dispatchMouseEvent` 会让页面看到的
-    `screenX/screenY` 等于 `clientX/clientY`（chromium 40280325），Turnstile 会检查这个差值。
-    `expect_cloudflare_turnstile()` 正是走这条点击路径，因此 pydoll 在 managed 站上的失败
-    未必是"选择器没找到"。该结论来自参考实现（`D:\参考项目\...\Mr-Groundhog__cf_shield`
-    的 `turnstile_patch/script.js`，其作者实测后给 MouseEvent/PointerEvent 的 screen 坐标
-    加了偏移），本仓库尚未复现；补丁形态需另做同站双臂 A/B 才能采纳。
+    `screenX/screenY` 等于 `clientX/clientY`（chromium 40280325），参考实现
+    （`Mr-Groundhog__cf_shield`）实测后给 MouseEvent/PointerEvent 的 screen 坐标加了偏移，
+    并称 Turnstile 会检查这个差值。2026-12-17 同站双臂 A/B（managed 练习页，每臂 2 次）：
+    `Tab.execute_command` 可发 `Page.addScriptToEvaluateOnNewDocument`、导航前注入能到达
+    跨源 iframe（本地两源页面已验证），但基线补上 cookie 宽限等待后即可通过，注入补丁
+    无可见收益 → 不采纳补丁；该缺陷在需要行为验证的站上是否成立仍未证实。
 """
 
 from __future__ import annotations
@@ -36,6 +40,11 @@ try:  # 包导入
 except ImportError:  # 直接以脚本运行
     from backends import DEFAULT_COOKIE_TTL, BackendId, derive_ttl  # type: ignore[no-redef]
     from errors import ErrorCode, SolveError  # type: ignore[no-redef]
+
+#: expect_cloudflare_turnstile() 在点击后立刻返回，而 cf_clearance 还要几秒才下发
+#: （2026-12-17 实测约 3s）；退出上下文后有界轮询的宽限与间隔。
+COOKIE_GRACE = 10.0
+COOKIE_POLL_INTERVAL = 0.5
 
 #: Windows / Linux 上 Chrome 的常见安装位置（找不到时让用户显式传 --chrome-path）
 DEFAULT_CHROME_CANDIDATES = (
@@ -133,9 +142,9 @@ class PydollBackend:
                 hint="pip install pydoll-python，并用 --chrome-path 指定 chrome(.exe) 路径",
             )
         wait = min(self.wait, max(5.0, timeout))
-        return asyncio.run(self._solve_async(url, want, wait))
+        return asyncio.run(self._solve_async(url, want, wait, timeout))
 
-    async def _solve_async(self, url: str, want: str, wait: float) -> dict:
+    async def _solve_async(self, url: str, want: str, wait: float, timeout: float = 0.0) -> dict:
         from pydoll.browser import Chrome
         from pydoll.browser.options import ChromiumOptions
 
@@ -154,13 +163,25 @@ class PydollBackend:
         try:
             async with Chrome(options=options) as browser:
                 tab = await browser.start()
+                turnstile_ok = True
                 try:
                     async with tab.expect_cloudflare_turnstile(time_to_wait_captcha=wait):
                         await tab.go_to(url, timeout=int(wait * 1000))
                 except Exception:  # noqa: BLE001 —— 上下文管理器超时/无需处理都走这里
-                    pass
+                    turnstile_ok = False
 
-                raw_cookies = await tab.get_cookies()
+                # 只有 Turnstile 流程正常走完才等晚到的 cookie；宽限不超过调用方 timeout。
+                deadline = (min(time.monotonic() + COOKIE_GRACE, t0 + timeout)
+                            if turnstile_ok else 0.0)
+                while True:
+                    raw_cookies = await tab.get_cookies()
+                    if any(_cookie_kv(c).get("name") == want_cookie
+                           and _cookie_kv(c).get("value") for c in raw_cookies):
+                        break
+                    if time.monotonic() >= deadline:
+                        break
+                    await asyncio.sleep(COOKIE_POLL_INTERVAL)
+
                 cookies: dict[str, str] = {}
                 cookie_list: list[dict] = []
                 for c in raw_cookies:

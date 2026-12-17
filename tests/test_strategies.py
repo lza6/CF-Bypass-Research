@@ -366,6 +366,137 @@ def test_pydoll_clearance_has_real_ttl(monkeypatch, tmp_path):
     assert 800 <= out["expires_in"] <= 900
 
 
+def _install_fake_pydoll(monkeypatch, tmp_path, cookie_pages, go_to_error=None):
+    """装一个假 pydoll：`cookie_pages` 是逐次 get_cookies() 的返回队列（末项重复）。"""
+    import sys
+    import types
+
+    class _CM:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    class FakeTab:
+        def __init__(self):
+            self.polls = 0
+
+        async def go_to(self, url, timeout=None):
+            if go_to_error is not None:
+                raise go_to_error
+            return None
+
+        def expect_cloudflare_turnstile(self, **kw):
+            return _CM()
+
+        async def get_cookies(self):
+            page = cookie_pages[min(self.polls, len(cookie_pages) - 1)]
+            self.polls += 1
+            return page
+
+        async def execute_script(self, js):
+            return {"result": {"result": {"value": "Chrome/156"}}}
+
+    class FakeChrome:
+        def __init__(self, options=None):
+            self.options = options
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def start(self):
+            return FakeTab()
+
+    class FakeOptions:
+        def __init__(self):
+            self.headless = False
+            self.binary_location = ""
+            self.start_timeout = 0
+            self.webrtc_leak_protection = False
+
+        def add_argument(self, *a):
+            pass
+
+    pkg = types.ModuleType("pydoll")
+    browser_mod = types.ModuleType("pydoll.browser")
+    browser_mod.Chrome = FakeChrome
+    options_mod = types.ModuleType("pydoll.browser.options")
+    options_mod.ChromiumOptions = FakeOptions
+    browser_mod.options = options_mod
+    pkg.browser = browser_mod
+    for name, mod in (("pydoll", pkg), ("pydoll.browser", browser_mod),
+                      ("pydoll.browser.options", options_mod)):
+        monkeypatch.setitem(sys.modules, name, mod)
+    chrome = tmp_path / "chrome.exe"
+    chrome.write_text("x", encoding="utf-8")
+    return str(chrome)
+
+
+def test_pydoll_polls_for_late_cookie_after_turnstile(monkeypatch, tmp_path):
+    """回归：点击后 cf_clearance 约 3s 才下发，立刻读会把成功误报成 UNSOLVED。"""
+    import time
+
+    late = [{"name": "cf_clearance", "value": "PC", "domain": ".e.com", "path": "/",
+             "expires": time.time() + 900, "httpOnly": True, "secure": True, "sameSite": "None"}]
+    chrome = _install_fake_pydoll(monkeypatch, tmp_path, [[], [], late])
+    monkeypatch.setattr(pdb, "COOKIE_GRACE", 0.3)
+    monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
+
+    out = pdb.PydollBackend(chrome).solve("https://e.com/", 30)
+
+    assert out["cf_clearance"] == "PC"
+
+
+def test_pydoll_gives_up_after_cookie_grace(monkeypatch, tmp_path):
+    """cookie 一直不来时不能在宽限期外死等。"""
+    chrome = _install_fake_pydoll(monkeypatch, tmp_path, [[{"name": "AWSALB", "value": "x"}]])
+    monkeypatch.setattr(pdb, "COOKIE_GRACE", 0.03)
+    monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
+
+    with pytest.raises(SolveError) as ei:
+        pdb.PydollBackend(chrome).solve("https://e.com/", 30)
+
+    assert ei.value.code is ErrorCode.UNSOLVED
+
+
+def test_pydoll_skips_grace_wait_when_turnstile_flow_fails(monkeypatch, tmp_path):
+    """Turnstile 上下文抛错（如 go_to 超时）时不再等满 COOKIE_GRACE。"""
+    import time
+
+    chrome = _install_fake_pydoll(monkeypatch, tmp_path,
+                                  [[{"name": "AWSALB", "value": "x"}]],
+                                  go_to_error=RuntimeError("boom"))
+    monkeypatch.setattr(pdb, "COOKIE_GRACE", 5.0)
+    monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.5)
+    t0 = time.monotonic()
+
+    with pytest.raises(SolveError) as ei:
+        pdb.PydollBackend(chrome).solve("https://e.com/", 30)
+
+    assert ei.value.code is ErrorCode.UNSOLVED
+    assert time.monotonic() - t0 < 1.0
+
+
+def test_pydoll_grace_capped_by_caller_timeout(monkeypatch, tmp_path):
+    """宽限不能把总时长拖过调用方 timeout。"""
+    import time
+
+    chrome = _install_fake_pydoll(monkeypatch, tmp_path, [[{"name": "AWSALB", "value": "x"}]])
+    monkeypatch.setattr(pdb, "COOKIE_GRACE", 5.0)
+    monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
+    t0 = time.monotonic()
+
+    with pytest.raises(SolveError) as ei:
+        pdb.PydollBackend(chrome).solve("https://e.com/", 0.05)
+
+    assert ei.value.code is ErrorCode.UNSOLVED
+    assert time.monotonic() - t0 < 1.0
+
+
 # ── X3：后端必须如实回报"本进程的出口标识" ──────────────────
 def test_cfsolve_reports_configured_egress_id(tmp_path, monkeypatch):
     """写死 "cfsolve" 会让出口校验形同虚设：凭证的 egress_id 必须能被 Go 侧拿去选代理。"""
