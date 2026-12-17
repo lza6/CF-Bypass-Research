@@ -110,7 +110,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-12-14",
+  updatedAt: "2026-12-17",
 } as const;
 
 export const PAGES: Record<
@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.8.2",
+      title: "版本记录 — CF Solver｜6.9.0",
       description:
-        "6.8.2：万盾三条入口统一 SSRF 守卫（route=auto、YesCaptcha 嫁接、子 URL）；turnstile_x/hcaptcha 接线 real_page 与 verify；参数错误统一 400；站点语言水合回归；四类验收 HEAD 重跑。",
+        "6.9.0：stealth 自检脚本（cap detectAutomation 移植）；MCP cf://health 资源；pydoll Turnstile 后轮询晚到 cookie；WP-02/WP-03 实验结论。",
     },
   },
   nav: {
@@ -438,6 +438,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.9.0",
+        date: "2026-12-17",
+        body: "新增 stealth 自检脚本（移植 cap detectAutomation：8 项 gating + native_tamper 风险标记，真实 Camoufox 探针）与 MCP cf://health 资源；修复 pydoll 后端在 Turnstile 上下文返回后立即读 cookie 导致漏掉约 3s 后落地的 cf_clearance（改为有界轮询，受 timeout 封顶）。研究结论：屏幕偏移 A/B 两臂均通过不采纳补丁；detect 三条候选信号 25 站零阳性不写代码。验收：pytest 1462 项（1453 passed / 9 skipped）/ 覆盖率 91.07% / E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
+      },
+      {
         version: "6.8.2",
         date: "2026-12-14",
         body: "安全与契约：万盾三条分发入口（/solve 显式 want、route=auto 自动分发、YesCaptcha /createTask 嫁接分支）统一走同一道 SSRF 守卫，顶层 URL 与 post_fetch/verify_url/page_url 子 URL 一律校验；turnstile_x 接线 real_page 与 verify_url+verify_payload，hcaptcha 接线 real_page；pre_actions/post_fetch/verify_payload 形状错误、arkose 缺 url 统一 400。站点：语言切换按 usePathname 归一 basePath，静态扫描之外补水合后真实点击回归。验收：pytest 1440 项 / 覆盖率 91% / Go -race / UI 70 / 真实调用 46 / E2E 40 / 正式 claude -p 分域复审 PASS，四类验收证据在 HEAD 重跑。",
@@ -450,7 +455,7 @@ const zh: Dict = {
       {
         version: "6.8.0",
         date: "2026-12-13",
-        body: "Turnstile 交互式 widget（\"Verify you are human\"）自动点击：存根页监听 widget 的 interactiveBegin 并写 DOM 标记，token 未出且 widget 要人时点复选框（最多 2 次、间隔 4.5s，点不出来退回纯等待）；官方测试 key 真浏览器 E2E 4/4（5.25–10.47s），恒通过 key 无回归；同步修正 camoufox 隔离世界下 window 信号不可读（token 与错误统一走 DOM）。测试 1359 通过（1368 收集），覆盖率 solver 90.97%。",
+        body: 'Turnstile 交互式 widget（"Verify you are human"）自动点击：存根页监听 widget 的 interactiveBegin 并写 DOM 标记，token 未出且 widget 要人时点复选框（最多 2 次、间隔 4.5s，点不出来退回纯等待）；官方测试 key 真浏览器 E2E 4/4（5.25–10.47s），恒通过 key 无回归；同步修正 camoufox 隔离世界下 window 信号不可读（token 与错误统一走 DOM）。测试 1359 通过（1368 收集），覆盖率 solver 90.97%。',
       },
       {
         version: "6.7.3",
@@ -576,9 +581,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.8.2",
+      title: "Changelog — CF Solver | 6.9.0",
       description:
-        "6.8.2: one SSRF guard for all three dispatch entries; turnstile_x/hcaptcha real_page+verify; shape errors return 400; language-toggle hydration regression.",
+        "6.9.0: stealth self-check script (cap detectAutomation port); MCP cf://health resource; pydoll polls the late Turnstile cookie; WP-02/WP-03 experiment findings.",
     },
   },
   nav: {
@@ -845,6 +850,11 @@ const en: Dict = {
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
       {
+        version: "6.9.0",
+        date: "2026-12-17",
+        body: "Added the stealth self-check script (port of cap detectAutomation: 8 gating checks plus a native_tamper risk flag, real Camoufox probe) and the MCP cf://health resource; fixed the pydoll backend reading cookies right after the Turnstile context returned, which missed the cf_clearance that lands about 3s later (bounded polling, capped by the caller timeout). Findings: the screen-offset A/B passed in both arms so the patch was not adopted; the three candidate detect signals had zero positives across 25 real sites so detect.py is unchanged. Acceptance: 1462 pytest cases (1453 passed / 9 skipped) / 91.07% coverage / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
+      },
+      {
         version: "6.8.2",
         date: "2026-12-14",
         body: "Security and contract: one SSRF guard now covers all three multicaptcha dispatch entries (/solve explicit want, route=auto auto-dispatch, YesCaptcha /createTask graft branch), including the top-level URL and post_fetch/verify_url/page_url sub-URLs; turnstile_x wires real_page and verify_url+verify_payload, hcaptcha wires real_page; malformed pre_actions/post_fetch/verify_payload and arkose without url return 400. Site: the language toggle normalizes basePath from usePathname, with a hydrated click regression beyond the static scan. Acceptance: 1440 pytest cases / 91% coverage / Go -race / UI 70 / real calls 46 / E2E 40 / formal per-domain claude -p review PASS, all four tracks rerun on HEAD.",
@@ -857,7 +867,7 @@ const en: Dict = {
       {
         version: "6.8.0",
         date: "2026-12-13",
-        body: "Interactive Turnstile widgets (\"Verify you are human\"): the stub page listens for interactiveBegin and writes a DOM flag; when no token is present and the widget asks for interaction the checkbox is clicked (at most twice, 4.5s apart, then passive waiting). Real-browser E2E with official test keys: 4/4 on the forced-interactive key (5.25-10.47s), no regression on the always-pass key. Signal reads moved to the DOM because evaluate runs in an isolated world under camoufox. 1359 passed of 1368 tests; solver coverage 90.97%.",
+        body: 'Interactive Turnstile widgets ("Verify you are human"): the stub page listens for interactiveBegin and writes a DOM flag; when no token is present and the widget asks for interaction the checkbox is clicked (at most twice, 4.5s apart, then passive waiting). Real-browser E2E with official test keys: 4/4 on the forced-interactive key (5.25-10.47s), no regression on the always-pass key. Signal reads moved to the DOM because evaluate runs in an isolated world under camoufox. 1359 passed of 1368 tests; solver coverage 90.97%.',
       },
       {
         version: "6.7.3",
