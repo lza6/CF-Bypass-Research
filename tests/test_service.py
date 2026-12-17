@@ -1349,6 +1349,8 @@ def test_unsupported_method_returns_405_json_not_html(live_server):
         assert payload["ok"] is False
         assert payload["error_code"] == "method-not-allowed"
         assert payload["stage"] == "admit"
+        assert payload["retryable"] is False
+        assert payload.get("request_id") and payload["request_id"] == headers.get("X-Request-Id")
         assert "Allow" in headers and "GET" in headers["Allow"]
 
 
@@ -1359,13 +1361,16 @@ def test_unknown_path_returns_not_found_code(live_server):
     payload = json.loads(body.decode())
     assert payload["error_code"] == ErrorCode.NOT_FOUND.value
     assert payload["ok"] is False and payload["stage"] == "admit"
+    assert payload["retryable"] is False
 
 
 def test_unknown_path_without_token_is_401_not_404(live_server):
     """未鉴权时不泄露"这个路径存不存在"：先 401，再谈 404。"""
     status, _, body = _request(live_server, "GET", "/nope")
     assert status == 401
-    assert json.loads(body.decode())["error_code"] == "unauthorized"
+    payload = json.loads(body.decode())
+    assert payload["error_code"] == "unauthorized"
+    assert payload["retryable"] is False
 
 
 def test_head_does_not_desync_keep_alive(live_server):

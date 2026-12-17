@@ -141,7 +141,9 @@ class PydollBackend:
                 stage="admit",
                 hint="pip install pydoll-python，并用 --chrome-path 指定 chrome(.exe) 路径",
             )
-        wait = min(self.wait, max(5.0, timeout))
+        # 导航等待要为晚到的 cookie 留出 COOKIE_GRACE：默认 timeout=45 时若不扣，
+        # 宽限窗口会被挤到 0（challenge 流程本身就要 30s+）。
+        wait = min(self.wait, max(5.0, timeout - COOKIE_GRACE))
         return asyncio.run(self._solve_async(url, want, wait, timeout))
 
     async def _solve_async(self, url: str, want: str, wait: float, timeout: float = 0.0) -> dict:

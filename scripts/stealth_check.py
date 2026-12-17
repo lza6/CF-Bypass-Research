@@ -257,7 +257,8 @@ def detect_automation(probe: dict) -> dict:
     }
 
 
-def collect_probe(*, headless: bool, stealth: bool, os_persona: str) -> dict:
+def collect_probe(*, headless: bool, stealth: bool, os_persona: str,
+                  egress_id: str = "default") -> dict:
     """在真实 Camoufox 里采一次探针（不改求解路径）。"""
     from camoufox.sync_api import Camoufox
 
@@ -271,7 +272,7 @@ def collect_probe(*, headless: bool, stealth: bool, os_persona: str) -> dict:
     with Camoufox(**kwargs) as browser:
         ctx = browser.new_context()
         if stealth:
-            ctx.add_init_script(stealth_init_script(persona=os_persona, egress_id="default"))
+            ctx.add_init_script(stealth_init_script(persona=os_persona, egress_id=egress_id))
         page = ctx.new_page()
         page.goto("data:text/html,<html><body>probe</body></html>", timeout=30000)
         try:
@@ -285,10 +286,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stealth", action="store_true", help="注入 R-1 stealth 脚本后再探测")
     parser.add_argument("--headless", action="store_true", help="Camoufox 用 headless（默认 headed）")
     parser.add_argument("--os", default="", help="Camoufox 系统 persona（如 windows / macos）")
+    parser.add_argument("--egress-id", default="default",
+                        help="stealth 脚本种子用的出口标识（与 solver --egress-id 同值）")
     parser.add_argument("--json-out", default="", help="把报告写到指定 JSON 文件")
     args = parser.parse_args(argv)
 
-    probe = collect_probe(headless=args.headless, stealth=args.stealth, os_persona=args.os)
+    probe = collect_probe(headless=args.headless, stealth=args.stealth,
+                          os_persona=args.os, egress_id=args.egress_id)
     result = detect_automation(probe)
     report = {
         "engine": "camoufox",

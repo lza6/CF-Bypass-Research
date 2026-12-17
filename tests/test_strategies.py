@@ -366,7 +366,7 @@ def test_pydoll_clearance_has_real_ttl(monkeypatch, tmp_path):
     assert 800 <= out["expires_in"] <= 900
 
 
-def _install_fake_pydoll(monkeypatch, tmp_path, cookie_pages, go_to_error=None):
+def _install_fake_pydoll(monkeypatch, tmp_path, cookie_pages, go_to_error=None, record=None):
     """装一个假 pydoll：`cookie_pages` 是逐次 get_cookies() 的返回队列（末项重复）。"""
     import sys
     import types
@@ -383,11 +383,15 @@ def _install_fake_pydoll(monkeypatch, tmp_path, cookie_pages, go_to_error=None):
             self.polls = 0
 
         async def go_to(self, url, timeout=None):
+            if record is not None:
+                record["go_to_timeout"] = timeout
             if go_to_error is not None:
                 raise go_to_error
             return None
 
         def expect_cloudflare_turnstile(self, **kw):
+            if record is not None:
+                record["wait"] = kw.get("time_to_wait_captcha")
             return _CM()
 
         async def get_cookies(self):
@@ -495,6 +499,24 @@ def test_pydoll_grace_capped_by_caller_timeout(monkeypatch, tmp_path):
 
     assert ei.value.code is ErrorCode.UNSOLVED
     assert time.monotonic() - t0 < 1.0
+
+
+def test_pydoll_reserves_cookie_grace_out_of_nav_wait(monkeypatch, tmp_path):
+    """默认 timeout=45：导航等待必须扣掉 COOKIE_GRACE，否则晚到 cookie 的宽限为 0。"""
+    import time
+
+    late = [{"name": "cf_clearance", "value": "PC", "domain": ".e.com", "path": "/",
+             "expires": time.time() + 900}]
+    rec: dict = {}
+    chrome = _install_fake_pydoll(monkeypatch, tmp_path, [[], late], record=rec)
+    monkeypatch.setattr(pdb, "COOKIE_GRACE", 10.0)
+    monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
+
+    out = pdb.PydollBackend(chrome, wait=45.0).solve("https://e.com/", 45.0)
+
+    assert out["cf_clearance"] == "PC"
+    assert rec["wait"] <= 45.0 - 10.0, f"导航等待 {rec['wait']}s 吃光了宽限预算"
+    assert rec["go_to_timeout"] <= 35000
 
 
 # ── X3：后端必须如实回报"本进程的出口标识" ──────────────────

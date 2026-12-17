@@ -209,6 +209,9 @@ class SolverClient:
             ) from e
         except urllib.error.URLError as e:
             raise SolverClientError(f"求解服务不可达: {e.reason}") from e
+        except (TimeoutError, OSError) as e:
+            # 连接建立后的 read() 超时/重置不被 urllib 包成 URLError，统一收敛为结构化错误。
+            raise SolverClientError(f"求解服务不可达: {type(e).__name__}: {e}") from e
 
     # -- tools --------------------------------------------------------
     def health(self) -> dict:

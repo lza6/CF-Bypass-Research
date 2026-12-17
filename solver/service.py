@@ -2605,6 +2605,7 @@ class Handler(BaseHTTPRequestHandler):
                 "error_code": ErrorCode.NOT_FOUND.value,
                 "error": "not found",
                 "stage": "admit",
+                "retryable": False,
                 "hint": "可用路径见 docs/API.md 的端点目录；GET / 是只读状态页",
             },
         )
@@ -2668,6 +2669,7 @@ class Handler(BaseHTTPRequestHandler):
                 "error_code": ErrorCode.UNAUTHORIZED.value,
                 "error": "缺少或错误的 Bearer token",
                 "stage": "admit",
+                "retryable": False,
                 "hint": (f"用 Authorization: Bearer <token>；token 在 .env 的 "
                          f"{TOKEN_LINE_PREFIX}<...> 或环境变量 {TOKEN_ENV}"),
             },
@@ -2722,6 +2724,7 @@ class Handler(BaseHTTPRequestHandler):
                 "error_code": ErrorCode.METHOD_NOT_ALLOWED.value,
                 "error": "method not allowed",
                 "stage": "admit",
+                "retryable": False,
                 "hint": f"本服务只接受 {ALLOW_HEADER}",
             },
             headers={"Allow": ALLOW_HEADER},   # RFC 9110：405 **应当**带 Allow
@@ -3431,6 +3434,9 @@ def _track_inflight(method):
 
 Handler.do_GET = _track_inflight(Handler.do_GET)        # type: ignore[method-assign]
 Handler.do_POST = _track_inflight(Handler.do_POST)      # type: ignore[method-assign]
+# 405 也走 request_id 贯穿：响应体与 X-Request-Id 头要与 401/404 同一契约。
+Handler.do_PUT = Handler.do_DELETE = Handler.do_PATCH = Handler.do_TRACE = \
+    Handler.do_CONNECT = _track_inflight(Handler._unsupported_method)  # type: ignore[method-assign]
 
 
 # CLI 装配与启动已下沉 bootstrap.py（v5.0 T-56，只搬不改）：

@@ -141,6 +141,41 @@ def test_resources_read_health_reports_client_error():
     assert "服务不可达" in out["result"]["error"]
 
 
+def test_resources_read_health_reports_unexpected_error():
+    """读超时等非 SolverClientError 异常也要回结构化 error，不能逃逸成 -32603。"""
+    class Stuck(FakeClient):
+        def health(self):
+            raise TimeoutError("timed out")
+
+    out = mcp_server.handle_request({
+        "jsonrpc": "2.0", "id": 11, "method": "resources/read",
+        "params": {"uri": "cf://health"},
+    }, client=Stuck())
+    assert out["result"]["contents"] == []
+    assert "timed out" in out["result"]["error"]
+
+
+def test_client_read_timeout_is_structured(monkeypatch):
+    class _Resp:
+        def read(self):
+            raise TimeoutError("timed out")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class _Opener:
+        def open(self, req, timeout):
+            return _Resp()
+
+    monkeypatch.setattr(client_mod, "_replay_opener", lambda proxy="": _Opener())
+    with pytest.raises(client_mod.SolverClientError) as ei:
+        client_mod.SolverClient(token="t").health()
+    assert "不可达" in str(ei.value) and "TimeoutError" in str(ei.value)
+
+
 def test_parse_error_line_is_reported():
     # main() 的解析错误路径是纯逻辑，这里直接复用 JSONDecodeError 分支的等价断言。
     with pytest.raises(json.JSONDecodeError):
