@@ -590,5 +590,6 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 快速启动实跑 | `run.ps1 help` 0.42s exit 0；`.\run.bat help` exit 0；`run.ps1 smoke --port 8907` 11.13s exit 0（8899 被无关项目 SeedanceAI 占用致首跑超时，非仓库缺陷） | 实跑输出 | Done | 本文件、`verified-scope.md` |
 | 回滚验证 | 临时 worktree `git revert --no-commit v6.9.0..v6.9.1` 无冲突，暂存树 == v6.9.0 | `diff --cached --quiet` 退出 0 | Done | `release-6.9.1.md` |
 | 联网调研取舍 | 采纳 ci.yml SHA；记录 CI-2..CI-5（site-evidence sha/tag 签名/attestation/CODEOWNERS）；不改 site-ci tag 触发（刻意发版门）；OWASP API2/7/8 复核 | 已核实项写入 known-issues | Done | backlog 第七轮、`decisions.md` |
-| 复审与验收重签 | 因 ci.yml 改动重跑 `run.py review --review-base v6.9.0` + `acceptance_report.py` | 聚合 PASS；`acceptance.json` overall=passed | Done | `evidence/code-review.md`、`evidence/acceptance.json` |
+| 复审与验收重签 | CI 供应链与测试改动后重跑 `run.py review --review-base v6.9.0`：tests-b P1（pydoll 宽限用例只有上界断言）收紧为精确值，tests-core 补 `-32603` 协议循环用例；四类验收在 `69bad72` 重签 | 聚合 PASS（10 PASS / 2 SKIP）；UI 70/70、真实调用 46/46、E2E 40/40；`acceptance.json` overall=passed | Done | `evidence/code-review.md`、`evidence/acceptance.json`、`evidence/loadtest-6.9.1-*.json` |
+| 离线压测复跑 | `scripts/loadtest.py` 三模式（本地假服务，不打真实站点） | hot 5224.1 QPS / p50 1.44ms / p99 3.24ms / 0 错；cold 16/16 accepted、solves_per_request=1.0；share sequential/burst 各 3 次求解 9 命中 0 失败 | Done | `evidence/loadtest-6.9.1-hot.json`、`-cold.json`、`-share.json` |
 | 剩余 | — | CI-2..CI-5 P3 backlog；D-02 根因未定性 | — | — |

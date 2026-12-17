@@ -1,0 +1,17 @@
+{
+  "mode": "hot",
+  "workers": 8,
+  "duration_sec": 5.0,
+  "requests": 26128,
+  "errors": 0,
+  "by_status": {},
+  "by_error": {},
+  "qps": 5224.1,
+  "p50_ms": 1.44,
+  "p90_ms": 2.25,
+  "p99_ms": 3.24,
+  "error_ratio": 0.0,
+  "verdict": "PASS",
+  "acceptance": "稳态回放 ≥50 QPS（E2）",
+  "verdict_reasons": []
+}

@@ -8,6 +8,15 @@
 
 - README / 新人上手 / 站点验收流水线 / 容器 / 技能 / 记忆按 v6.9.1 现实同步：25 分钟（`--ttl 1500` 上限）口径、service.py 3454 行、最近验收改为 v6.9.1（1466 项 / 10 实审 2 SKIP）、截图目录 `site-v2-2026-12-17`、check-env 与 S-1..S-8 / AP-7/AP-8 的已修状态。
 
+### 测试
+
+- `tests/test_strategies.py`：`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 断言收紧为精确值（`wait≈35.0`、`go_to_timeout==35000`）并校验等待发生在宽限窗口内。
+- `tests/test_mcp_server.py`：新增 `test_main_maps_unexpected_error_to_32603`，覆盖协议循环把冒泡异常转 -32603、保留 id 且不回显异常细节。
+
+### 证据
+
+- 四类验收在 `69bad72` 重签（UI 70/70、真实调用 46/46、E2E 40/40、独立复审 12 域 10 PASS / 2 SKIP）；离线压测三模式复跑（hot 5224.1 QPS / p99 3.24ms / 0 错，cold 16/16，share sequential+burst 各 3 次求解 9 命中）。
+
 ## [6.9.1] - 2026-12-17
 
 ### 修复

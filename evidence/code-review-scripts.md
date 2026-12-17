@@ -1,15 +1,17 @@
 # 独立代码复审
 
-- generated_at: 2026-12-17T13:44:33
-- duration_sec: 34.9
+- generated_at: 2026-12-17T16:05:19
+- duration_sec: 38.4
 - diff_bytes: 2083
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P2 | scripts/stealth_check.py:283 | The new `--egress-id` value is not recorded in the emitted JSON report, even though the report is what operators use to compare probe runs against solver runs | Two runs with different `--egress-id` values produce indistinguishable reports, so a mismatch between the probe's persona seed and the solver's becomes impossible to diagnose after the fact | Add `"egress_id": args.egress_id` (and ideally `stealth`/`headless` flags) to `report` before writing `--json-out`.
+P0: none
 
-P2 | scripts/stealth_check.py:288 | No test or self-check covers the new pass-through; the help text asserts the value must equal the solver's `--egress-id` but nothing validates that the solver flag/format matches | A caller passing a differently formatted id (e.g. empty string or a value the solver normalizes) silently probes a different stealth seed than the solver uses, yielding a false "not detected" result | Document/validate the accepted `egress_id` format in one place shared with the solver, and add a unit test asserting `collect_probe` forwards the value unchanged to `stealth_init_script`.
+P1: none
+
+P2 | scripts/stealth_check.py:286-291 | New `--egress-id` wiring has no test coverage; the diff adds a CLI option and forwards it to `collect_probe`, but nothing verifies the default or forwarding behavior. | A regression such as dropping `egress_id=args.egress_id` or changing the default would pass CI and only appear later as a stealth seed mismatch between probe and solver. | Add a unit test that monkeypatches `collect_probe` and asserts both the default `"default"` and an explicit `--egress-id`, plus a test that `collect_probe` forwards the value into `stealth_init_script`.
 
 VERDICT: PASS
