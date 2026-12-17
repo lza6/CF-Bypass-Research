@@ -185,13 +185,13 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 </ol>
 <p>通过标准：6/7 及以上（≥80%）。自测结果：7/7 正确（100%）。</p>
 </details>
-<h2>14. 独立复审重签与离线压测（<code>69bad72</code>）</h2>
+<h2>14. 独立复审闭环、pydoll 超时单位修复与离线压测（<code>793f2ba</code>）</h2>
 <table>
 <tr><th>项</th><th>结果</th><th>证据</th></tr>
-<tr><td>复审轮次</td><td>CI SHA 钉死与测试改动后重跑 <code>run.py review --review-base v6.9.0</code>；tests-b P1（pydoll 宽限用例仅上界断言）收紧为精确值 <code>wait≈35.0</code> / <code>go_to_timeout==35000</code>；tests-core 扩 <code>test_main_processes_stdio_lines</code> 覆盖协议循环 <code>-32603</code>（保留 id、不回显异常细节、循环继续服务）</td><td><code>evidence/code-review.md</code>（10 PASS / 2 SKIP）</td></tr>
-<tr><td>四类验收</td><td>UI 70/70、真实调用 46/46、E2E 40/40（baseline <code>69bad72</code>）、复审 PASS → <code>acceptance.json</code> overall=passed</td><td><code>evidence/ui-acceptance.json</code>、<code>realcalls.json</code>、<code>e2e-local.json</code>、<code>acceptance.json</code></td></tr>
+<tr><td>复审轮次</td><td>第 1 轮：tests-b P1（pydoll 宽限用例仅上界断言）、tests-core 报告缺 VERDICT；收紧断言并扩 <code>test_main_processes_stdio_lines</code>（<code>-32603</code>：保留 id、不回显异常细节、循环续跑）。第 2 轮：tests-b P1 指出 <code>go_to(timeout=)</code> 单位——实测 pydoll 3.0.0 以秒计（<code>asyncio.wait_for(timeout=)</code>），生产 <code>int(wait * 1000)</code> 把 35s 预算传成 35000s，已修 <code>timeout=wait</code> 并把用例断言改为 <code>go_to_timeout≈35.0</code>；runtime-go P1 为切片缺上下文（compose tag 6.9.1 的版本 bump 在 v6.9.0..HEAD 内），补 <code>runtime-go</code> 域上下文。第 3 轮：12 域 10 PASS / 2 SKIP，0 P1</td><td><code>evidence/code-review.md</code>、<code>evidence/code-review-tests-b.md</code>、<code>evidence/code-review-core-runtime.md</code></td></tr>
+<tr><td>四类验收</td><td>UI 70/70、真实调用 46/46、E2E 40/40（baseline <code>793f2ba</code>）、复审 PASS → <code>acceptance.json</code> overall=passed</td><td><code>evidence/ui-acceptance.json</code>、<code>realcalls.json</code>、<code>e2e-local.json</code>、<code>acceptance.json</code></td></tr>
 <tr><td>离线压测</td><td>hot（8 线程 × 5s）5224.1 QPS、p50 1.44ms、p99 3.24ms、0 错；cold（16 并发）16/16 accepted、solves_per_request=1.0；share（4 进程 × 3 轮）sequential 3 次求解 9 命中、burst 3 次求解 9 命中、0 失败</td><td><code>evidence/loadtest-6.9.1-{hot,cold,share}.json</code></td></tr>
 </table>
-<p>复审遗留 P2（不阻塞，未改）：pydoll 用例未用假时钟验证轮询持续到宽限截止（既有 <code>test_pydoll_polls_for_late_cookie_after_turnstile</code> 等 3 条已覆盖轮询/放弃/封顶）；错误消息保留异常类名（既有生产格式）。</p>
+<p>复审遗留 P2（不阻塞，未改）：pydoll 用例未用假时钟验证轮询持续到宽限截止（既有 <code>test_pydoll_polls_for_late_cookie_after_turnstile</code> 等 3 条已覆盖轮询/放弃/封顶）；小 <code>timeout</code> 下 <code>wait = max(5.0, timeout - COOKIE_GRACE)</code> 会缩短 turnstile 等待（宽限期本身仍被 <code>t0 + timeout</code> 封顶，属预算取舍）；<code>record</code> 仅记末次调用参数；错误消息保留异常类名（既有生产格式）。</p>
 </div>
 </main></body></html>

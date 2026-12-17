@@ -1,19 +1,21 @@
 # 独立代码复审
 
-- generated_at: 2026-12-17T16:06:19
-- duration_sec: 59.7
-- diff_bytes: 3964
+- generated_at: 2026-12-17T17:22:21
+- duration_sec: 111.0
+- diff_bytes: 4612
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
 P0: none
+
 P1: none
 
-P2 | tests/test_mcp_server.py:159 | The fake `handle_request(req)` accepts only one positional argument, while other tests in this file inject the client with `client=...`; if `main()` passes a client to `handle_request`, this test raises `TypeError` before reaching the intended `-32603` path | CI fails for the wrong reason or misses the mapped-error behavior | use `def boom(req, *args, **kwargs):`
-P2 | tests/test_mcp_server.py:163 | Only one input line is supplied for the unexpected-error test; there is no assertion that the protocol loop keeps serving after emitting `-32603` | an implementation that exits after the first unexpected error would still pass, masking a server-liveness regression | feed a second valid `ping` line and assert two responses are emitted
-P2 | tests/test_mcp_server.py:181 | Runtime error handling is tested only for `health()` and by stubbing the private `_replay_opener`; no equivalent coverage exists for other client calls or the response body read path | a `TimeoutError`/`ConnectionResetError` escaping from another client method could still surface as an unstructured failure | parametrize the case over the public client methods that perform reads, or add a shared wrapper-level test
-P2 | tests/test_mcp_server.py:161 | The assertion locks in client-facing exception class disclosure (`Internal error: KeyError`); the test correctly checks the message body is absent, but not that internal exception types are hidden | internal exception class names (e.g., driver-specific errors) are exposed to protocol clients | assert a generic internal-error message and keep class-name details server-side/log-only if not part of the contract
+P2 | tests/test_mcp_server.py:158 | The new test pins the contract that a *post-open* read timeout/reset is reported as "不可达" (unreachable), without asserting any phase distinction or retryability flag | If the solver actually received a request and the response was cut mid-stream (`IncompleteRead`/`ConnectionResetError` after `open()`), the caller sees the same "unreachable" error as a connect-phase failure, and retry logic/UI copy will tell an operator the solver was never reached when it may have processed a claim/attempt | Capture the open-phase vs read-phase distinction in `SolverClientError` (or expose a retryable/outcome-unknown marker) and assert it here, rather than only asserting `"不可达" in str(...)`
+
+P2 | tests/test_mcp_server.py:348 | `assert outs[0]["error"] == {"code": -32603, "message": "Internal error: KeyError"}` locks the exception class name into the client-visible JSON-RPC error, which contradicts the test's own comment "不回显异常细节" | Any future exception type name (e.g. `sqlite3.OperationalError`, a custom class revealing internal module structure) is now surfaced verbatim to the MCP client; the test enforces this coupling instead of the generic-message policy | Assert a generic `"Internal error"` message (and `type(exc).__name__ not in raw`), keeping the class name only in server-side logs
+
+P2 | tests/test_mcp_server.py:337 | The `boom_once(req)` stub accepts only a single positional argument and then forwards `real(req)` | If `main()` is ever changed to call `handle_request(req, client=...)`, the stub raises `TypeError` before `boom_once` records anything; every line then yields `-32603` and the failure surfaces as a confusing message mismatch (`TypeError` vs `KeyError`) instead of a clear stub-signature error | Define `boom_once(*a, **kw)` and forward `real(*a, **kw)` so the stub is signature-transparent
 
 VERDICT: PASS
