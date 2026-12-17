@@ -11,7 +11,7 @@
 ### 测试
 
 - `tests/test_strategies.py`：`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 断言收紧为精确值（`wait≈35.0`、`go_to_timeout==35000`）并校验等待发生在宽限窗口内。
-- `tests/test_mcp_server.py`：新增 `test_main_maps_unexpected_error_to_32603`，覆盖协议循环把冒泡异常转 -32603、保留 id 且不回显异常细节。
+- `tests/test_mcp_server.py`：`test_main_processes_stdio_lines` 扩展协议循环 `-32603` 场景（保留 id、不回显异常细节、循环继续服务）。
 
 ### 证据
 

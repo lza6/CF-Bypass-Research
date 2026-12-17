@@ -154,24 +154,6 @@ def test_resources_read_health_does_not_swallow_unexpected_error():
         }, client=Buggy())
 
 
-def test_main_maps_unexpected_error_to_32603(monkeypatch, capsys):
-    """handle_request 冒泡的编程错误由协议循环兜成 -32603，保留 id 且不带异常细节。"""
-    import io
-
-    def boom(req):
-        raise KeyError("secret-detail")
-
-    monkeypatch.setattr(mcp_server, "handle_request", boom)
-    monkeypatch.setattr(mcp_server.sys, "stdin",
-                        io.StringIO('{"jsonrpc":"2.0","id":7,"method":"ping"}\n'))
-    assert mcp_server.main() == 0
-    raw = capsys.readouterr().out
-    line = json.loads(raw.strip())
-    assert line["id"] == 7
-    assert line["error"] == {"code": -32603, "message": "Internal error: KeyError"}
-    assert "secret-detail" not in raw
-
-
 @pytest.mark.parametrize("exc", [TimeoutError("timed out"), ConnectionResetError("reset")])
 def test_client_read_timeout_is_structured(monkeypatch, exc):
     """连接建立后的 read 超时/重置要被收敛为 SolverClientError（资源读取据此回结构化 error）。"""
@@ -346,6 +328,29 @@ def test_main_processes_stdio_lines(monkeypatch, capsys):
     assert mcp_server.main() == 0
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
     assert lines and lines[0]["id"] == 1 and lines[0]["result"] == {}
+
+    # handle_request 冒泡的编程错误由协议循环兜成 -32603：保留 id、不回显异常细节，且循环继续服务。
+    real = mcp_server.handle_request
+    seen = []
+
+    def boom_once(req):
+        seen.append(req)
+        if len(seen) == 1:
+            raise KeyError("secret-detail")
+        return real(req)
+
+    monkeypatch.setattr(mcp_server, "handle_request", boom_once)
+    monkeypatch.setattr(mcp_server.sys, "stdin",
+                        io.StringIO('{"jsonrpc":"2.0","id":7,"method":"ping"}\n'
+                                    '{"jsonrpc":"2.0","id":8,"method":"ping"}\n'))
+    assert mcp_server.main() == 0
+    raw = capsys.readouterr().out
+    outs = [json.loads(line) for line in raw.splitlines() if line.strip()]
+    assert len(outs) == 2
+    assert outs[0]["id"] == 7
+    assert outs[0]["error"] == {"code": -32603, "message": "Internal error: KeyError"}
+    assert outs[1] == {"jsonrpc": "2.0", "id": 8, "result": {}}
+    assert "secret-detail" not in raw
 
 
 def test_client_fetch_warns_when_solver_egress_is_not_local(monkeypatch):
