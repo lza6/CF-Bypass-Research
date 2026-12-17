@@ -4,15 +4,56 @@
   "date": "2026-12-17",
   "status": "passed",
   "work_packages": {
-    "WP-02": {"status": "closed", "code_changed": false, "evidence": "evidence/wp-02-detect-signals-20261217.json"},
-    "WP-03": {"status": "done", "code_changed": ["solver/pydoll_backend.py"], "evidence": "evidence/wp-03-pydoll-ab-20261217.json", "commits": ["bc455b3"]},
-    "WP-04": {"status": "done", "code_changed": ["scripts/stealth_check.py"], "evidence": "evidence/stealth-check-20261217.json", "commits": ["af9ca29"]},
-    "WP-07": {"status": "done", "code_changed": ["solver/mcp_server.py"], "evidence": "tests/test_mcp_server.py", "commits": ["13fd627"]}
+    "WP-02": {
+      "status": "closed",
+      "code_changed": false,
+      "evidence": "evidence/wp-02-detect-signals-20261217.json"
+    },
+    "WP-03": {
+      "status": "done",
+      "code_changed": [
+        "solver/pydoll_backend.py"
+      ],
+      "evidence": "evidence/wp-03-pydoll-ab-20261217.json",
+      "commits": [
+        "bc455b3"
+      ]
+    },
+    "WP-04": {
+      "status": "done",
+      "code_changed": [
+        "scripts/stealth_check.py"
+      ],
+      "evidence": "evidence/stealth-check-20261217.json",
+      "commits": [
+        "af9ca29"
+      ]
+    },
+    "WP-07": {
+      "status": "done",
+      "code_changed": [
+        "solver/mcp_server.py"
+      ],
+      "evidence": "tests/test_mcp_server.py",
+      "commits": [
+        "13fd627"
+      ]
+    }
   },
   "verification": {
     "command": "python run.py verify --skip-research-doctor",
-    "pytest": {"collected": 1462, "passed": 1453, "skipped": 9, "seconds": 169.39},
-    "coverage": {"solver_percent": 91.07, "captchas_percent": 29.16, "modules_gated": 69, "all_gates": "pass"},
+    "pytest": {
+      "collected": 1462,
+      "passed": 1453,
+      "skipped": 9,
+      "seconds": 169.39
+    },
+    "coverage": {
+      "solver_percent": 91.07,
+      "captchas_percent": 29.16,
+      "modules_gated": 69,
+      "all_gates": "pass"
+    },
     "validate_docs": "13 consistent",
     "openapi_ops": 14,
     "gates_selftest": "26/26",
@@ -31,10 +72,19 @@
     "p2": 4,
     "p2_status": "all fixed and covered by tests"
   },
-  "real_machine_ledger": {"limit": 100, "used": 69, "delta_this_batch": 5, "file": "policy.md"},
+  "real_machine_ledger": {
+    "limit": 100,
+    "used": 69,
+    "delta_this_batch": 5,
+    "file": "policy.md"
+  },
   "deployment": {
     "service": "self-hosted; no production host in this repo; none performed",
     "release": "git tag v6.9.0 + GitHub release",
-    "site": "unchanged (no site/ diff)"
+    "site": "changelog/benchmark/updatedAt synced to 6.9.0 (site/content/site.ts, site/data/benchmarks.ts; commit 9423056); gh-pages not redeployed",
+    "commits": {
+      "closeout": "d159e81",
+      "site_sync": "9423056"
+    }
   }
 }

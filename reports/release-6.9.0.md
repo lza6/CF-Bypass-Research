@@ -22,6 +22,7 @@
 - `python run.py verify --skip-research-doctor`：pytest 1453 passed / 9 skipped（1462 项，169.39s）；solver 覆盖率 91.07%，69 模块门禁全过；validate-docs 13 处一致；openapi 14 操作；gates 自测 26/26；compileall；ruff（E,F）通过；go vet/test 通过；findings 54 条；e2e 40/40；smoke；仓库卫生；service-report golden 13 端点；doctor-gate 仅环境 WARN。
 - stealth 真机（Camoufox headed）：基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct）；`--stealth` 额外命中 `native_tamper`（getImageData / getParameter / RTCPeerConnection）——证据 `evidence/stealth-check-20261217.json`、`evidence/stealth-check-stealth-20261217.json`。
 - WP-03 真机证据 `evidence/wp-03-pydoll-ab-20261217.json`；WP-02 证据 `evidence/wp-02-detect-signals-20261217.json`。
+- 站点内容同步：`site/content/site.ts`（changelog 头版本与标题、`updatedAt`）与 `site/data/benchmarks.ts`（`tests.python` 1462）跟到 6.9.0；`npm run test:content` / `test:seo` / `lint` / `typecheck` 本地通过，gh-pages 未重新部署。
 
 ## 回滚
 
