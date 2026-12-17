@@ -1,0 +1,125 @@
+{
+  "engine": "camoufox",
+  "headless": false,
+  "stealth": true,
+  "os_persona": null,
+  "pass": false,
+  "checks": [
+    {
+      "id": "probe_incomplete",
+      "passed": true,
+      "detail": "all fields present",
+      "gating": true
+    },
+    {
+      "id": "geometry_quantized",
+      "passed": false,
+      "detail": "13/17 whole-px, 3 distinct",
+      "gating": true
+    },
+    {
+      "id": "webdriver_true",
+      "passed": true,
+      "detail": "webdriver=False",
+      "gating": true
+    },
+    {
+      "id": "webdriver_stripped",
+      "passed": true,
+      "detail": "not a chromium engine",
+      "gating": true
+    },
+    {
+      "id": "gecko_contradiction",
+      "passed": true,
+      "detail": "gecko engine",
+      "gating": true
+    },
+    {
+      "id": "window_exceeds_screen",
+      "passed": true,
+      "detail": "monitor layout unknown",
+      "gating": true
+    },
+    {
+      "id": "viewport_override",
+      "passed": true,
+      "detail": "ok",
+      "gating": true
+    },
+    {
+      "id": "headless_token",
+      "passed": true,
+      "detail": "absent",
+      "gating": true
+    },
+    {
+      "id": "native_tamper",
+      "passed": false,
+      "detail": "JS-overridden: getImageData, getParameter, RTCPeerConnection",
+      "gating": false
+    }
+  ],
+  "blocked_by": [
+    "geometry_quantized"
+  ],
+  "risk_flags": [
+    "native_tamper"
+  ],
+  "probe": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0",
+    "productSub": "20100101",
+    "oscpu": "Windows NT 10.0; Win64; x64",
+    "uaDataPresent": false,
+    "uaData": null,
+    "plugins": {
+      "count": 5
+    },
+    "engine": {
+      "hasMozInnerScreenX": true,
+      "hasChrome": false
+    },
+    "screen": {
+      "width": 1680,
+      "height": 1050
+    },
+    "outerWH": [
+      1680,
+      1002
+    ],
+    "innerWH": [
+      1665,
+      910
+    ],
+    "isExtended": null,
+    "fontWidths": [
+      1204,
+      1150,
+      983.33,
+      1204,
+      1150,
+      1083.33,
+      1214,
+      1150,
+      1150,
+      1150,
+      1150,
+      1150,
+      1206.27,
+      1120.67,
+      1150,
+      1150,
+      1150
+    ],
+    "tamper": {
+      "getImageData": false,
+      "getParameter": false,
+      "RTCPeerConnection": false,
+      "webdriver": true,
+      "plugins": true,
+      "languages": true
+    },
+    "webdriver": false,
+    "deviceMemory": null
+  }
+}
