@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-16T12:53:33.642Z",
+  "generatedAt": "2026-12-17T01:36:34.247Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.8.2",
+      "title": "版本记录 — CF Solver｜6.9.0",
       "h1": 1,
-      "description": "6.8.2：万盾三条入口统一 SSRF 守卫（route=auto、YesCaptcha 嫁接、子 URL）；turnstile_x/hcaptcha 接线 real_page 与 verify；参数错误统一 400；站点语言水合回归；四类验收 HEAD 重跑。",
+      "description": "6.9.0：stealth 自检脚本（cap detectAutomation 移植）；MCP cf://health 资源；pydoll Turnstile 后轮询晚到 cookie；WP-02/WP-03 实验结论。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.8.2",
+      "title": "Changelog — CF Solver | 6.9.0",
       "h1": 1,
-      "description": "6.8.2: one SSRF guard for all three dispatch entries; turnstile_x/hcaptcha real_page+verify; shape errors return 400; language-toggle hydration regression.",
+      "description": "6.9.0: stealth self-check script (cap detectAutomation port); MCP cf://health resource; pydoll polls the late Turnstile cookie; WP-02/WP-03 experiment findings.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",
