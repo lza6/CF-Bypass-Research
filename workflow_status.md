@@ -593,3 +593,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 复审与验收重签 | 3 轮 `run.py review --review-base v6.9.0`：① tests-b P1（pydoll 宽限用例仅上界断言）+ tests-core 缺 VERDICT → 收紧断言、`-32603` 并入既有 stdio 用例（保持 1466 收集数）；② tests-b P1 揪出 `go_to(timeout=)` 单位错——pydoll 3.0.0 以秒计，生产 `int(wait*1000)` 实为 35000s，改 `timeout=wait`（`793f2ba`）；runtime-go P1 为切片上下文缺失 → 补 `runtime-go` 域上下文；③ 12 域 10 PASS / 2 SKIP，0 P1。四类验收在 `793f2ba` 重签 | 聚合 PASS；UI 70/70、真实调用 46/46、E2E 40/40；`acceptance.json` overall=passed | Done | `evidence/code-review.md`、`evidence/acceptance.json` |
 | 离线压测复跑 | `scripts/loadtest.py` 三模式（本地假服务，不打真实站点） | hot 5224.1 QPS / p50 1.44ms / p99 3.24ms / 0 错；cold 16/16 accepted、solves_per_request=1.0；share sequential/burst 各 3 次求解 9 命中 0 失败 | Done | `evidence/loadtest-6.9.1-hot.json`、`-cold.json`、`-share.json` |
 | 剩余 | — | CI-2..CI-5 P3 backlog；D-02 根因未定性 | — | — |
+
+## 批次：计划文档归档删除（2026-12-17，用户拍板）
+
+> 用户拍板删除根目录 `参考的结果计划指南.md`；按 `.agent/skills/plan-doc-audit.md` 归档—校验—解耦—删除流程执行。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 闭环确认 | WP-01/05/06/08/09 DONE（v6.7.1/v6.7.3）、WP-04/07 DONE（v6.9.0）、WP-03 DONE（A/B 完成，补丁不采纳）、WP-02 CLOSED（实验未通过不写代码）、M0–M5 DONE、§9 Q-1..Q-5 全解决；无未决策项 | 文档状态注记 + §6.8/§6.9/§8 逐条核对 | Done | `参考的结果计划指南.md`（归档副本） |
+| 归档 | `plans/archive/plans-20261217/参考的结果计划指南.md` + `archive-manifest.md`；mtime 保留 | 副本与原件 sha256 全等（`0da6e668…3107`）后删除原件 | Done | `plans/archive/plans-20261217/archive-manifest.md` |
+| 引用解耦 | 状态清单 §8 三处 + §10.2、`计划文档审计-20261217.md` 注记、`plans/README.md`、`CHANGELOG.md [Unreleased]`、`.agent/memory/*` 追加 | 活文档无指向已删路径的引用（历史审计/归档/证据留痕除外） | Done | 本批提交 |
+| 删除 | `git rm 参考的结果计划指南.md` | `rg` 无残留活引用；门禁（validate-docs / doc-commands / hygiene）通过 | Done | 本批提交 |
+| 回滚 | `git checkout <sha> -- 参考的结果计划指南.md` 或复制归档副本 | manifest §4 | — | `archive-manifest.md` |
+

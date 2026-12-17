@@ -17,6 +17,10 @@
 - `tests/test_strategies.py`：`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 断言收紧为精确值（`wait≈35.0`、`go_to_timeout≈35.0`）并使用默认 `wait`。
 - `tests/test_mcp_server.py`：`test_main_processes_stdio_lines` 扩展协议循环 `-32603` 场景（保留 id、不回显异常细节、循环继续服务）。
 
+### 文档
+
+- 归档并删除根目录 `参考的结果计划指南.md`（Phase A 参考对标路线图，WP-01..WP-09 已全部处置）；副本与 `archive-manifest.md` 在 `plans/archive/plans-20261217/`，引用已改为指向归档路径。
+
 ### 证据
 
 - 四类验收在 `793f2ba` 重签（UI 70/70、真实调用 46/46、E2E 40/40、独立复审 12 域 10 PASS / 2 SKIP）；离线压测三模式复跑（hot 5224.1 QPS / p99 3.24ms / 0 错，cold 16/16，share sequential+burst 各 3 次求解 9 命中）。

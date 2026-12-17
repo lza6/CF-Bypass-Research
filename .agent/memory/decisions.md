@@ -30,3 +30,4 @@
 - 2026-12-17 挂机批：整体回滚到 v6.9.0 的命令已实测——临时 worktree 跑 `git revert --no-commit v6.9.0..v6.9.1` 无冲突，`git diff --cached --quiet v6.9.0` 退出 0（暂存树与 v6.9.0 一致）。
 - 2026-12-17 挂机批：OWASP 调研的 tag 签名 / artifact attestation / CODEOWNERS / site-evidence sha 登记 backlog 第七轮，不在本批执行（均需新钥匙或改工作流，收益与维护成本不成比例）。
 - 2026-12-17 挂机批收口：保持测试收集数 1466——`-32603` 协议循环断言并入 `test_main_processes_stdio_lines` 而非新增函数；新增测试函数会迫使 facts.json、site/data/benchmarks.ts、site-acceptance 整轮重做。
+- 2026-12-17 用户拍板：删除根目录 `参考的结果计划指南.md`——全部 WP 已处置（WP-02 实验未通过关闭、WP-03 补丁不采纳均属已处置结论），无未决策项；按 plan-doc-audit 归档（`plans/archive/plans-20261217/`）+ 解耦引用后删除。

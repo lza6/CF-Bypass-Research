@@ -376,12 +376,12 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 
 ---
 
-## 8. 2026-12-12 参考对标批次（`参考的结果计划指南.md`）
+## 8. 2026-12-12 参考对标批次（归档副本 `plans/archive/plans-20261217/参考的结果计划指南.md`）
 
 - **已落地**：cfsolve 错误映射补齐（7 类，兼容 Display/Debug/真实 stderr 三种形态）；`/solve` 错误契约新增 `retryable`（含 Go 客户端读取）；`unsolved` 的永久失败点（不支持厂商、sitekey 不匹配）显式 false；录制手册补 `--trust-ca`/时序参考/快照覆盖警告；运维文档补 FlareSolverr ≥3.5.2；§4.3 Kasada 记录按两形态与成本数字改写；规格新增 L13（pydoll `screenX/Y` 缺陷）。
 - **验证**：定向 129 passed；全量 **1320 passed / 9 skipped / 2 failed**（两条 `test_compat` 红灯来自并发会话的 `solver/multicaptcha.py` 改动，非本批）；Go ok；openapi 14 操作一致；doc-commands 18 份通过；ruff 0；`validate-docs` 仅剩版本号一项（CHANGELOG 6.7.1 vs facts 6.7.0，属并发发版批次）。
 - **阻塞**：detect 三条信号（需 Shape/Akamai 真样本）、pydoll 双臂 A/B（需目标站 + Chrome 环境 + 记账预算）。
-- 详见 `参考的结果计划指南.md` §6.6。
+- 详见归档副本 `plans/archive/plans-20261217/参考的结果计划指南.md` §6.6。
 
 ---
 
@@ -391,7 +391,7 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **WP-07 落地**：MCP `cf://health` resource（`solver/mcp_server.py`，docs/MCP.md 同步）。
 - **WP-03 完成**：`Tab.execute_command` 可发 `Page.addScriptToEvaluateOnNewDocument`（本地两源页面证注入到达跨源 iframe）；真机 A/B 2×2（台账 64→69/100）发现并修复 `PydollBackend` 退出 Turnstile 上下文后立刻读 cookie、漏掉约 3s 后下发的 `cf_clearance` 的缺陷（`COOKIE_GRACE=10s` 轮询）；修复后两臂均通过 → screen 偏移补丁不采纳，规格 L13/docstring 改写为 A/B 结论。证据 `evidence/wp-03-pydoll-ab-20261217.json`。
 - **WP-02 关闭（实验未通过，不写代码）**：25 站 GET 样本中三条候选信号零阳性；随机路径正则在 body 上每页误报 8–245 次；像素挑战地址对非 JS GET 返回空体；无 Shape `?seed=` 阳性样本。证据 `evidence/wp-02-detect-signals-20261217.json`。
-- 详见 `参考的结果计划指南.md` §6.8。
+- 详见归档副本 `plans/archive/plans-20261217/参考的结果计划指南.md` §6.8。
 - **发版与站点**：tag `v6.9.0`（`d159e81`）+ GitHub Release；站点版本同步导出 `6e84d3b` 部署 gh-pages `7529875`，live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24、站点复审 r8 PASS、`site-acceptance.json` 重签。`ci` 49955587424 与 `site-ci` 49957546512 在 `74dc0c9` 全绿；`74dc0c9` 同时恢复三个杂散 revert 撤销的功能提交（内容与 `d159e81` 一致）。
 
 ---
@@ -411,6 +411,11 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **实跑**：`run.ps1 help` / `.\run.bat help` / `run.ps1 smoke --port 8907` 全部 exit 0（11.13s）；回滚 `git revert --no-commit v6.9.0..v6.9.1` 实测无冲突且暂存树 == v6.9.0。
 - **联网调研**：采纳 ci.yml SHA 钉死；site-ci 的 tag 触发保持（刻意发版门）；OWASP API2/7/8 快速复核通过；CI-2..CI-5 记 backlog 第七轮。
 - 详见 `workflow_status.md` 同批记录与 `reports/change-report-2026-12-17.html` §9–§13。
+
+### 10.2 计划文档归档删除（2026-12-17，用户拍板）
+
+- 用户拍板删除根目录 `参考的结果计划指南.md`（Phase A 参考对标分析与路线图）：全部工作包已处置（WP-01/05/06/08/09 DONE、WP-04/07 DONE、WP-03 DONE、WP-02 CLOSED 实验未通过不写代码），M0–M5 全 DONE，无未决策项。
+- 归档副本 `plans/archive/plans-20261217/参考的结果计划指南.md` + `archive-manifest.md`（sha256 `0da6e668…3107`，与原件删除前全等）；引用已解耦（本节 §8 三处、审计注记、`plans/README.md`、`workflow_status.md`）。回滚：`git checkout <sha> -- 参考的结果计划指南.md` 或复制归档副本。
 
 ---
 
