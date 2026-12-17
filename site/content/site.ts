@@ -187,7 +187,7 @@ const zh: Dict = {
     changelog: {
       title: "版本记录 — CF Solver｜6.9.1",
       description:
-        "6.9.1：pydoll 宽限预算、MCP 健康资源异常收敛、401/404/405 错误体补齐 retryable 与 request_id、站点内容修正。",
+        "6.9.1：pydoll 宽限预算、MCP 健康资源异常收敛、401/404/405 错误体补齐 retryable 与 request_id，并同步站点内容与文档。",
     },
   },
   nav: {
