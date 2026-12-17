@@ -512,11 +512,14 @@ def test_pydoll_reserves_cookie_grace_out_of_nav_wait(monkeypatch, tmp_path):
     monkeypatch.setattr(pdb, "COOKIE_GRACE", 10.0)
     monkeypatch.setattr(pdb, "COOKIE_POLL_INTERVAL", 0.01)
 
+    t0 = time.monotonic()
     out = pdb.PydollBackend(chrome, wait=45.0).solve("https://e.com/", 45.0)
+    elapsed = time.monotonic() - t0
 
     assert out["cf_clearance"] == "PC"
-    assert rec["wait"] <= 45.0 - 10.0, f"导航等待 {rec['wait']}s 吃光了宽限预算"
-    assert rec["go_to_timeout"] <= 35000
+    assert rec["wait"] == pytest.approx(35.0), f"导航等待 {rec['wait']}s 应扣掉 COOKIE_GRACE 的 10s 宽限"
+    assert rec["go_to_timeout"] == 35000
+    assert 0.01 <= elapsed < 45.0
 
 
 # ── X3：后端必须如实回报"本进程的出口标识" ──────────────────
