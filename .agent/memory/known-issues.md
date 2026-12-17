@@ -5,7 +5,7 @@
 - [环境] claude CLI 网络不稳（ECONNREFUSED / stream EOF）；可退 `HTTPS_PROXY=http://127.0.0.1:10808`（v2rayN mixed 端口）。
 - [门禁] Linux CI 上 solver/service.py 覆盖率低于 Windows（win-janitor 分支不可达）→ 已加跨平台 janitor 循环测试（1f8218d）；若 CI 仍红需查其它平台差异行。
 - [站点] 移动档 LHCI 受机器负载抖动（同构建 91 vs 99），warn 级设计容忍；未做"连跑 N 次中位数"。
-- [部署] GitHub Pages 项目页需 SITE_BASE_PATH=/CF-Bypass-Research 与 NEXT_PUBLIC_SITE_URL 同 path；check-env 只在 SITE_BASE_PATH 非空时校验一致性，SITE_BASE_PATH 为空而 URL 带 path 不会被拦（2026-12-17 站点审计更正，待下一站点批次修 check-env）。
+- [部署] GitHub Pages 项目页需 SITE_BASE_PATH=/CF-Bypass-Research 与 NEXT_PUBLIC_SITE_URL 同 path；check-env 拦截「URL 带 path + SITE_BASE_PATH 为空」已修（v6.9.1 S-4，`147be36`）；仅 `SITE_ALLOW_PLACEHOLDER=1` 与 `SITE_BASE_PATH` 同设时 placeholder 分支不校验（P3，见文末 2026-12-17 v6.9.1 收口条）。
 - [残留] plans/证据/site-v2 截图 JPEG q85；fullPage 仅关键页（体积 3.7MB）。
 
 - [站点/复审] claude -p 子进程模型 API 连接层不可达：2026-12-12 两次探测 300s/900s 均 timeout（非 diff 大小）。复审轨 blocked 时 site-acceptance.json 保持 partial、旧 FAIL 不改写；网络恢复后重跑 review_diff.py 补闭合。
@@ -64,7 +64,7 @@
 - [git] 推送偶发 remote hung up；重试即成功（本轮 7852791 第二次成功）。
 
 ## 2026-12-17（终局审计）
-- [站点内容/P1 待站点发布轮] `site/content/site.ts:270,339,673,742` 仍把已撤回的 udemy 2026-11-04 回放失败结论写成必读限制（CHANGELOG 1049-1050 / F-051 rejected：回放成功 200/306,752B）。同批 S-2 首页 CTA 文案与目标不符、S-3 站点写默认 30 分钟而 `DEFAULT_TTL=1500`、S-7 快速开始 `run.py e2e` 注释 cached=true 失真、S-8 404 viewport meta。均在 `site` PROD_PATHS，需站点导出+部署+复审轮，见 backlog 第六轮。
+- [站点内容/P1 已修] `site/content/site.ts` 的 udemy 已撤回结论与 S-2/S-3/S-7/S-8 已在 v6.9.1 站点发布轮全部修复（`147be36`/`198dcb0`/`4f152ca`，导出 `4f152ca` → gh-pages `be580dc`，复审 r9 PASS）；原登记见 backlog 第六轮（已标已修）。
 - [站点脚本/P2 待站点轮] `site/scripts/check-env.mjs` 在 `SITE_BASE_PATH` 为空而 URL 带 path 时不报错（README/known-issues 已更正）。
 - [复审统计/P3] `acceptance_report.py` 只从聚合 `evidence/code-review.md` 数 P2，`acceptance.json` 的 `p2_mentions=0` 是口径结果，不代表各域报告无 P2。
 - [发布记录/P3] tag `v6.8.2` 指向 `f7e86ea`（收口文档提交），功能代码在 `338677a`；回滚用 `git revert 338677a`。
@@ -72,7 +72,7 @@
 - [环境] 本机 PATH 的 `python` shim 会让 `run.ps1`/`run.bat` 静默无输出；用 `.venv/Scripts/python.exe` 或 `uv run ... python run.py <cmd>`。审计期间 WebSearch 空结果、WebFetch 被指向不可用 MCP。
 
 ## 2026-12-17（终局审计·复跑补齐）
-- [服务错误体/P3 待 service 批次] `solver/service.py` 的 `_deny`(401)、`_send_not_found`(404)、`_unsupported_method`(405) 手工错误体缺 `retryable`；405 不经 `_track_inflight`，无 `request_id`/X-Request-Id。见 `evidence/final-audit-2026-12-17.json` AP-7/AP-8。
+- [服务错误体/已修] `solver/service.py` 的 `_deny`(401)、`_send_not_found`(404)、`_unsupported_method`(405) 已在 v6.9.1 补齐 `retryable:false`；405 纳入 `_track_inflight`，响应体带 `request_id`、响应头带 `X-Request-Id`（`0f2bb04`，`tests/test_service.py` 断言）。原登记见 `evidence/final-audit-2026-12-17.json` AP-7/AP-8（已标已修）。
 - [测试样本/P3] `test_alias_shapes_on_corpus_has_no_unknown_static` 固定 skip（仓库 corpus 无 `iframe.deobfuscated.js`）；`test_structure_assertion_on_real_corpus` 的 6 条 stage2 参数固定 skip（无 `response.decoded.txt` 样本）。属 R-3 stage2 样本缺口。
 - [修复记录] 2026-12-17 复跑审计已修：复审聚合两用例改为驱动生产 `cmd_review`；研究断言测试委托生产 `research._run_all`；aliyun 三个实验脚本顶层 `asyncio.run` 加 `__main__` 守卫；oversized-body 断连后补 health 断言；turnstile 转义/engines hint/非 http/rate refund 断言收紧。
 
@@ -90,3 +90,11 @@
 - [验收证据/伪影] `plans/证据/button-matrix-2026-12-17/faq-open.jpg` 看不到答案（`details > div` 有 220ms fade-in，抓图在首帧）；`theme-after-toggle.jpg` 页头与正文重叠（reload 后截图早于 `site-header--scrolled` 背景/模糊生效）。真实浏览器复测均正常；脚本补等待需重跑站点复审，本轮不动。
 - [事件/未定性] D-02 杂散 revert（`c06bbf0`/`9340f6f`/`d73c6e0`，2026-12-17 09:18:23 +08，紧跟畸形 `gh release create` 命令 20s 后）：hooks/定时任务/shell 历史/插件脚本/会话日志/命令反引号 token 逐一排除，根因未定性；`74dc0c9` 已恢复；此后无复发。时间线与排除项见 `reports/deep-review-2026-12-17.md` §5。
 - [文档/已修] `参考的结果计划指南.md` §6.2 M2/M5 由 PENDING 改 DONE（M5 于 v6.9.1 四轨通过）；§6.8 `tests/test_stealth_check.py` 11 条 → 15 条（实测 collected）。
+
+## 2026-12-17（v6.9.1 收口后挂机批）
+- [文档/已修] 只读子代理核对出 12 处事实不一致并全部修复：README 最近验收改为 v6.9.1（1466 项 / 10 实审 2 SKIP / 91.07%）、30 分钟与「上限为配置值 2 倍」改为 25 分钟（`--ttl 1500` 封顶）、service.py 3448→3454 行；站点验收流水线与新人上手截图目录改 `site-v2-2026-12-17`、`tests.python` 1466；known-issues 三条过期「待修」改已修；verification-matrix 38/39→55/55；release-checklist「7 条路由」→14 路由/39 视口；release-6.9.1 回滚命令；容器文档 egress 测试归属（TestEgressIDSeparatesCache 在 cfsolve_test.go）。
+- [CI/已修] `ci.yml` 12 处 action 钉 40 位 SHA（`0057852b` cache、`a26af69b` setup-python、`40f1582b` setup-go、`0b201ec7` msvc-dev-cmd，其余与 site-ci 同 SHA）。维护提示：升级 action 用 `git ls-remote https://github.com/<owner>/<repo> refs/tags/vN` 取新 SHA 手改；cache key 仍叫 `camoufox-0.5.8-*`（历史命名，无害；升版本时顺带改名可强制重建缓存）。
+- [环境/已核实] 端口 8899 被无关项目 `Desktop/逆向产物/SeedanceAI` 的 `demo/server.py` 占用，导致 `run.ps1 smoke --port 8899` 两次 120s 超时；换空闲端口 8907 后 `run.ps1 smoke` 11.13s exit 0（/health ready、/detect direct、SSRF 400）。不是仓库缺陷；smoke 失败信息已指明绑定失败与换端口。
+- [回滚/已实测] `git revert --no-commit v6.9.0..v6.9.1` 在 v6.9.1 树上无冲突，暂存树 == v6.9.0（临时 worktree 实测，`diff --cached --quiet` 退出 0）。
+- [安全/已核实] OWASP API2/7/8 快速复核：Bearer 比较走 `secrets.compare_digest`（service.py:2624-2658）；默认绑定 `127.0.0.1`（bootstrap.py:84）；无 CORS 响应头；SSRF 守卫覆盖入口与子 URL（`_check_target`，service.py:1028）；client/probe 禁跟随重定向（`_NoRedirect`）。
+- [CI/遗留 P3] backlog 第七轮 CI-2..CI-5：site-evidence 产物名带 sha、tag 签名、artifact attestation、workflow CODEOWNERS。

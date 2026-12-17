@@ -7,7 +7,7 @@
 
 | 你要做什么 | 我们给你什么 | 实测效果 |
 |---|---|---|
-| 高频访问受 CF 保护的站 | 一次求解、30 分钟内**全部 <3ms 回放** | 热路径 4929 QPS / p99 3.43ms / 0 错（v6.4.3） |
+| 高频访问受 CF 保护的站 | 一次求解、25 分钟内（`--ttl 1500` 上限）**全部 <3ms 回放** | 热路径 4929 QPS / p99 3.43ms / 0 错（v6.4.3） |
 | 大量站点、不确定哪些有盾 | `route=auto` 自动探测：无盾直接过、有盾自动解 | 无盾站 0.55s 放行、**0 次求解** |
 | 要 Turnstile 一次性 token | `want=turnstile`，**纯协议直解**（无浏览器进程） | 官方测试 sitekey 6–8s |
 | 要 `cf_clearance` cookie 供任意 HTTP 客户端用 | `want=clearance` + Go 客户端自动回放 | 回放 200、1.3–1.7s |
@@ -233,7 +233,7 @@ https://steamdb.info/  →  status=200  len=201391  challenge_page=false  elapse
 
 **结论**：这批站点没有严格校验 JA3，**Go 网关不需要 uTLS 就能回放**（uTLS 仅作兜底）。
 
-**四条硬边界**（违反即失效）：同出口 IP、同 UA、约 30 分钟时效、按域隔离。
+**四条硬边界**（违反即失效）：同出口 IP、同 UA、约 25 分钟时效（默认 1500s 上限）、按域隔离。
 
 **v5.0.0 稳定性实测（90 分钟 soak，19 样本）**：全程 `ready`、0 错误、句柄 Δ=-51（T-45 基线 Δ≤+50 内）、RSS 701→383MB 回落（`plans/证据/v5-hit-rate-24h.jsonl.summary.json`）。完整 SLO 表见 `docs/项目规格.md` §6。
 
@@ -253,7 +253,7 @@ https://steamdb.info/  →  status=200  len=201391  challenge_page=false  elapse
 
 ```
 solver/
-  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.8.2，3448 行）
+  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.9.1，3454 行）
   bootstrap.py          # CLI 装配（参数解析 + 组件装配 + 信号处理，v5.0 下沉）
   metrics.py            # Prometheus 文本渲染（v5.0 下沉，覆盖率 95%）
   request.py            # 请求解析与校验（D1 下沉：纯函数，52 项边界单测，覆盖率 99%）
@@ -402,10 +402,11 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 （`passed / partial / failed`）。缺任一轨、axe 违规、复审 FAIL 都不算通过；`--skip-review` /
 `--skip-browser` 会写 SKIPPED 标记并把汇总判为 `partial`（不冒充完整验收）。
 
-最近一轮（2026-12-16/17，v6.8.2 收口）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
-（7 域实审 / 5 域 SKIP），Python 1440 项（1432 passed / 8 skipped）、solver 覆盖率 91.04%、
-Go 59 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；站点 E2E 55/55、线上 live 14 路由 / 39 视口
-failures=0、HTTP 矩阵 24/24。报告见 `reports/acceptance-2026-12-16.md` 与 `evidence/release-6.8.2.json`。
+最近一轮（2026-12-17，v6.9.1 收口）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
+（12 域：10 实审 / 2 SKIP），Python 1466 项（1457 passed / 9 skipped）、solver 覆盖率 91.07%、
+Go 59 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；站点 content 24/24、E2E 55/55、线上 live
+14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。报告见 `reports/release-6.9.1.md`、
+`evidence/acceptance.json` 与 `evidence/site-acceptance.json`。
 
 `run.bat` 是同一套子命令的 cmd 包装。
 
@@ -588,8 +589,8 @@ Camoufox 在 C++ 层篡改 `hardwareConcurrency`/WebGL renderer/AudioContext/scr
 <details>
 <summary><b>cookie 能撑多久？</b></summary>
 
-约 30 分钟量级，但**不要拍死**：服务已改为读 `cf_clearance` cookie 自带的 `expires`（真实 TTL，
-上限为配置值的 2 倍），客户端再提前 5 分钟续期。
+默认 25 分钟（`--ttl 1500` 秒上限），但**不要拍死**：服务读 `cf_clearance` cookie 自带的
+`expires`（真实 TTL，结果被配置值 `--ttl` 封顶），客户端再提前 5 分钟续期。
 </details>
 
 <details>

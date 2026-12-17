@@ -11,7 +11,7 @@
 | 真进程 E2E | `scripts/e2e_local.py`（40 断言） | HTTP 业务链 |
 | 真调用 | `scripts/verify_real_calls.py`（46） | 端点×鉴权矩阵 |
 | UI 截图 | `scripts/verify_ui_e2e.py`（70） | 两运维页全状态 |
-| 站点 | `site` 的 `site-ci` 全链 + `check-acceptance.mjs` | 38/39 Playwright + LHCI + axe |
+| 站点 | `site` 的 `site-ci` 全链 + `check-acceptance.mjs` | 55/55 Playwright + LHCI + axe |
 | 复审 | `run.py review` / `review_diff.py --base`（claude -p） | 领域独立审查 |
 
 规则：声称"通过"必须附命令+退出码+输出摘要（`evidence/`）；外部受限项写明做到哪步、缺什么条件、如何降级避免误导；禁止把 Mock 描述为集成通过。

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### 变更
+
+- CI（`.github/workflows/ci.yml`）：12 处 action 引用从可变 tag 钉到 commit SHA（与 `site-ci.yml` 一致；`actions/checkout`/`setup-node`/`upload-artifact` 的 SHA 与站点流水线相同，`ilammy/msvc-dev-cmd` 同为 SHA）。
+
+### 文档
+
+- README / 新人上手 / 站点验收流水线 / 容器 / 技能 / 记忆按 v6.9.1 现实同步：25 分钟（`--ttl 1500` 上限）口径、service.py 3454 行、最近验收改为 v6.9.1（1466 项 / 10 实审 2 SKIP）、截图目录 `site-v2-2026-12-17`、check-env 与 S-1..S-8 / AP-7/AP-8 的已修状态。
+
 ## [6.9.1] - 2026-12-17
 
 ### 修复

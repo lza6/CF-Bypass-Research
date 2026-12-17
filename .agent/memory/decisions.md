@@ -25,3 +25,7 @@
 - 2026-12-17 第二轮：计划文档删除门仍未满足（12 未完成/34 部分完成/11 阻塞；4 条删除门 3 否 1 是），维持 D-07，不做任何删除。
 - 2026-12-17 第二轮：站点内容 S-1..S-8 仍留待独立站点发布轮（PROD_PATHS 绑定）；服务错误体 AP-7/8 留待 service 批次；本轮仅修 CI/workflow、OpenAPI/API 文档契约与审计文档。
 - 2026-12-17 第二轮：兼容层认证按实际行为表述为 bearerAuth-only（body.clientKey 在 description 说明），不保留 OpenAPI 匿名可选语义。
+- 2026-12-17 挂机批：`ci.yml` 的 action 全部钉 40 位 commit SHA（`git ls-remote refs/tags/vN` 解析，checkout/setup-node/upload-artifact 与 site-ci 同 SHA）；代价是升级 action 需手动改 SHA，收益是不受 tag 移动影响。
+- 2026-12-17 挂机批：`site-ci.yml` 的 tag 触发保持不变——GitHub 对 tag push 不评估 `paths` 过滤，任意 tag 都会触发 site-ci 且 `ACCEPTANCE_REQUIRE_MASTER=1`；这是刻意的发版门（tag 树必须与版本/facts/changelog 同树），不按调研建议加 `branches: [master]`。
+- 2026-12-17 挂机批：整体回滚到 v6.9.0 的命令已实测——临时 worktree 跑 `git revert --no-commit v6.9.0..v6.9.1` 无冲突，`git diff --cached --quiet v6.9.0` 退出 0（暂存树与 v6.9.0 一致）。
+- 2026-12-17 挂机批：OWASP 调研的 tag 签名 / artifact attestation / CODEOWNERS / site-evidence sha 登记 backlog 第七轮，不在本批执行（均需新钥匙或改工作流，收益与维护成本不成比例）。

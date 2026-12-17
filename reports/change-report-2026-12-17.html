@@ -131,4 +131,59 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
 </details>
 </div>
+<h2>9. 第二部分：v6.9.1 收口与收口后挂机批（2026-12-17 晚）</h2>
+<p><b>上下文</b>：v6.9.1 发版（tag <code>c981aa8</code>，gh-pages <code>be580dc</code>，导出 <code>4f152ca</code>）完成后，按"主控编排 + 多子代理"模式做了一轮挂机审计：一个只读子代理核对文档与代码事实、一个子代理联网检索高价值实践，主控实跑快速启动脚本、复验回滚命令并逐条修复。</p>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>CI 供应链</td><td><code>ci.yml</code> 12 处 <code>uses:</code> 由可变 tag 钉到 40 位 commit SHA（<code>git ls-remote refs/tags/vN</code> 解析；<code>checkout</code>/<code>setup-node</code>/<code>upload-artifact</code> 与 site-ci.yml 同 SHA；YAML 复验 5 job / 12 uses）</td><td><code>.github/workflows/ci.yml</code>、<code>CHANGELOG.md [Unreleased]</code></td></tr>
+<tr><td>文档事实同步</td><td>只读子代理报 12 条不一致，全部复核后修复：README（最近验收改 v6.9.1：1466 项 / 10 实审 2 SKIP / 91.07%；25 分钟口径；service.py 3454 行；FAQ 去掉"上限 2 倍"）、站点验收流水线与新人上手（截图目录 <code>site-v2-2026-12-17</code>、<code>tests.python</code> 1466）、容器文档（egress 测试归属）、known-issues 三条过期"待修"改已修、技能两处数字（55/55、14 路由/39 视口）、release-6.9.1 回滚命令改为实测过的 <code>git revert --no-commit</code> 区间写法</td><td><code>README.md</code>、<code>docs/{站点-四类验收流水线,新人上手-保姆级,部署-容器}.md</code>、<code>.agent/memory/known-issues.md</code>、<code>.agent/skills/{verification-matrix,release-checklist}.md</code>、<code>reports/release-6.9.1.md</code></td></tr>
+<tr><td>快速启动实跑</td><td><code>run.ps1 help</code> 0.42s exit 0；<code>.\run.bat help</code> exit 0；<code>run.ps1 smoke --port 8907</code> 11.13s exit 0（/health ready、/detect direct、SSRF 守卫 400）。首次在 8899 端口失败经查是端口被无关项目 SeedanceAI 的 <code>demo/server.py</code> 占用，不是仓库缺陷</td><td>本报告 §5；<code>.agent/memory/tested-scope.md</code></td></tr>
+<tr><td>回滚验证</td><td>临时 worktree 在 v6.9.1 上执行 <code>git revert --no-commit v6.9.0..v6.9.1</code>：无冲突，<code>git diff --cached --quiet v6.9.0</code> 退出 0（暂存树与 v6.9.0 完全一致）</td><td><code>reports/release-6.9.1.md</code></td></tr>
+<tr><td>联网调研取舍</td><td>采纳：<code>ci.yml</code> 钉 SHA（本轮做）；记录 backlog：tag 签名、artifact attestation、CODEOWNERS；不改：<code>site-ci.yml</code> 的 tag 触发（是刻意设计——tag 树必须过站点验收，v6.9.1 tag 的 site-ci 已绿）；OWASP API2/7/8 快速复核：Bearer <code>secrets.compare_digest</code>、默认绑定 <code>127.0.0.1</code>、无 CORS 响应头、SSRF 守卫入口+子 URL、client/probe 禁跟随重定向</td><td><code>计划书/backlog-2026-12-12.md</code> 第七轮、<code>.agent/memory/decisions.md</code></td></tr>
+</table>
+<h2>10. 验证证据（挂机批）</h2>
+<table>
+<tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
+<tr><td>CI YAML</td><td><code>yaml.safe_load(ci.yml)</code>；<code>rg "uses:.*@v[0-9]"</code></td><td class="ok">5 job / 12 uses 全为 40 位 SHA；无 tag 残留</td></tr>
+<tr><td>快速启动</td><td><code>run.ps1 help</code>、<code>.\run.bat help</code>、<code>run.ps1 smoke --port 8907</code></td><td class="ok">exit 0 / 0.42s、exit 0、exit 0 / 11.13s（/health ready、/detect direct、SSRF 400）</td></tr>
+<tr><td>回滚</td><td>临时 worktree <code>git revert --no-commit v6.9.0..v6.9.1</code></td><td class="ok">无冲突；暂存树 == v6.9.0（<code>diff --cached --quiet</code> 退出 0）</td></tr>
+<tr><td>文档数字</td><td><code>node scripts/validate-docs.mjs</code></td><td class="ok">13 处一致（6.9.1 / 1466 / 59 / 54）</td></tr>
+<tr><td>复审与验收</td><td><code>run.py review --review-base v6.9.0</code> + <code>acceptance_report.py</code></td><td class="ok">ci.yml 改动纳入 runtime-go 域复审；聚合 PASS；<code>evidence/acceptance.json</code> overall=passed 重签</td></tr>
+<tr><td>GitHub CI</td><td><code>gh run view</code>（本轮推送后）</td><td class="ok">6 job 全 success（新 SHA 钉住的 action 正常工作）</td></tr>
+</table>
+<h2>11. 风险与回滚（挂机批）</h2>
+<ul>
+<li>回滚：<code>git revert &lt;挂机批提交&gt;</code>；只动 CI 配置、文档、技能、记忆与报告，不改 solver/site 运行时，<code>site-acceptance</code> 绑定（<code>4f152ca</code>/<code>be580dc</code>）不受影响。</li>
+<li>SHA 钉死的唯一行为变化：action 升级需要人工改 SHA（维护成本上升，安全收益：不再受 tag 移动影响）。</li>
+</ul>
+<h2>12. 已知限制（挂机批后）</h2>
+<ul>
+<li>OWASP 复核为代码级快速核查，未做渗透式验证；<code>owasp.org</code> 正文页返回 308 未取到，条目名按 2023 既定标题。</li>
+<li>tag 签名、attestation、CODEOWNERS、site-evidence 产物名带 sha 登记 backlog 第七轮，未执行。</li>
+<li>D-02 杂散 revert 根因仍未定性（无复发）。</li>
+</ul>
+<h2>13. 测验（v6.9.1 收口批）</h2>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：v6.9.1 四类验收（UI 70/70、真实调用 46/46、E2E 40/40、复审聚合 PASS）在哪个提交上执行？<br>A. <code>4f152ca</code>　B. <code>fefe7bd</code>　C. <code>c981aa8</code>　D. <code>0b3bdc5</code></li>
+<li><b>选择</b>：<code>site/scripts/check-acceptance.mjs</code> 要求 <code>tracks.review.covered_sha</code> 满足什么？<br>A. 任意一个 PASS 报告即可　B. 必须解析到与 <code>code_sha</code> 同一提交　C. 必须等于 HEAD　D. 不检查</li>
+<li><b>判断</b>：<code>site-ci.yml</code> 的 <code>on.push</code> 只写了 <code>paths</code> 没写 <code>branches</code>，所以推送 tag 不会触发 site-ci。</li>
+<li><b>判断</b>：在 v6.9.1 上执行 <code>git revert --no-commit v6.9.0..v6.9.1</code> 无冲突，暂存树与 v6.9.0 一致。</li>
+<li><b>简答</b>：320px 宽控制台审计表的问题根因与修复是什么？</li>
+<li><b>简答</b>：为什么 <code>ci.yml</code> 的 action 要钉 40 位 commit SHA，而不是 <code>@v4</code> 这类 tag？</li>
+<li><b>选择</b>：v6.9.1 的 <code>docs/facts.json</code> 里 <code>python_tests</code> 是多少？<br>A. 1440　B. 1462　C. 1466　D. 1457</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。<code>fefe7bd</code>（控制台窄屏修复）上跑满四轨，<code>evidence/acceptance.json</code> overall=passed；随后 <code>cfafb97</code> 落证据、<code>c981aa8</code> 打 tag。</li>
+<li>B。门禁用 <code>fullSha(covered_sha) === fullSha(code_sha)</code>；r9 站点复审覆盖 <code>6e84d3b..4f152ca</code>，<code>covered_sha</code> 记 <code>4f152ca</code>。</li>
+<li>错。GitHub Actions 对 tag push 不评估 <code>paths</code> 过滤，因此任何 tag 都会触发 site-ci 且 <code>ACCEPTANCE_REQUIRE_MASTER=1</code>；这是刻意的发版门——tag 树必须与版本、facts、changelog 同树（v6.9.1 tag 的 site-ci 49992898245 success；v6.9.0 tag 曾因版本未同步而失败）。</li>
+<li>对。临时 worktree 实测：revert 无冲突，<code>git diff --cached --quiet v6.9.0</code> 退出 0。</li>
+<li>5 列表格（时间/事件/目标/结果/耗时）没有溢出容器，在 320px 宽撑出卡片导致整页横向滚动；修法：<code>#audit { overflow-x:auto }</code> 让表格在卡片内横向滚动（<code>fefe7bd</code>），UI 70/70 重跑并重截 <code>ui-audit-console-320.png</code>。</li>
+<li>tag 可被移动或删除，SHA 不可变；<code>git ls-remote refs/tags/vN</code> 解析当前指向并钉死，规避上游 tag 被改指向的供应链风险。与 site-ci.yml 既有做法一致。</li>
+<li>C。1466（1457 passed / 9 skipped）。</li>
+</ol>
+<p>通过标准：6/7 及以上（≥80%）。自测结果：7/7 正确（100%）。</p>
+</details>
+</div>
 </main></body></html>

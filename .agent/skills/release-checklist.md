@@ -28,7 +28,7 @@
 13. 版本线：CHANGELOG 版本号必须等于 docs/facts.json version（validate-docs 硬门禁）；并行批次在途时你的条目只能归 [Unreleased]。
 14. 复审报告逐条对照**当前工作树**复验：`review_diff.py` 偶发基于过期 diff（v6.7.2 r4 引用了已修复的行），每条 P1/P2 先判 HOLDS / STALE / PARTIAL；涉及外部错误码、API 语义的结论以官方文档**现抓**为准（v6.7.2 实证：Turnstile 码表把 300xxx=Retry Yes、110200=Retry No，凭记忆的判断是反的）。
 15. 测试数变动会连锁 README / docs/00-索引 / test_ledger / site/data/benchmarks / site changelog / CHANGELOG：`validate-docs --write` 后一次性全改，再重建站点并重拍 `plans/证据/site-v2`（人工看一页确认数字），否则截图与线上数字过期。
-16. 部署后线上三查：7 条路由 200、`/changelog/` 含新版本号、`/benchmarks/` 含新计数（用 ctx_execute fetch，不引原文进上下文）。
+16. 部署后线上三查：live-e2e 14 路由 / 39 视口 failures=0（`evidence/live-e2e-<date>.json`）、`/changelog/` 含新版本号、`/benchmarks/` 含新计数（HTTP 矩阵 24/24；用 ctx_execute fetch，不引原文进上下文）。
 20. 依赖审计口径：项目默认 registry 是 npmmirror，`npm audit` 会报 `NOT_IMPLEMENTED /-/npm/v1/security/*`。要结论就显式走官方源：`cd site && npm audit --registry=https://registry.npmjs.org --omit=dev`（2026-12-15 实测 0 漏洞）。
 
 ## 证据要求
@@ -49,3 +49,6 @@
 - 改了非 `site/**` 的提交不触发 site-ci；需要站点绿时 `gh workflow run site-ci.yml --ref master`。
 - 测试数变动会连锁 README/docs/站点 benchmarks/CHANGELOG，漏一处 `validate-docs` 就红。
 - 推 master 偶发 remote hung up，重试即可；不要 force push。
+- tag push 不评估 `site-ci.yml` 的 `paths` 过滤：任何 tag 都会触发 site-ci 且 `ACCEPTANCE_REQUIRE_MASTER=1`。所以打 tag 的提交必须与版本、`docs/facts.json`、站点 changelog/benchmarks 同树，且 `site-acceptance.json` 的 `code_sha` 已在 origin/master 上，否则 tag 上的 site-ci 必红（v6.9.0 实测；v6.9.1 tag site-ci success）。
+- `ci.yml` 的 action 已钉 40 位 commit SHA（与 site-ci.yml 一致）：升级 action 用 `git ls-remote https://github.com/<owner>/<repo> refs/tags/vN` 取新 SHA 手改，别退回 `@vN`。
+- CI 推送并发组 `cancel-in-progress: true`：连续推两次 master，前一次 ci 会被取消，以最后一次推送的 run 为准。

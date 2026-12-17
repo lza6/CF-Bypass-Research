@@ -28,6 +28,6 @@
 
 ## 回滚
 
-- 功能回退：`git revert fefe7bd`（控制台窄屏）、`git revert 0f2bb04`（pydoll/MCP/错误体/stealth_check）按需选择；整体回退到 v6.9.0 为 `git revert --no-edit v6.9.0..v6.9.1`（把本版全部提交按逆序 revert 成一个提交），回滚后重跑站点部署指向 `6e84d3b`。
+- 功能回退：`git revert fefe7bd`（控制台窄屏）、`git revert 0f2bb04`（pydoll/MCP/错误体/stealth_check）按需选择。整体回退到 v6.9.0 内容：`git revert --no-commit v6.9.0..v6.9.1 && git diff --cached --quiet v6.9.0 && git commit`（已在临时 worktree 实测：该区间含 3 个杂散 revert 及其恢复提交和 v6.9.0 的站点同步文档提交，`--no-commit` 无冲突，暂存树与 `v6.9.0` 完全一致）；回滚后重跑站点部署指向 `6e84d3b`。
 - 站点：gh-pages 回退到 `7529875`（导出 `6e84d3b`），或对 `6e84d3b` 重跑 `scripts/deploy-gh-pages.ps1`。
 - 无数据迁移、无数据库/配置格式变更。

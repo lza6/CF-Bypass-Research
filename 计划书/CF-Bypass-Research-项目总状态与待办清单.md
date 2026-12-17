@@ -404,6 +404,14 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **发版与站点**：tag `v6.9.1` + GitHub Release（`reports/release-6.9.1.md`）；导出 `4f152ca` → gh-pages `be580dc`（Pages build success）；live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24；`evidence/site-acceptance.json` 重签。`ci` 49987202884 与 `site-ci` 49987202885 在 `cfafb97` 全绿。
 - **遗留**：check-env placeholder 分支与 `SITE_BASE_PATH` 组合、site.ts zh 6.9.1「改为」措辞、控制台滚动提示（均 P3）；D-02 杂散 revert 事件根因未定性（已排除项与时间线见深度复核报告，无复发迹象）。
 
+### 10.1 收口后挂机审计（2026-12-17 晚，未发版）
+
+- **文档 12 处事实不一致已修**（只读子代理核对）：README 最近验收改 v6.9.1（1466 项 / 10 实审 2 SKIP / 91.07%）、25 分钟（`--ttl 1500` 上限）口径、service.py 3454 行；站点流水线/新人上手截图目录与 1466；known-issues 三条过期改已修；技能数字；release-6.9.1 回滚命令改为实测写法。
+- **CI 供应链**：`ci.yml` 12 处 action 钉 40 位 commit SHA（与 site-ci.yml 一致），`CHANGELOG.md [Unreleased]` 记录。
+- **实跑**：`run.ps1 help` / `.\run.bat help` / `run.ps1 smoke --port 8907` 全部 exit 0（11.13s）；回滚 `git revert --no-commit v6.9.0..v6.9.1` 实测无冲突且暂存树 == v6.9.0。
+- **联网调研**：采纳 ci.yml SHA 钉死；site-ci 的 tag 触发保持（刻意发版门）；OWASP API2/7/8 快速复核通过；CI-2..CI-5 记 backlog 第七轮。
+- 详见 `workflow_status.md` 同批记录与 `reports/change-report-2026-12-17.html` §9–§13。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*

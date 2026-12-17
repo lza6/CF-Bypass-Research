@@ -38,3 +38,5 @@
 - 工作树未提交改动直接 `git checkout`/`reset` 会丢现场——先 `git stash push -m <说明>` 或 commit 到临时分支。
 - gh-pages 回滚后 Pages 重建有 1–2 分钟传播窗口，别在窗口内判死。
 - `.ps1` 无 UTF-8 BOM 在 Windows PowerShell 5.1 下直接解析失败，回滚脚本同样要检查。
+- 整体回滚一个版本区间用 `git revert --no-commit vOLD..vNEW && git diff --cached --quiet vOLD && git commit`：先 `--no-commit` 合进暂存区并校验暂存树等于旧 tag，再一次性提交（v6.9.1→v6.9.0 已实测无冲突；区间里即使夹着杂散 revert 与恢复提交也成立）。别直接 `git revert vOLD..vNEW` 后期待"一个提交"。
+- 来源不明的提交（如 D-02 杂散 revert `c06bbf0`/`9340f6f`/`d73c6e0`）出现在发布命令之后：先停推，`git log --reflog --format='%h %cI %s'` 对齐时间线，再以 revert-of-revert 恢复（`74dc0c9`），不要 `reset --hard`；恢复后核对树与上一个良好提交逐文件一致。

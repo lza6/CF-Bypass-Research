@@ -578,3 +578,17 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 验收 | UI 70/70、真实调用 46/46、E2E 40/40、复审 PASS；`evidence/acceptance.json` overall=passed | `evidence/acceptance.json` |
 | 深度复核 | 1 P2 已修（控制台 320 审计表）、2 截图伪影实证、r9 P2 中 1 条实证消解、2 条 P3 登记；D-02 根因未定性已记录 | `reports/deep-review-2026-12-17.md` |
 | 剩余 | — | check-env placeholder 分支、site.ts zh 6.9.1 措辞、控制台滚动提示（P3）；D-02 根因未定性（无持续迹象） |
+
+## 批次：v6.9.1 收口后挂机审计（2026-12-17 晚，未发版）
+
+> 主控 + 2 个只读子代理（文档核对 / 联网调研）+ 主控实跑（快速启动脚本、回滚命令）。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 文档事实同步（DOC-1..12） | README（v6.9.1 口径 1466/10+2/91.07%、25 分钟、3454 行）、站点流水线/新人上手（截图目录、1466）、容器文档 egress 测试归属、known-issues 三条过期改已修、技能两处数字、release-6.9.1 回滚命令 | 只读子代理 12 条逐条复核后修复 | Done | backlog 第七轮、`reports/change-report-2026-12-17.html` §9 |
+| CI 供应链 | `ci.yml` 12 处 action 钉 40 位 commit SHA（`ls-remote` 解析；3 个与 site-ci 同 SHA） | YAML：5 job / 12 uses 全 SHA，无 `@vN` 残留 | Done | `.github/workflows/ci.yml`、`CHANGELOG.md [Unreleased]` |
+| 快速启动实跑 | `run.ps1 help` 0.42s exit 0；`.\run.bat help` exit 0；`run.ps1 smoke --port 8907` 11.13s exit 0（8899 被无关项目 SeedanceAI 占用致首跑超时，非仓库缺陷） | 实跑输出 | Done | 本文件、`verified-scope.md` |
+| 回滚验证 | 临时 worktree `git revert --no-commit v6.9.0..v6.9.1` 无冲突，暂存树 == v6.9.0 | `diff --cached --quiet` 退出 0 | Done | `release-6.9.1.md` |
+| 联网调研取舍 | 采纳 ci.yml SHA；记录 CI-2..CI-5（site-evidence sha/tag 签名/attestation/CODEOWNERS）；不改 site-ci tag 触发（刻意发版门）；OWASP API2/7/8 复核 | 已核实项写入 known-issues | Done | backlog 第七轮、`decisions.md` |
+| 复审与验收重签 | 因 ci.yml 改动重跑 `run.py review --review-base v6.9.0` + `acceptance_report.py` | 聚合 PASS；`acceptance.json` overall=passed | Done | `evidence/code-review.md`、`evidence/acceptance.json` |
+| 剩余 | — | CI-2..CI-5 P3 backlog；D-02 根因未定性 | — | — |
