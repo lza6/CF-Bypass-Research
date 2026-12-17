@@ -1,6 +1,6 @@
 {
   "base": "https://lza6.github.io/CF-Bypass-Research/",
-  "generatedAt": "2026-12-17T01:42:29.343Z",
+  "generatedAt": "2026-12-17T04:43:03.159Z",
   "routes": [
     {
       "route": "https://lza6.github.io/CF-Bypass-Research/",
@@ -288,8 +288,8 @@
     "footerOk": true,
     "ctaHrefs": [
       "/CF-Bypass-Research/docs/",
-      "/CF-Bypass-Research/how-it-works/",
-      "/CF-Bypass-Research/benchmarks/",
+      "/CF-Bypass-Research/docs/#api",
+      "/CF-Bypass-Research/docs/#api",
       "/CF-Bypass-Research/security/"
     ],
     "ctaOk": true,

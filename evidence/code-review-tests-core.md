@@ -1,12 +1,14 @@
 # 独立代码复审
 
-- generated_at: 2026-12-16T21:40:34
-- diff_bytes: 0
+- generated_at: 2026-12-17T13:45:24
+- duration_sec: 50.2
+- diff_bytes: 3246
 - untracked_included: (none)
-- skipped_reason: empty-diff（该领域本轮无工作树改动；空输入喂模型会稳定产出幻觉发现，见 2026-11-18 实测）
+- exit_code: 0
 
 ---
 
-EMPTY-DIFF: 本领域没有待审代码。
-
-| tests-core | SKIP | `evidence/code-review-tests-core.md` |
+P0: none
+P1: none
+P2: none
+VERDICT: PASS
