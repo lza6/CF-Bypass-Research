@@ -141,24 +141,25 @@ def test_resources_read_health_reports_client_error():
     assert "服务不可达" in out["result"]["error"]
 
 
-def test_resources_read_health_reports_unexpected_error():
-    """读超时等非 SolverClientError 异常也要回结构化 error，不能逃逸成 -32603。"""
-    class Stuck(FakeClient):
+def test_resources_read_health_does_not_swallow_unexpected_error():
+    """编程错误不能被伪装成"成功但空 contents"：让它冒泡给协议循环回 -32603。"""
+    class Buggy(FakeClient):
         def health(self):
-            raise TimeoutError("timed out")
+            raise KeyError("boom")
 
-    out = mcp_server.handle_request({
-        "jsonrpc": "2.0", "id": 11, "method": "resources/read",
-        "params": {"uri": "cf://health"},
-    }, client=Stuck())
-    assert out["result"]["contents"] == []
-    assert "timed out" in out["result"]["error"]
+    with pytest.raises(KeyError):
+        mcp_server.handle_request({
+            "jsonrpc": "2.0", "id": 11, "method": "resources/read",
+            "params": {"uri": "cf://health"},
+        }, client=Buggy())
 
 
-def test_client_read_timeout_is_structured(monkeypatch):
+@pytest.mark.parametrize("exc", [TimeoutError("timed out"), ConnectionResetError("reset")])
+def test_client_read_timeout_is_structured(monkeypatch, exc):
+    """连接建立后的 read 超时/重置要被收敛为 SolverClientError（资源读取据此回结构化 error）。"""
     class _Resp:
         def read(self):
-            raise TimeoutError("timed out")
+            raise exc
 
         def __enter__(self):
             return self
@@ -173,7 +174,7 @@ def test_client_read_timeout_is_structured(monkeypatch):
     monkeypatch.setattr(client_mod, "_replay_opener", lambda proxy="": _Opener())
     with pytest.raises(client_mod.SolverClientError) as ei:
         client_mod.SolverClient(token="t").health()
-    assert "不可达" in str(ei.value) and "TimeoutError" in str(ei.value)
+    assert "不可达" in str(ei.value) and type(exc).__name__ in str(ei.value)
 
 
 def test_parse_error_line_is_reported():

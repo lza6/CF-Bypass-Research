@@ -440,7 +440,7 @@ const zh: Dict = {
       {
         version: "6.9.1",
         date: "2026-12-17",
-        body: "pydoll 后端导航等待扣除 COOKIE_GRACE（默认 timeout=45 时保留 10s 晚到 cookie 宽限）；MCP cf://health 资源对任意异常回结构化 error，SolverClient 把读超时/OSError 收敛为 SolverClientError；401/404/405 错误体补齐 retryable，405 走 request_id 贯穿；stealth_check 支持 --egress-id；站点修正：撤回 udemy 回放失败旧结论、首页「查看 API 文档」改链 /docs/#api、默认窗口改为 25 分钟（1500s 上限）、check-env 拦截空 SITE_BASE_PATH + 带路径 URL、快速开始注释与 404 viewport 对齐。验收：pytest 1465 项（1456 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
+        body: "pydoll 后端导航等待扣除 COOKIE_GRACE（默认 timeout=45 时保留 10s 晚到 cookie 宽限）；SolverClient 把读超时/连接重置收敛为 SolverClientError，MCP cf://health 资源据此回结构化 error，其余异常仍按协议层内部错误冒泡；401/404/405 错误体补齐 retryable，405 走 request_id 贯穿；stealth_check 支持 --egress-id；站点修正：撤回 udemy 回放失败旧结论、首页「查看 API 文档」改链 /docs/#api、默认窗口改为 25 分钟（1500s 上限）、check-env 拦截空 SITE_BASE_PATH + 带路径 URL、快速开始注释与 404 viewport 对齐。验收：pytest 1466 项（1457 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
       },
       {
         version: "6.9.0",
@@ -857,7 +857,7 @@ const en: Dict = {
       {
         version: "6.9.1",
         date: "2026-12-17",
-        body: "pydoll reserves COOKIE_GRACE out of the navigation wait (10s of late-cookie grace preserved at the default timeout=45); the MCP cf://health resource returns a structured error for any exception and SolverClient wraps read timeouts/OSError as SolverClientError; 401/404/405 bodies now carry retryable and 405 is covered by request_id; stealth_check gains --egress-id; site fixes: retracted udemy replay-failure claim corrected, the home 'API docs' CTA now targets /docs/#api, the default window is stated as 25 minutes (1500s cap), check-env rejects a path URL with an empty SITE_BASE_PATH, quickstart comment and 404 viewport aligned. Acceptance: 1465 pytest cases (1456 passed / 9 skipped) / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
+        body: "pydoll reserves COOKIE_GRACE out of the navigation wait (10s of late-cookie grace preserved at the default timeout=45); SolverClient wraps read timeouts/connection resets as SolverClientError so the MCP cf://health resource returns a structured error while unexpected exceptions still bubble to the protocol loop; 401/404/405 bodies now carry retryable and 405 is covered by request_id; stealth_check gains --egress-id; site fixes: retracted udemy replay-failure claim corrected, the home 'API docs' CTA now targets /docs/#api, the default window is stated as 25 minutes (1500s cap), check-env rejects a path URL with an empty SITE_BASE_PATH, quickstart comment and 404 viewport aligned. Acceptance: 1466 pytest cases (1457 passed / 9 skipped) / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
       },
       {
         version: "6.9.0",

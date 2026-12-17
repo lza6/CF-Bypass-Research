@@ -204,7 +204,8 @@ def handle_request(req: dict, client: SolverClient | None = None) -> dict | None
         if uri == "cf://health":
             try:
                 payload = (client or SolverClient()).health()
-            except Exception as e:  # noqa: BLE001 —— 读超时/瞬态错也要回结构化错误，不能逃逸成 -32603
+            except SolverClientError as e:
+                # 读超时/连接重置已在 SolverClient 收敛为 SolverClientError；其余异常按协议层 -32603 处理。
                 return ok({"contents": [], "error": str(e)})
             return ok({"contents": [{"uri": uri, "mimeType": "application/json",
                                      "text": json.dumps(payload, ensure_ascii=False)}]})

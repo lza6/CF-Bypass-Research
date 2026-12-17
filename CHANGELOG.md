@@ -5,7 +5,7 @@
 ### 修复
 
 - `solver/pydoll_backend.py`：导航等待扣除 `COOKIE_GRACE`（`wait = min(self.wait, max(5.0, timeout - COOKIE_GRACE))`）。此前默认 `timeout=45` 时 `wait` 吃满 timeout，晚到 `cf_clearance` 的轮询宽限被挤到 0；现保留 10s 宽限。新增 `test_pydoll_reserves_cookie_grace_out_of_nav_wait`。
-- `solver/mcp_server.py`：`resources/read cf://health` 捕获任意异常并回 `{contents: [], error}`，读超时不再逃逸成 `-32603`；`solver/client.py::_request` 把连接建立后的 `TimeoutError`/`OSError` 收敛为 `SolverClientError`。新增 2 条用例。
+- `solver/client.py::_request`：连接建立后的 `TimeoutError`/`OSError`（读超时/连接重置）收敛为 `SolverClientError`，MCP `resources/read cf://health` 据此回 `{contents: [], error}` 而不是逃逸成 `-32603`；其余异常仍冒泡给协议循环按内部错误处理（不伪装成功）。新增 3 条用例（2 条收敛 + 1 条冒泡）。
 - `solver/service.py`：401/404/405 手工错误体补齐 `retryable: false`；405 方法（PUT/DELETE/PATCH/TRACE/CONNECT）纳入 `_track_inflight`，响应体带 `request_id`、响应头带 `X-Request-Id`（与 401/404 同契约）。
 - `scripts/stealth_check.py`：新增 `--egress-id`（默认 `default`），stealth 探针的脚本种子与生产 `--egress-id` 对齐。
 
@@ -18,7 +18,7 @@
 
 ### 验收
 
-- pytest 1465 项（1456 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS（四类验收证据在 HEAD 重跑，`evidence/acceptance.json`）。
+- pytest 1466 项（1457 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS（四类验收证据在 HEAD 重跑，`evidence/acceptance.json`）。
 - 站点：本地门禁全绿 → gh-pages 部署 → live-e2e + HTTP 矩阵 + 独立复审 PASS，`evidence/site-acceptance.json` 重签。
 - 补记：v6.9.0 tag（d159e81）早于站点版本同步提交，tag 树上 `site-ci` 失败；本版起 tag 树同时满足 `site-ci`（版本、facts、changelog 同树）。
 
