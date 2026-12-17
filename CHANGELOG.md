@@ -1,5 +1,27 @@
 ## [Unreleased]
 
+## [6.9.1] - 2026-12-17
+
+### 修复
+
+- `solver/pydoll_backend.py`：导航等待扣除 `COOKIE_GRACE`（`wait = min(self.wait, max(5.0, timeout - COOKIE_GRACE))`）。此前默认 `timeout=45` 时 `wait` 吃满 timeout，晚到 `cf_clearance` 的轮询宽限被挤到 0；现保留 10s 宽限。新增 `test_pydoll_reserves_cookie_grace_out_of_nav_wait`。
+- `solver/mcp_server.py`：`resources/read cf://health` 捕获任意异常并回 `{contents: [], error}`，读超时不再逃逸成 `-32603`；`solver/client.py::_request` 把连接建立后的 `TimeoutError`/`OSError` 收敛为 `SolverClientError`。新增 2 条用例。
+- `solver/service.py`：401/404/405 手工错误体补齐 `retryable: false`；405 方法（PUT/DELETE/PATCH/TRACE/CONNECT）纳入 `_track_inflight`，响应体带 `request_id`、响应头带 `X-Request-Id`（与 401/404 同契约）。
+- `scripts/stealth_check.py`：新增 `--egress-id`（默认 `default`），stealth 探针的脚本种子与生产 `--egress-id` 对齐。
+
+### 站点内容修正（完整站点发布轮）
+
+- 撤回 udemy 2026-11-04「回放失败」旧结论（F-051 rejected；v5.0.2 判据修正后回放实测 200 / 306,752B），中英四处改写为按站点而异的表述。
+- 首页「查看 API 文档 / API docs」按钮改链 `/docs/#api`（此前指向 how-it-works / benchmarks）。
+- 默认缓存窗口表述由 30 分钟改为 25 分钟（`--ttl 1500` 秒上限；cookie 自带 `expires` 时取较小值），中英正文、FAQ、OG 图、文档页同步。
+- `check-env.mjs` 拦截「URL 带路径 + `SITE_BASE_PATH` 为空」（新增 content 用例）；快速开始 `run.py e2e` 注释改为真进程离线验收（`Docs.tsx` 代码块标签改 `PowerShell`）；404 页复用 `rootViewport`；`site/README.md` 去掉过时日期路径。
+
+### 验收
+
+- pytest 1465 项（1456 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS（四类验收证据在 HEAD 重跑，`evidence/acceptance.json`）。
+- 站点：本地门禁全绿 → gh-pages 部署 → live-e2e + HTTP 矩阵 + 独立复审 PASS，`evidence/site-acceptance.json` 重签。
+- 补记：v6.9.0 tag（d159e81）早于站点版本同步提交，tag 树上 `site-ci` 失败；本版起 tag 树同时满足 `site-ci`（版本、facts、changelog 同树）。
+
 ## [6.9.0] - 2026-12-17
 
 ### 新增

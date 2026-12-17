@@ -44,7 +44,7 @@ npm run test:live      # live acceptance against the deployed site: 14 routes ax
 npm run test:load      # local static-site load test (6000 requests / 32 concurrency against 127.0.0.1:3101)
 npm run test:basepath  # rebuild with SITE_BASE_PATH, serve under the prefix, follow every internal link
 npm run test:matrix    # click every interactive control, assert its state change, keep screenshots + JSON
-node scripts/ui-shots.mjs  # 16 exported routes x 4 viewports x dark/light + interactive states (132) -> ../plans/证据/site-v2-2026-12-15-perf/
+node scripts/ui-shots.mjs http://127.0.0.1:3100 ../plans/证据/site-ui-shots  # 16 exported routes x 4 viewports x dark/light + interactive states (132); pass the output dir as the 2nd arg
 npm run test:bundle    # gzip budget gate (initial <=155000 / three <=266240 / css <=12000 / fonts <=90000 B)
 npm run lighthouse     # desktop preset（error 级硬门禁）
 npm run lighthouse:mobile  # mobile preset（性能/TBT warn，a11y/BP/SEO error）
@@ -82,7 +82,7 @@ before hydration and the matrix reports misleading interaction failures.
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Required for a production build. Canonical/OG/hreflang/sitemap origin. A path prefix is allowed only when it equals `SITE_BASE_PATH` (GitHub Pages project pages); a mismatch fails the build. |
 | `SITE_ALLOW_PLACEHOLDER` | Set to `1` for a local-only build: `NEXT_PUBLIC_SITE_URL` may be unset, canonical uses `http://localhost:3000`, and the footer renders a "local preview" notice. |
-| `SITE_BASE_PATH` | Build-time asset and link prefix for sub-path hosting (GitHub Pages project pages). When set, `check-env` rejects a disagreement with the path inside `NEXT_PUBLIC_SITE_URL`; an empty `SITE_BASE_PATH` with a path URL is not rejected by `check-env` today (recorded as a known gap). In-site links are prefixed through `lib/paths.ts` (`withBasePath`), and `npm run test:basepath` rebuilds with a prefix and follows every internal link (including the 404 page). |
+| `SITE_BASE_PATH` | Build-time asset and link prefix for sub-path hosting (GitHub Pages project pages). When set, `check-env` rejects a disagreement with the path inside `NEXT_PUBLIC_SITE_URL`, and rejects a path URL with an empty `SITE_BASE_PATH` as well. In-site links are prefixed through `lib/paths.ts` (`withBasePath`), and `npm run test:basepath` rebuilds with a prefix and follows every internal link (including the 404 page). |
 | `SITE_BASE_URL` | Base URL used by `verify:site` and `test:e2e`. |
 | `CHROME_PATH` | Chromium executable for Playwright/Lighthouse when not installed by the package. |
 

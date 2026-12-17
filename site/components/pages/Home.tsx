@@ -76,7 +76,7 @@ export default function Home({ locale }: { locale: Locale }) {
               <ButtonLink href={PAGES.docs[locale]}>
                 {d.home.ctaPrimary}
               </ButtonLink>
-              <ButtonLink href={PAGES.how[locale]} variant="ghost">
+              <ButtonLink href={`${PAGES.docs[locale]}#api`} variant="ghost">
                 {d.home.ctaSecondary}
               </ButtonLink>
             </div>
@@ -268,7 +268,7 @@ export default function Home({ locale }: { locale: Locale }) {
             </p>
           </div>
           <div className="hero__actions" style={{ marginTop: 0 }}>
-            <ButtonLink href={PAGES.benchmarks[locale]}>
+            <ButtonLink href={`${PAGES.docs[locale]}#api`}>
               {d.home.ctaSecondary}
             </ButtonLink>
             <ButtonLink href={PAGES.security[locale]} variant="ghost">

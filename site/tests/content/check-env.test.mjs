@@ -26,3 +26,12 @@ test('mismatch between URL path and SITE_BASE_PATH is rejected', () => {
     /disagrees with the path/,
   );
 });
+
+test('path URL with empty SITE_BASE_PATH is rejected', () => {
+  assert.throws(
+    () => resolveSiteUrl({
+      NEXT_PUBLIC_SITE_URL: 'https://example.dev/repo',
+    }),
+    /SITE_BASE_PATH is empty/,
+  );
+});

@@ -43,6 +43,11 @@ export function resolveSiteUrl(env = process.env) {
   // next.config.ts uses SITE_BASE_PATH for asset prefixes while SEO strings use
   // this URL; both must describe the same deployment or canonical links break.
   const envBase = (env.SITE_BASE_PATH || '').replace(/\/+$/, '');
+  if (pathPrefix && !envBase) {
+    throw new Error(
+      `NEXT_PUBLIC_SITE_URL carries a path (${pathPrefix}) but SITE_BASE_PATH is empty; set SITE_BASE_PATH=${pathPrefix}`
+    );
+  }
   if (envBase && envBase !== pathPrefix) {
     throw new Error(
       `SITE_BASE_PATH (${envBase}) disagrees with the path in NEXT_PUBLIC_SITE_URL (${pathPrefix || '/'})`

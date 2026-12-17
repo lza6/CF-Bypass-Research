@@ -1,7 +1,11 @@
+import type { Viewport } from "next";
 import "./globals.css";
+import { rootViewport } from "@/lib/metadata";
 import { withBasePath } from "@/lib/paths";
 import SiteShell from "@/components/SiteShell";
 import { fontClassName } from "@/lib/fonts";
+
+export const viewport: Viewport = rootViewport;
 
 export default function GlobalNotFound() {
   return (

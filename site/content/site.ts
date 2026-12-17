@@ -162,7 +162,7 @@ const zh: Dict = {
     home: {
       title: "Cloudflare 过盾 — CF Solver｜缓存热路径 <3ms",
       description:
-        "纯协议优先的 Cloudflare 过盾服务：一次求解，30 分钟内回放；缓存热路径 p99 2.93ms；支持 cf_clearance、Turnstile token 与 route=auto。仅用于授权测试。",
+        "纯协议优先的 Cloudflare 过盾服务：一次求解，25 分钟内回放（默认上限 1500 秒，cookie 自带 expires 时取较小值）；缓存热路径 p99 2.93ms；支持 cf_clearance、Turnstile token 与 route=auto。仅用于授权测试。",
     },
     how: {
       title: "工作原理 — CF Solver｜检测、求解、凭证、回放",
@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.9.0",
+      title: "版本记录 — CF Solver｜6.9.1",
       description:
-        "6.9.0：stealth 自检脚本（cap detectAutomation 移植）；MCP cf://health 资源；pydoll Turnstile 后轮询晚到 cookie；WP-02/WP-03 实验结论。",
+        "6.9.1：pydoll 宽限预算、MCP 健康资源异常收敛、401/404/405 错误体补齐 retryable 与 request_id、站点内容修正。",
     },
   },
   nav: {
@@ -205,7 +205,7 @@ const zh: Dict = {
   home: {
     h1Accent: "Cloudflare 过盾",
     h1Rest: "：把挑战变成可复放的凭证",
-    lede: "一次求解，30 分钟内用同一对 cookie + UA 回放；缓存热路径 p99 2.93ms。纯协议 cfsolve 打头，pydoll / Camoufox / FlareSolverr 按序兜底。",
+    lede: "一次求解，25 分钟内用同一对 cookie + UA 回放（默认上限 1500 秒）；缓存热路径 p99 2.93ms。纯协议 cfsolve 打头，pydoll / Camoufox / FlareSolverr 按序兜底。",
     ctaPrimary: "在本地跑起来",
     ctaSecondary: "查看 API 文档",
     stageCurrent: "当前节点：",
@@ -218,7 +218,7 @@ const zh: Dict = {
     capabilitiesTitle: "它解决什么",
     capabilities: [
       {
-        title: "一次求解，30 分钟回放",
+        title: "一次求解，25 分钟回放",
         body: "cf_clearance 与域名 + 出口 IP + UA 绑定。服务保存这一对，回放不再启动浏览器；热路径零 Python 参与。",
       },
       {
@@ -267,7 +267,7 @@ const zh: Dict = {
     dataCta: "查看全部实测数据",
     limitationsTitle: "已知限制（必须读）",
     limitations: [
-      "managed challenge 的回放仍可能是挑战页：2026-11-04 udemy 实测求解成功 18.32s / 462B，但 Python 与 Go 回放都返回挑战页；本版不声称所有 managed challenge 都能回放。",
+      "managed challenge 的回放按站点而异：2026-11-04 曾把 udemy 回放成功误判为挑战页（整页子串误报，v5.0.2 已修正判据），修正后回放实测 200 / 306,752B；本版仍不声称所有 managed challenge 都能回放。",
       "2026-11-03 的新挑战脚本：反混淆与 46 字段 payload 已打穿，stage2 响应程序分析未收敛；回落链会自动落 Camoufox。",
       "clearance 绑定出口 IP：代理池登记值与实测值不一致会静默 403；先用 /detect 与出口实测校验。",
       "可用性站点相关：steamdb / udemy / quora 对当前 persona 不弹挑战，glassdoor.com 会国家跳转失败。",
@@ -288,7 +288,7 @@ const zh: Dict = {
       },
       {
         q: "缓存多久？",
-        a: "默认 30 分钟窗口；--prewarm 可以在过期前主动续期，把贵操作挪出请求路径。",
+        a: "默认 25 分钟窗口（--ttl 1500 秒上限；cookie 自带 expires 时取较小值）；--prewarm 可以在过期前主动续期，把贵操作挪出请求路径。",
       },
       {
         q: "失败了怎么办？",
@@ -296,7 +296,7 @@ const zh: Dict = {
       },
       {
         q: "cf_clearance 能复用多久？",
-        a: "默认 30 分钟窗口，且与 cookie + UA + 求解出口 IP 绑定；复用时不启动浏览器，缓存热路径 p99 2.93ms。过期后由 --prewarm 或下一次请求重新求解。",
+        a: "默认 25 分钟窗口（--ttl 1500 秒上限；cookie 自带 expires 时取较小值），且与 cookie + UA + 求解出口 IP 绑定；复用时不启动浏览器，缓存热路径 p99 2.93ms。过期后由 --prewarm 或下一次请求重新求解。",
       },
       {
         q: "Turnstile token 和 cf_clearance 有什么区别？",
@@ -336,7 +336,7 @@ const zh: Dict = {
       },
       {
         title: "5. 失败模式：写清楚，不藏",
-        body: "managed challenge 回放可能是挑战页（udemy 2026-11-04）；新脚本 stage2 未收敛；出口 IP 不匹配会静默 403；可用性站点相关。",
+        body: "managed challenge 回放按站点而异（2026-11-04 udemy 回放曾被误判为挑战页，v5.0.2 修正判据后为 200 / 306,752B）；新脚本 stage2 未收敛；出口 IP 不匹配会静默 403；可用性站点相关。",
       },
       {
         title: "6. 检测面与替代方案：别和指纹对着干",
@@ -372,7 +372,7 @@ const zh: Dict = {
     quickstart: [
       ".\\run.ps1 start  # 首次启动自动生成 token 并写入 ./.env",
       "curl http://127.0.0.1:8878/health  # 期望 state=ready",
-      "python run.py e2e  # 端到端：求解 → 回放 → 二次调用 cached=true",
+      "python run.py e2e  # 真进程端到端验收（离线）；--skip-browser 跳过浏览器段",
     ],
     endpointsTitle: "端点",
     endpoints: [
@@ -437,6 +437,11 @@ const zh: Dict = {
     title: "版本记录",
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
+      {
+        version: "6.9.1",
+        date: "2026-12-17",
+        body: "pydoll 后端导航等待扣除 COOKIE_GRACE（默认 timeout=45 时保留 10s 晚到 cookie 宽限）；MCP cf://health 资源对任意异常回结构化 error，SolverClient 把读超时/OSError 收敛为 SolverClientError；401/404/405 错误体补齐 retryable，405 走 request_id 贯穿；stealth_check 支持 --egress-id；站点修正：撤回 udemy 回放失败旧结论、首页「查看 API 文档」改链 /docs/#api、默认窗口改为 25 分钟（1500s 上限）、check-env 拦截空 SITE_BASE_PATH + 带路径 URL、快速开始注释与 404 viewport 对齐。验收：pytest 1465 项（1456 passed / 9 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
+      },
       {
         version: "6.9.0",
         date: "2026-12-17",
@@ -558,7 +563,7 @@ const en: Dict = {
     home: {
       title: "Cloudflare Bypass — CF Solver | <3ms cached replay",
       description:
-        "Cloudflare challenge solver: solve once, replay for 30 minutes; p99 2.93ms cached. cf_clearance, Turnstile, route=auto. Authorized testing only.",
+        "Cloudflare challenge solver: solve once, replay for 25 min (1500s cap); p99 2.93ms cached. cf_clearance, Turnstile, route=auto. Authorized testing only.",
     },
     how: {
       title: "How it works — CF Solver | Detect, solve, token, replay",
@@ -581,9 +586,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.9.0",
+      title: "Changelog — CF Solver | 6.9.1",
       description:
-        "6.9.0: stealth self-check script (cap detectAutomation port); MCP cf://health resource; pydoll polls the late Turnstile cookie; WP-02/WP-03 experiment findings.",
+        "6.9.1: pydoll grace budget, MCP health resource error handling, 401/404/405 retryable + request_id, site content fixes.",
     },
   },
   nav: {
@@ -601,7 +606,7 @@ const en: Dict = {
   home: {
     h1Accent: "Cloudflare bypass",
     h1Rest: ": turn challenges into replayable clearance",
-    lede: "Solve once, replay for 30 minutes with the same cookie + UA pair; p99 2.93ms on the cached hot path. Pure-protocol cfsolve first, then pydoll / Camoufox / FlareSolverr.",
+    lede: "Solve once, replay for 25 minutes with the same cookie + UA pair (1500s default cap); p99 2.93ms on the cached hot path. Pure-protocol cfsolve first, then pydoll / Camoufox / FlareSolverr.",
     ctaPrimary: "Run it locally",
     ctaSecondary: "API docs",
     stageCurrent: "Current node: ",
@@ -617,7 +622,7 @@ const en: Dict = {
     capabilitiesTitle: "What it solves",
     capabilities: [
       {
-        title: "Solve once, replay for 30 minutes",
+        title: "Solve once, replay for 25 minutes",
         body: "cf_clearance is bound to domain + egress IP + UA. The service stores that pair; replay no longer starts a browser, and the hot path has zero Python.",
       },
       {
@@ -675,7 +680,7 @@ const en: Dict = {
     dataCta: "See all benchmarks",
     limitationsTitle: "Known limits (must read)",
     limitations: [
-      "Managed challenge replay can still return the challenge page: on 2026-11-04, udemy solved in 18.32s / 462B, but both Python and Go replay returned the challenge page. This release does not claim all managed challenges replay.",
+      "Managed challenge replay is site-dependent: on 2026-11-04 a successful udemy replay was misclassified as a challenge page (whole-body substring false positive; the predicate was fixed in v5.0.2) — after the fix the replay measured 200 / 306,752B. This release still does not claim every managed challenge replays.",
       "The 2026-11-03 challenge script: deobfuscation and the 46-field payload are through, but stage2 response analysis has not converged; the fallback chain drops to Camoufox.",
       "Clearance is bound to the egress IP: a mismatch between the registered and measured proxy IP is a silent 403. Verify with /detect and an egress check first.",
       "Availability is site-dependent: steamdb / udemy / quora do not challenge the current persona, and glassdoor.com fails on a country redirect.",
@@ -696,7 +701,7 @@ const en: Dict = {
       },
       {
         q: "How long is the cache?",
-        a: "A 30-minute window by default; --prewarm renews before expiry and moves the expensive work out of the request path.",
+        a: "A 25-minute window by default (--ttl 1500s cap; the cookie's own expires wins when shorter); --prewarm renews before expiry and moves the expensive work out of the request path.",
       },
       {
         q: "What happens on failure?",
@@ -704,7 +709,7 @@ const en: Dict = {
       },
       {
         q: "How long does cf_clearance last?",
-        a: "A 30-minute window by default, bound to the cookie + UA + the egress IP that solved it. Replay stays on the cache hot path (p99 2.93ms) without starting a browser; --prewarm or the next request re-solves after expiry.",
+        a: "A 25-minute window by default (--ttl 1500s cap; the cookie's own expires wins when shorter), bound to the cookie + UA + the egress IP that solved it. Replay stays on the cache hot path (p99 2.93ms) without starting a browser; --prewarm or the next request re-solves after expiry.",
       },
       {
         q: "How is a Turnstile token different from cf_clearance?",
@@ -744,7 +749,7 @@ const en: Dict = {
       },
       {
         title: "5. Failure modes: written down, not hidden",
-        body: "Managed challenge replay can return the challenge page (udemy, 2026-11-04); the new script stage2 has not converged; an egress IP mismatch is a silent 403; availability is site-dependent.",
+        body: "Managed challenge replay is site-dependent (the 2026-11-04 udemy replay was misclassified; fixed in v5.0.2, measured 200 / 306,752B after the fix); the new script stage2 has not converged; an egress IP mismatch is a silent 403; availability is site-dependent.",
       },
       {
         title:
@@ -781,7 +786,7 @@ const en: Dict = {
     quickstart: [
       ".\\run.ps1 start  # first start generates a token and writes ./.env",
       "curl http://127.0.0.1:8878/health  # expect state=ready",
-      "python run.py e2e  # solve → replay → second call cached=true",
+      "python run.py e2e  # real-process end-to-end acceptance (offline); --skip-browser skips the browser leg",
     ],
     endpointsTitle: "Endpoints",
     endpoints: [
@@ -849,6 +854,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.9.1",
+        date: "2026-12-17",
+        body: "pydoll reserves COOKIE_GRACE out of the navigation wait (10s of late-cookie grace preserved at the default timeout=45); the MCP cf://health resource returns a structured error for any exception and SolverClient wraps read timeouts/OSError as SolverClientError; 401/404/405 bodies now carry retryable and 405 is covered by request_id; stealth_check gains --egress-id; site fixes: retracted udemy replay-failure claim corrected, the home 'API docs' CTA now targets /docs/#api, the default window is stated as 25 minutes (1500s cap), check-env rejects a path URL with an empty SITE_BASE_PATH, quickstart comment and 404 viewport aligned. Acceptance: 1465 pytest cases (1456 passed / 9 skipped) / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
+      },
       {
         version: "6.9.0",
         date: "2026-12-17",
