@@ -22,9 +22,11 @@
 - `python run.py verify --skip-research-doctor`：pytest 1453 passed / 9 skipped（1462 项，169.39s）；solver 覆盖率 91.07%，69 模块门禁全过；validate-docs 13 处一致；openapi 14 操作；gates 自测 26/26；compileall；ruff（E,F）通过；go vet/test 通过；findings 54 条；e2e 40/40；smoke；仓库卫生；service-report golden 13 端点；doctor-gate 仅环境 WARN。
 - stealth 真机（Camoufox headed）：基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct）；`--stealth` 额外命中 `native_tamper`（getImageData / getParameter / RTCPeerConnection）——证据 `evidence/stealth-check-20261217.json`、`evidence/stealth-check-stealth-20261217.json`。
 - WP-03 真机证据 `evidence/wp-03-pydoll-ab-20261217.json`；WP-02 证据 `evidence/wp-02-detect-signals-20261217.json`。
-- 站点内容同步：`site/content/site.ts`（changelog 头版本与标题、`updatedAt`）与 `site/data/benchmarks.ts`（`tests.python` 1462）跟到 6.9.0；`npm run test:content` / `test:seo` / `lint` / `typecheck` 本地通过，gh-pages 未重新部署。
+- 站点内容同步与部署：`site/content/site.ts`（changelog 头版本与标题、`updatedAt`）与 `site/data/benchmarks.ts`（`tests.python` 1462）同步到 6.9.0；导出 `6e84d3b` 部署到 gh-pages `7529875`（Pages build success）。本地门禁 lint/typecheck、build/CSP 17 HTML/18 hash、bundle 144,209/155,000 B、content 23/23、tokens/contrast/SEO、verify:site axe 0、Playwright 55/55、matrix 6/0、basepath 14 页 27 链 0 失败；线上 live-e2e 14 路由/39 视口/axe 0/failures=0、HTTP 矩阵 24/24；站点复审 r8 PASS（0 P0/P1，2 P2 登记）；`evidence/site-acceptance.json` 重签并经 `ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance` 校验。
+- CI：`ci` 49955587424 @ `74dc0c9` 六个 job 全绿（13m15s）；`site-ci` 49957546512（workflow_dispatch，master）成功。
 
 ## 回滚
 
-- 功能回退：`git revert af9ca29`（stealth_check）、`git revert 13fd627`（cf://health）、`git revert bc455b3`（pydoll cookie 轮询），或整体回退到 v6.8.2。
+- 功能回退：`git revert 74dc0c9` 或 `git revert af9ca29 13fd627 bc455b3`，整体回退到 v6.8.2。
+- 站点：gh-pages 回退到 `f633f37`（导出 `016b6de`），或对 `016b6de` 重跑 `scripts/deploy-gh-pages.ps1`。
 - 无数据迁移、无数据库/配置格式变更；`detect.py` 未改动。

@@ -392,6 +392,7 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **WP-03 完成**：`Tab.execute_command` 可发 `Page.addScriptToEvaluateOnNewDocument`（本地两源页面证注入到达跨源 iframe）；真机 A/B 2×2（台账 64→69/100）发现并修复 `PydollBackend` 退出 Turnstile 上下文后立刻读 cookie、漏掉约 3s 后下发的 `cf_clearance` 的缺陷（`COOKIE_GRACE=10s` 轮询）；修复后两臂均通过 → screen 偏移补丁不采纳，规格 L13/docstring 改写为 A/B 结论。证据 `evidence/wp-03-pydoll-ab-20261217.json`。
 - **WP-02 关闭（实验未通过，不写代码）**：25 站 GET 样本中三条候选信号零阳性；随机路径正则在 body 上每页误报 8–245 次；像素挑战地址对非 JS GET 返回空体；无 Shape `?seed=` 阳性样本。证据 `evidence/wp-02-detect-signals-20261217.json`。
 - 详见 `参考的结果计划指南.md` §6.8。
+- **发版与站点**：tag `v6.9.0`（`d159e81`）+ GitHub Release；站点版本同步导出 `6e84d3b` 部署 gh-pages `7529875`，live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24、站点复审 r8 PASS、`site-acceptance.json` 重签。`ci` 49955587424 与 `site-ci` 49957546512 在 `74dc0c9` 全绿；`74dc0c9` 同时恢复三个杂散 revert 撤销的功能提交（内容与 `d159e81` 一致）。
 
 ---
 

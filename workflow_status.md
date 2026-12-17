@@ -529,3 +529,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 - 独立复审（`evidence/code-review-6.9.0.md`）：`VERDICT: PASS`，P0/P1 无，P2×4 全部修复并补测试（cookie 宽限封顶/异常跳过、`webdriver_stripped` 将 `None` 判为剥离、几何量化与长度用例、计划书快照注记）
 - stealth 真机：Camoufox headed 基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct）；`--stealth` 额外 `native_tamper`（getImageData/getParameter/RTCPeerConnection）
 - pydoll 真机：`scrapingcourse.com/cloudflare-challenge`，A1 36.11s 失败 / B1 30.1s 失败（均为立即读 cookie）→ 修复 → A2 18.37s 成功 / B2 31.4s 成功
+
+### 发版与站点收口（2026-12-17）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 提交 | `bc455b3`（pydoll）→ `13fd627`（cf://health）→ `af9ca29`（stealth_check）→ `d159e81`（收口文档/证据）→ `9423056`（site 6.9.0 同步）→ `6e84d3b`（发布证据）→ `cdcff55`（站点验收）→ `74dc0c9`（恢复杂散 revert） | `git log` |
+| 标签 / Release | `v6.9.0` → `d159e81`；GitHub Release 说明取 `reports/release-6.9.0.md` | `gh release view v6.9.0` |
+| 站点部署 | `scripts/deploy-gh-pages.ps1`：导出 `6e84d3b` → gh-pages `7529875`（`deploy: static export 6e84d3b`），Pages build success | `evidence/site-acceptance.json` |
+| 站点本地门禁 | lint/typecheck、build/CSP 17 HTML/18 hash、bundle 144,209/155,000 B、content 23/23、tokens/contrast/SEO、verify:site axe 0、Playwright 55/55、matrix 6/0、basepath 14 页 27 链 0 失败 | 同上 |
+| 站点线上 | live-e2e 14 路由/39 视口/axe 0/failures=0；HTTP 矩阵 24/24（`evidence/site-http-2026-12-17.json`） | `evidence/live-e2e-2026-12-17.json` |
+| 站点复审 | r8 PASS（`016b6de..6e84d3b` 站点差异，0 P0/P1，2 P2 登记）；`ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance` OK | `evidence/code-review-site-2026-12-17.md` |
+| CI | `ci` 49955587424 @ `74dc0c9` 六 job 全绿（13m15s）；`site-ci` 49957546512（workflow_dispatch，master）成功 | `gh run view` |
+| 杂散回滚事件 | 发布命令发出后 3 分钟内出现 `c06bbf0`/`9340f6f`/`d73c6e0` 三个 revert（分别撤销 stealth_check、cf://health、pydoll 修复），已推送到 master；`74dc0c9` 以 revert-the-reverts 恢复，`solver/ scripts/ tests/ docs/facts.json` 与 `d159e81` 内容一致，回滚与恢复均保留在历史中 | `git show 74dc0c9` |

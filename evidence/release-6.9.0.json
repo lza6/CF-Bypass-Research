@@ -80,11 +80,26 @@
   },
   "deployment": {
     "service": "self-hosted; no production host in this repo; none performed",
-    "release": "git tag v6.9.0 + GitHub release",
-    "site": "changelog/benchmark/updatedAt synced to 6.9.0 (site/content/site.ts, site/data/benchmarks.ts; commit 9423056); gh-pages not redeployed",
+    "release": "git tag v6.9.0 at d159e81 + GitHub release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.9.0",
+    "site": "export 6e84d3b -> gh-pages 7529875 (Pages build success); local gates + live-e2e 14 routes/39 viewports/axe 0 + HTTP matrix 24/24 + r8 review PASS",
+    "site_acceptance": "evidence/site-acceptance.json",
     "commits": {
+      "pydoll_fix": "bc455b3",
+      "mcp_health": "13fd627",
+      "stealth_check": "af9ca29",
       "closeout": "d159e81",
-      "site_sync": "9423056"
-    }
+      "site_sync": "9423056",
+      "site_acceptance": "cdcff55",
+      "restore": "74dc0c9"
+    },
+    "ci": {
+      "ci_run": 49955587424,
+      "ci_sha": "74dc0c9",
+      "ci_conclusion": "success",
+      "site_ci_run": 49957546512,
+      "site_ci_trigger": "workflow_dispatch",
+      "site_ci_conclusion": "success"
+    },
+    "incident": "stray revert commits c06bbf0/9340f6f/d73c6e0 reverted the three feature commits after release; 74dc0c9 restored them (revert of the reverts) with solver/scripts/tests/facts identical to d159e81"
   }
 }
