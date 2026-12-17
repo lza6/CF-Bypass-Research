@@ -79,6 +79,7 @@ __UI_TOKENS__
   .seg input { margin:0; }
   /* 审计表格：本页原来只有 dl.kv，没有表格样式 —— 不加就会用浏览器默认布局，
      实测「时间」列被撑得极宽、后面几列挤成一坨（看截图才发现）。 */
+  #audit { overflow-x:auto; }
   #audit table { width:100%; border-collapse:collapse; font-size:12.5px; }
   #audit th, #audit td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); }
   #audit th { color:var(--muted); font-weight:600; white-space:nowrap; }

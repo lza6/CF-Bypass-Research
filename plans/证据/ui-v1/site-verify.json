@@ -1,13 +1,13 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-17T01:36:34.247Z",
+  "generatedAt": "2026-12-17T04:38:31.099Z",
   "routes": [
     {
       "route": "/",
       "lang": "zh-CN",
       "title": "Cloudflare 过盾 — CF Solver｜缓存热路径 <3ms",
       "h1": 1,
-      "description": "纯协议优先的 Cloudflare 过盾服务：一次求解，30 分钟内回放；缓存热路径 p99 2.93ms；支持 cf_clearance、Turnstile token 与 route=auto。仅用于授权测试。",
+      "description": "纯协议优先的 Cloudflare 过盾服务：一次求解，25 分钟内回放（默认上限 1500 秒，cookie 自带 expires 时取较小值）；缓存热路径 p99 2.93ms；支持 cf_clearance、Turnstile token 与 route=auto。仅用于授权测试。",
       "canonical": "http://localhost:3000/",
       "alternates": 3,
       "robots": "",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.9.0",
+      "title": "版本记录 — CF Solver｜6.9.1",
       "h1": 1,
-      "description": "6.9.0：stealth 自检脚本（cap detectAutomation 移植）；MCP cf://health 资源；pydoll Turnstile 后轮询晚到 cookie；WP-02/WP-03 实验结论。",
+      "description": "6.9.1：pydoll 宽限预算、MCP 健康资源异常收敛、401/404/405 错误体补齐 retryable 与 request_id，并同步站点内容与文档。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -91,7 +91,7 @@
       "lang": "en",
       "title": "Cloudflare Bypass — CF Solver | <3ms cached replay",
       "h1": 1,
-      "description": "Cloudflare challenge solver: solve once, replay for 30 minutes; p99 2.93ms cached. cf_clearance, Turnstile, route=auto. Authorized testing only.",
+      "description": "Cloudflare challenge solver: solve once, replay for 25 min (1500s cap); p99 2.93ms cached. cf_clearance, Turnstile, route=auto. Authorized testing only.",
       "canonical": "http://localhost:3000/en/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.9.0",
+      "title": "Changelog — CF Solver | 6.9.1",
       "h1": 1,
-      "description": "6.9.0: stealth self-check script (cap detectAutomation port); MCP cf://health resource; pydoll polls the late Turnstile cookie; WP-02/WP-03 experiment findings.",
+      "description": "6.9.1: pydoll grace budget, MCP health resource error handling, 401/404/405 retryable + request_id, site content fixes.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",
