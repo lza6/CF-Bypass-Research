@@ -606,3 +606,15 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 删除 | `git rm 参考的结果计划指南.md` | `rg` 无残留活引用；门禁（validate-docs / doc-commands / hygiene）通过 | Done | 本批提交 |
 | 回滚 | `git checkout <sha> -- 参考的结果计划指南.md` 或复制归档副本 | manifest §4 | — | `archive-manifest.md` |
 
+## 批次：第二份参考对标文档归档删除（2026-12-17，用户拍板）
+
+> 用户拍板「不管他了，删掉吧」（指 `验证码求解参考的结果计划指南.md`，B-P2-3 许可确认不再追）；按 plan-doc-audit 归档—校验—解耦—删除流程执行。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 闭环确认 | B-P1-1/B-P2-1/B-P2-2 DONE（v6.7.1）；Phase B 复审 C1 修复；真机机械链路 PASS（`graft-turnstile-e2e-2026-12-14.json`）；B-P2-3 许可确认与真机 stealth 为外部项，用户 2026-12-17 拍板不再追 | 现役代码核验：`real_page`/`verify_url` 分发、`validate_sub_urls` 在 `solver/multicaptcha.py`；`pytest tests/test_multicaptcha.py` 127 passed | Done | `solver/multicaptcha.py:338-369,518-538` |
+| 归档 | `plans/archive/plans-20261217/验证码求解参考的结果计划指南.md`，manifest 追加该行 | 副本与原件 sha256 全等（`bdf255fb…0cbb`）后删除原件 | Done | `plans/archive/plans-20261217/archive-manifest.md` |
+| 引用解耦 | 状态清单 §10.3、审计注记续、`plans/README.md`、`CHANGELOG.md`、`.agent/memory/*`、known-issues 许可条目标注用户拍板关闭 | 活文档无指向已删路径的引用（历史留痕除外） | Done | 本批提交 |
+| 删除 | `git rm 验证码求解参考的结果计划指南.md` | 门禁通过 | Done | 本批提交 |
+| 回滚 | `git checkout <sha> -- 验证码求解参考的结果计划指南.md` 或复制归档副本 | manifest §4 | — | `archive-manifest.md` |
+

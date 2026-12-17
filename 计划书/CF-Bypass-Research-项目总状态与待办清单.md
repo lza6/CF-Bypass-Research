@@ -417,6 +417,11 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - 用户拍板删除根目录 `参考的结果计划指南.md`（Phase A 参考对标分析与路线图）：全部工作包已处置（WP-01/05/06/08/09 DONE、WP-04/07 DONE、WP-03 DONE、WP-02 CLOSED 实验未通过不写代码），M0–M5 全 DONE，无未决策项。
 - 归档副本 `plans/archive/plans-20261217/参考的结果计划指南.md` + `archive-manifest.md`（sha256 `0da6e668…3107`，与原件删除前全等）；引用已解耦（本节 §8 三处、审计注记、`plans/README.md`、`workflow_status.md`）。回滚：`git checkout <sha> -- 参考的结果计划指南.md` 或复制归档副本。
 
+### 10.3 第二份参考对标文档归档删除（2026-12-17，用户拍板）
+
+- 用户拍板删除根目录 `验证码求解参考的结果计划指南.md`（Phase A 上游↔副本差分审计）：B-P1-1 real_page 接线、B-P2-1 post_fetch 逐条 SSRF 守卫、B-P2-2 verify_url 暴露 DONE（v6.7.1），Phase B 复审 C1 修复，真机机械链路 PASS；B-P2-3（`captchas/` 许可归属书面确认）与真机 stealth 为外部项，用户 2026-12-17 拍板「不管他了」不再追（关闭）。
+- 归档副本 `plans/archive/plans-20261217/验证码求解参考的结果计划指南.md`，sha256 `bdf255fb…0cbb` 与原件删除前全等，清单见同目录 `archive-manifest.md`。回滚：`git checkout <sha> -- 验证码求解参考的结果计划指南.md` 或复制归档副本。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*

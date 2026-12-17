@@ -30,7 +30,7 @@
 - [站点] D-04 SceneLink 缺失 provider 时回退基础场景（SceneLink.tsx:20-31），已由代码+controls 用例确认。
 - [复审工具/已知限制] `claude -p` 单域复审受外部模型服务长尾影响：site-app 域 2026-12-14 两次 1800s 超时（同 diff 曾 468s 完成）。处置：失败域记 UNKNOWN 判 FAIL、后续域照跑；不放大超时默认值，不降 effort 掩盖。
 - [未验证/能力边界] 真实挑战站点 stealth：`scripts/turnstile_graft_e2e.py` 用官方恒通过测试 key + 本地 Chromium（无 CloakBrowser C++ 补丁），只证明机械链路（加载→回调→token 注入→verify 200），不代表真实挑战成功率。
-- [许可] `captchas/` 为上游仓库维护分支，归属待书面确认（NOTICE pending）。
+- [许可] `captchas/` 为上游仓库维护分支，归属待书面确认（NOTICE pending）。（2026-12-17 用户拍板「不管他了」：不再追书面确认，保持 NOTICE pending 自用；再分发风险由用户承担。）
 - [站点/P2] `live-e2e` 交互段仍是单 try 结构，一次瞬断即判失败，待拆为可重试步骤。
 - [站点工具/已修 2026-12-15] `live-e2e.mjs` / `button-matrix.mjs` / `ui-shots.mjs` 均支持 `CHROME_PATH`（`executablePath: process.env.CHROME_PATH || undefined`），与 `verify-site.mjs` 一致；无 bundled Chromium 的机器按 README 指路径即可。
 - [站点工具/已修 2026-12-15] `check-basepath.mjs` 运行开头先还原上次中断遗留的 `out.__basepath_backup`，再取新快照；人工 Ctrl-C 不再把带前缀产物留成下一次的输入。
