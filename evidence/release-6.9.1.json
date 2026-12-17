@@ -1,0 +1,121 @@
+{
+  "task_id": "release-6.9.1",
+  "version": "6.9.1",
+  "date": "2026-12-17",
+  "status": "passed",
+  "changes": {
+    "code": {
+      "solver/pydoll_backend.py": "navigation wait reserves COOKIE_GRACE: wait = min(self.wait, max(5.0, timeout - COOKIE_GRACE))",
+      "solver/client.py": "_request maps post-connect TimeoutError/OSError to SolverClientError",
+      "solver/mcp_server.py": "resources/read cf://health catches only SolverClientError; other exceptions propagate",
+      "solver/service.py": "401/404/405 error bodies carry retryable:false; 405 wrapped in _track_inflight with request_id + X-Request-Id",
+      "scripts/stealth_check.py": "--egress-id option (default: default)",
+      "solver/console_html.py": "#audit { overflow-x:auto } so the audit table scrolls inside its card at 320px",
+      "run.py": "pydoll_backend.py assigned to core-runtime review domain"
+    },
+    "site": [
+      "S-1 retract udemy replay-failure claim (zh/en)",
+      "S-2 home CTA -> /docs/#api (Docs section id=api, verified in exported HTML)",
+      "S-3 replay window wording 30 -> 25 minutes (1500s cap) across site.ts/Docs.tsx/OG images",
+      "S-4 check-env rejects path URL with empty SITE_BASE_PATH (+ content test)",
+      "S-7 quickstart comments and PowerShell code label",
+      "S-8 global-not-found exports rootViewport",
+      "D-05 tests.python benchmark 1466 with conditions text",
+      "D-08 site/README ui-shots explicit outDir"
+    ]
+  },
+  "verification": {
+    "accept_command": "python run.py accept --review-base v6.9.0",
+    "accept_at": "fefe7bd",
+    "accept_overall": "passed",
+    "ui": "70/70 (17 screenshots)",
+    "realcalls": "46/46",
+    "e2e": "40/40",
+    "independent_review": {
+      "aggregate": "PASS",
+      "domains_reviewed": 10,
+      "domains_skipped": 2,
+      "p0": 0,
+      "p1": 0,
+      "p2": 0,
+      "report": "evidence/code-review.md"
+    },
+    "verify_command": "python run.py verify --skip-research-doctor",
+    "verify_at": "c981aa8",
+    "pytest": {
+      "collected": 1466,
+      "passed": 1457,
+      "skipped": 9,
+      "seconds": 172.56
+    },
+    "coverage": {
+      "solver_percent": 91.07,
+      "modules_gated": 69,
+      "all_gates": "pass"
+    },
+    "validate_docs": "13 consistent",
+    "openapi_ops": 14,
+    "gates_selftest": "26/26",
+    "findings": 54,
+    "repo_hygiene": "pass (1211 tracked files)",
+    "site": {
+      "export_sha": "4f152ca",
+      "gh_pages": "be580dc",
+      "content": "24/24",
+      "csp": "17 html / 18 hashes",
+      "bundle_max_route": "144254/155000 B",
+      "verify_site": "14 routes, axe 0",
+      "playwright_e2e": "55/55",
+      "button_matrix": "6 controls, 0 failures",
+      "basepath": "14 pages / 29 links, 0 failures",
+      "ui_shots": "132 images",
+      "live_e2e": "14 routes / 39 viewports / axe 0 / failures=0",
+      "http_matrix": "24/24",
+      "site_review": {
+        "round": "r9",
+        "base": "6e84d3b",
+        "head": "4f152ca",
+        "verdict": "PASS",
+        "p0": 0,
+        "p1": 0,
+        "p2_registered": 3,
+        "report": "evidence/code-review-site-2026-12-17-r9.md"
+      },
+      "acceptance_gate": "ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK"
+    },
+    "deep_review": "reports/deep-review-2026-12-17.md"
+  },
+  "real_machine_ledger": {
+    "limit": 100,
+    "used": 69,
+    "delta_this_batch": 0
+  },
+  "deployment": {
+    "service": "self-hosted; no production host in this repo; none performed",
+    "release": "git tag v6.9.1 at c981aa8 + GitHub release https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.9.1",
+    "site": "export 4f152ca -> gh-pages be580dc (Pages build 49977861802 success)",
+    "site_acceptance": "evidence/site-acceptance.json",
+    "commits": {
+      "code_fixes": "0f2bb04",
+      "site_and_version": "147be36",
+      "mcp_review_fix": "198dcb0",
+      "site_changelog_meta": "4f152ca",
+      "review_domain": "0d9fc71",
+      "console_narrow": "fefe7bd",
+      "evidence": "cfafb97",
+      "closeout_docs": "c981aa8",
+      "e2e_evidence_refresh": "610b89b"
+    },
+    "ci": {
+      "ci_run_cfafb97": 49987202884,
+      "ci_conclusion_cfafb97": "success",
+      "site_ci_run_cfafb97": 49987202885,
+      "site_ci_conclusion_cfafb97": "success",
+      "ci_run_610b89b": 49993091972,
+      "ci_conclusion_610b89b": "success",
+      "site_ci_tag_run": 49992898245,
+      "site_ci_tag_conclusion": "success"
+    },
+    "incident": "D-02 stray revert commits c06bbf0/9340f6f/d73c6e0 (2026-12-17 09:18:23 +0800) investigated; root cause unresolved; ruled-out sources and timeline in reports/deep-review-2026-12-17.md §5; restored by 74dc0c9; no recurrence in this batch"
+  }
+}
