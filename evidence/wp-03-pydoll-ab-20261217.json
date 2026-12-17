@@ -1,0 +1,38 @@
+{
+  "task_id": "wp-03-pydoll-screen-ab",
+  "date": "2026-12-17",
+  "status": "done",
+  "target": "https://www.scrapingcourse.com/cloudflare-challenge",
+  "target_challenge": "Cf-Mitigated: challenge (managed)",
+  "ledger": {"before": 64, "after": 69, "limit": 100},
+  "local_injection_experiment": {
+    "method": "Tab.execute_command({method: 'Page.addScriptToEvaluateOnNewDocument', params: {source}})",
+    "result": "injected script reached cross-origin iframe; iframe reported screenX=1005&injected=1 (clientX=5 + 1000)",
+    "note": "prior doc claim 'no injection point without forking pydoll' was wrong"
+  },
+  "ab_runs": [
+    {"arm": "A", "attempt": 1, "patch": false, "cookie_grace_fix": false, "solved": false, "elapsed_s": 36.11, "note": "immediate get_cookies() after expect_cloudflare_turnstile exit"},
+    {"arm": "B", "attempt": 1, "patch": true, "cookie_grace_fix": false, "solved": false, "elapsed_s": 30.1, "note": "same immediate read"},
+    {"arm": "A", "attempt": "diag", "patch": false, "cookie_grace_fix": false, "solved": true, "elapsed_s": 29.4, "note": "go_to+exit 24.1s; cf_clearance appeared +3s after exit"},
+    {"arm": "A", "attempt": 2, "patch": false, "cookie_grace_fix": true, "solved": true, "elapsed_s": 18.37, "via": "PydollBackend.solve"},
+    {"arm": "B", "attempt": 2, "patch": true, "cookie_grace_fix": true, "solved": true, "elapsed_s": 31.4}
+  ],
+  "defect_found_and_fixed": {
+    "file": "solver/pydoll_backend.py",
+    "summary": "cf_clearance arrives ~3s after expect_cloudflare_turnstile returns post-click; backend read cookies immediately and reported UNSOLVED",
+    "fix": "bounded polling COOKIE_GRACE=10.0s / COOKIE_POLL_INTERVAL=0.5s after context exit",
+    "tests": ["tests/test_strategies.py::test_pydoll_polls_for_late_cookie_after_turnstile", "tests/test_strategies.py::test_pydoll_gives_up_after_cookie_grace"]
+  },
+  "review_followup": {
+    "review": "evidence/code-review-6.9.0.md (VERDICT: PASS, P2x4)",
+    "change": "gracious wait deadline is capped by caller timeout and skipped when the expect_cloudflare_turnstile context raises",
+    "tests": ["tests/test_strategies.py::test_pydoll_skips_grace_wait_when_turnstile_flow_fails", "tests/test_strategies.py::test_pydoll_grace_capped_by_caller_timeout"],
+    "note": "real A/B runs above were executed before this cap; default timeout (90s) leaves the effective grace unchanged"
+  },
+  "patch_decision": "not adopted: both arms pass after the cookie-grace fix; no measurable benefit from the screen offset patch on this target",
+  "docs_updated": ["solver/pydoll_backend.py docstring", "docs/项目规格.md L13"],
+  "limitations": [
+    "single target (managed practice page); Turnstile-specific behavioral check not isolated",
+    "patch was injected via CDP before navigation; not kept in the backend"
+  ]
+}

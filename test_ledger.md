@@ -1,13 +1,13 @@
 # 测试台账（test ledger）
 
 > 一个验收项对应哪些用例、跑在哪个文件、当前是否真跑过。没跑过的不许写"通过"。
-> 数字口径：**2026-12-14 · v6.8.2 · 本机 Python 3.13.12（.venv） / Go 1.26.1 / Windows 10（CI 矩阵 Python 3.11/3.12、Go 1.22）**
+> 数字口径：**2026-12-17 · v6.9.0 · 本机 Python 3.13.12（.venv） / Go 1.26.1 / Windows 10（CI 矩阵 Python 3.11/3.12、Go 1.22）**
 
 ## 1. 总览
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1440** | `python -m pytest tests/ -q` | 1432 passed + 8 skipped（2026-12-16 复跑；v6.8.2） |
+| Python 用例 | **1462** | `python -m pytest tests/ -q` | 1453 passed + 9 skipped（2026-12-17 复跑；v6.9.0） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 69 个模块门槛全通过，solver/ 91.04%（2026-12-16 复跑） |
 | Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
@@ -128,6 +128,9 @@
 | 出口 IP 实测 | `python run.py egress`（`scripts/doctor.py --verify-egress`） | 见 CHANGELOG v6.3.0 | 控制台输出 |
 | 流量录制（真浏览器） | `python scripts/record_traffic.py --real` | 本机 chromium × 本地站，预算 1/2/3/5/6 各档严格 | `<out>/manifest.json` |
 | 真实代码复审 | `claude -p` 独立进程 | 4 条真缺陷（1×P1 / 2×P2 / 1×P3）全部修复 | `plans/证据/independent-review-v6.3-r1.md` |
+| stealth 自检（WP-04） | `python scripts/stealth_check.py [--stealth]` + `tests/test_stealth_check.py` | 15 单测通过；真机基线 `geometry_quantized` 不通过、`--stealth` 命中 `native_tamper`（2026-12-17） | `evidence/stealth-check-*.json` |
+| MCP `cf://health`（WP-07） | `python -m pytest tests/test_mcp_server.py -q` | 46 passed（2026-12-17） | 测试输出 |
+| pydoll cookie 宽限（WP-03） | `python -m pytest tests/test_strategies.py -q` | 35 passed / 2 skipped；真机 18.37s 通过（2026-12-17） | `evidence/wp-03-pydoll-ab-20261217.json` |
 
 > 这四类在 v5.0.1 是**人工跑一次**写进当时状态台账的（该台账已并入 git 历史）—— 证明过当时那一刻，但不可复跑。
 > v6.2 起全部脚本化，`run.py` 一个命令就能重来。

@@ -21,7 +21,7 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 3. **R-3 收尾**（P2）：fork 锚点过期（分支头已 633687b）；stage2 快照采集已获授权（≤3 次）但未执行。→ §3.3
 4. **T09 尾巴 + 证据勘误**（P2）：ruff 接入 verify/CI；`RELEASE-6.6.0.json` 的"verify 全 15 步"与实际 14 步无 ruff 的冲突需勘误或补做。→ §3.4
 
-待授权（外部凭证/人工）：D-1 公开站部署、D-2 搜索引擎验证、D-3 英文母语审校 → §3.5。真机台账已重置为上限 100（2026-11-19，失败计数清零，已用 64 继续累计）→ §3.5。
+待授权（外部凭证/人工）：D-1 公开站部署、D-2 搜索引擎验证、D-3 英文母语审校 → §3.5。真机台账已重置为上限 100（2026-11-19，失败计数清零，已用 69 继续累计）→ §3.5。
 
 ---
 
@@ -139,10 +139,10 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | findings / openapi | 54 条结论（47 confirmed / 5 needs_validation / 2 rejected）· 14 操作双向一致 | 已验证（本轮实跑） |
 | `service.py` | **3266 行**（HEAD；工作树 3279，未提交 +13） | 已验证 |
 | 四类验收（v6.6.0） | UI 70/70 · realcalls 46/46 · E2E 40/40 · 发布 diff 复审 PASS（8 域，service 首轮 2 处微调已修） | 证据在案（`evidence/acceptance.json`，未复跑） |
-| 门禁自测 | gates.selftest **26/26** · validate-doc-commands 18 份文档 · repo-hygiene（v6.6.0 时干净；此后未跟踪产物增长，§3.6 S-7） | 已验证 |
+| 门禁自测 | gates.selftest **26/26** · validate-doc-commands 18 份文档（v6.6.0 快照；当前 20 份，见 §9） · repo-hygiene（v6.6.0 时干净；此后未跟踪产物增长，§3.6 S-7） | 已验证 |
 | lint | ruff E/F 全仓 0（per-file-ignores 白名单在 `ruff.toml`）；**未接入 verify/CI**（§3.4） | 静态确认 |
 | CI | v6.6.0 三 run success（`ci` 44308924245 master + `site-ci` 44308806961 master / 44308806993 v6.6.0） | 已验证（GitHub API） |
-| 真机台账 | 上限 **100**（2026-11-19 重置，失败清零，已用 64 继续累计）；首批授权：R-3 stage2 快照（≤3 次，失败即停） | 已验证（`policy.md` §2） |
+| 真机台账 | 上限 **100**（2026-11-19 重置，失败清零，已用 69 继续累计）；首批授权：R-3 stage2 快照（≤3 次，失败即停） | 已验证（`policy.md` §2） |
 
 ---
 
@@ -257,7 +257,7 @@ v6.6.0（2026-11-18）已发版且证据链完整：tag 存在、CI 双绿三 ru
 | **D-1** | 公开站部署（Cloudflare Pages）+ 域名绑定；落地后根 README 顶部加公开站链接 + `llms.txt` | 域名 + API token（用户决定） |
 | **D-2** | Search Console / Bing / 百度验证 + sitemap 提交 + 关键词 volume 回填 | 三平台账号（不在本机） |
 | **D-3** | 英文母语审校签字（`site/content/EN-REVIEW.md` Sign-off 仍 pending） | 需人工，AI 不可代签 |
-| **台账** | 上限 **100**（2026-11-19 重置：失败计数清零、已用 64 继续累计）；首批授权 R-3 stage2 快照（≤3 次，失败即停）；R-1 类新真机批次须另行报批 | 已批准；纪律见 `policy.md` §2 |
+| **台账** | 上限 **100**（2026-11-19 重置：失败计数清零、已用 69 继续累计）；首批授权 R-3 stage2 快照（≤3 次，失败即停）；R-1 类新真机批次须另行报批 | 已批准；纪律见 `policy.md` §2 |
 | **R-1 真机** | 若 §3.2 选"继续开启"并想再验，需新批次报批（同站串行、失败即停） | 待报批 |
 
 ### 3.6 已知残留（记录在案，按需处置）
@@ -382,6 +382,16 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **验证**：定向 129 passed；全量 **1320 passed / 9 skipped / 2 failed**（两条 `test_compat` 红灯来自并发会话的 `solver/multicaptcha.py` 改动，非本批）；Go ok；openapi 14 操作一致；doc-commands 18 份通过；ruff 0；`validate-docs` 仅剩版本号一项（CHANGELOG 6.7.1 vs facts 6.7.0，属并发发版批次）。
 - **阻塞**：detect 三条信号（需 Shape/Akamai 真样本）、pydoll 双臂 A/B（需目标站 + Chrome 环境 + 记账预算）。
 - 详见 `参考的结果计划指南.md` §6.6。
+
+---
+
+## 9. 2026-12-17 参考对标剩余工作包收口（v6.9.0）
+
+- **WP-04 落地**：`scripts/stealth_check.py`（移植 `cap` 的 `detectAutomation`：8 gating + 1 risk 标记；真实 Camoufox 探针，字体宽度用隐藏 span 的 `getBoundingClientRect().width`）。真机基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct），`--stealth` 额外命中 `native_tamper`（getImageData/getParameter/RTCPeerConnection 被覆写）→ stealth 维持默认关闭，重启门槛已量化。证据 `evidence/stealth-check-20261217.json`、`evidence/stealth-check-stealth-20261217.json`。
+- **WP-07 落地**：MCP `cf://health` resource（`solver/mcp_server.py`，docs/MCP.md 同步）。
+- **WP-03 完成**：`Tab.execute_command` 可发 `Page.addScriptToEvaluateOnNewDocument`（本地两源页面证注入到达跨源 iframe）；真机 A/B 2×2（台账 64→69/100）发现并修复 `PydollBackend` 退出 Turnstile 上下文后立刻读 cookie、漏掉约 3s 后下发的 `cf_clearance` 的缺陷（`COOKIE_GRACE=10s` 轮询）；修复后两臂均通过 → screen 偏移补丁不采纳，规格 L13/docstring 改写为 A/B 结论。证据 `evidence/wp-03-pydoll-ab-20261217.json`。
+- **WP-02 关闭（实验未通过，不写代码）**：25 站 GET 样本中三条候选信号零阳性；随机路径正则在 body 上每页误报 8–245 次；像素挑战地址对非 JS GET 返回空体；无 Shape `?seed=` 阳性样本。证据 `evidence/wp-02-detect-signals-20261217.json`。
+- 详见 `参考的结果计划指南.md` §6.8。
 
 ---
 

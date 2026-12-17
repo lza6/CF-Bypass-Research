@@ -1,7 +1,7 @@
 # workflow_status
 
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
-> 最近更新：2026-12-11（公开站前端增强批次 + 四轨验收补齐）。本文件只记录事实、证据与阻塞，不记录私有推理。
+> 最近更新：2026-12-17（参考对标剩余工作包收口 v6.9.0）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
 ## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
@@ -510,3 +510,22 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 ### 停止条件
 
 无 P0/P1 未解决；reviewer 5 条全部关闭；确定性门禁全绿；文档/证据/台账/记忆同步；剩余项（站点 S-1..S-8、AP-7/8、TR-11/12、D-1..D-3、R-3、specify 环境）均有归属批次，不阻塞本轮交付。
+
+## 批次：参考对标剩余工作包收口（2026-12-17，v6.9.0）
+
+| 工作包 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| WP-07 | MCP `cf://health` resource（`solver/mcp_server.py`；`docs/MCP.md` 同步） | `tests/test_mcp_server.py` 46 passed | Done | 测试输出 |
+| WP-04 | `scripts/stealth_check.py`（移植 `cap` detectAutomation：8 gating + 1 risk；真实 Camoufox 探针） | `tests/test_stealth_check.py` 15 passed；真机基线 `geometry_quantized` 不通过、`--stealth` 命中 `native_tamper` | Done | `evidence/stealth-check-20261217.json`、`evidence/stealth-check-stealth-20261217.json` |
+| WP-03 | 真机 A/B 2×2（台账 64→69/100）；修 `PydollBackend` cookie 宽限轮询 `COOKIE_GRACE=10s`（复审后：宽限受调用方 `timeout` 封顶，Turnstile 流程异常时跳过等待）；docstring 改 raw 修 `SyntaxWarning` | 修复后真机 18.37s / 31.4s 通过；`tests/test_strategies.py` 35 passed / 2 skipped | Done | `evidence/wp-03-pydoll-ab-20261217.json` |
+| WP-02 | 最小实验：25 站各 1 次 GET 回放三条候选信号 | 零阳性 / 随机路径正则在 body 误报 8–245 次；按闸门不写代码 | Closed（实验未通过） | `evidence/wp-02-detect-signals-20261217.json` |
+
+### 验证记录（本轮实跑）
+
+- `python -m pytest tests/ -q` → **1453 passed / 9 skipped**（1462 项，169.39s；复审 P2 修复后最终复跑）
+- `python run.py verify --skip-research-doctor` → pytest / 覆盖率（69 模块全过，solver 91.07%）/ validate-docs（13 处）/ openapi（14 操作）/ gates 自测（26/26）/ compileall / ruff（E,F）/ go vet+test / findings（54 条）/ e2e（40/40）/ smoke / 仓库卫生 / service-report 全部通过；doctor-gate 仅环境 WARN
+- `python -m ruff check solver scripts tests --select E,F` → All checks passed
+- `node scripts/validate-docs.mjs --write` → facts 更新为 1462 测试 / version 6.9.0；校验 13 处一致
+- 独立复审（`evidence/code-review-6.9.0.md`）：`VERDICT: PASS`，P0/P1 无，P2×4 全部修复并补测试（cookie 宽限封顶/异常跳过、`webdriver_stripped` 将 `None` 判为剥离、几何量化与长度用例、计划书快照注记）
+- stealth 真机：Camoufox headed 基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct）；`--stealth` 额外 `native_tamper`（getImageData/getParameter/RTCPeerConnection）
+- pydoll 真机：`scrapingcourse.com/cloudflare-challenge`，A1 36.11s 失败 / B1 30.1s 失败（均为立即读 cookie）→ 修复 → A2 18.37s 成功 / B2 31.4s 成功

@@ -1,0 +1,50 @@
+{
+  "task_id": "wp-02-detect-signals",
+  "date": "2026-12-17",
+  "status": "closed-experiment-failed",
+  "decision": "no code change: minimal experiment did not meet the gate (positive samples for the 3 candidate signals absent; random-path regex false-positives heavily on response bodies)",
+  "signals_tested": [
+    {"id": "shape-seed-url", "pattern": "[?&]seed=[A-Za-z0-9_\\-]+", "scope": "url", "positives": 0},
+    {"id": "akamai-random-path", "pattern": "/([a-zA-Z0-9_-]{2,30}/){4,}[a-zA-Z0-9_-]{2,30}$", "scope": "url", "hits_on_final_url": 0, "hits_on_body_per_page": "8-245 (false-positive source)"},
+    {"id": "akamai-pixel-script", "pattern": "g=_\\[\\d+\\] / var _=\\[", "scope": "content", "hits": 0}
+  ],
+  "batch_1_get_samples": [
+    {"url": "https://www.ups.com/", "status": 200, "detect": [], "new_signals": false},
+    {"url": "https://www.bestbuy.com/", "error": "TimeoutError: read timed out"},
+    {"url": "https://www.homedepot.com/", "status": 403, "detect": [], "new_signals": false},
+    {"url": "https://www.marriott.com/", "status": 403, "detect": [], "new_signals": false},
+    {"url": "https://www.delta.com/", "status": 200, "detect": [["detect-akamai", 100]], "new_signals": false},
+    {"url": "https://www.americanexpress.com/", "status": 200, "detect": [["detect-akamai", 100]], "new_signals": false},
+    {"url": "https://www.kayak.com/", "status": 200, "detect": [["detect-storage-fingerprint", 50]], "new_signals": false},
+    {"url": "https://www.ticketmaster.com/", "status": 200, "detect": [["detect-recaptcha", 50]], "new_signals": false},
+    {"url": "https://www.walgreens.com/", "status": 200, "detect": [["detect-akamai", 100]], "new_signals": false},
+    {"url": "https://www.nordstrom.com/", "status": 200, "detect": [["detect-kasada", 50]], "new_signals": false},
+    {"url": "https://www.southwest.com/", "status": 200, "detect": [["detect-akamai", 95]], "new_signals": false},
+    {"url": "https://www.venmo.com/", "status": 200, "detect": [], "new_signals": false},
+    {"url": "https://www.espn.com/", "status": 202, "detect": [["detect-aws-waf", 50]], "new_signals": false}
+  ],
+  "batch_2_get_samples": [
+    {"url": "https://www.delta.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 8, "seed_in_url": false},
+    {"url": "https://www.americanexpress.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 45, "seed_in_url": false},
+    {"url": "https://www.walgreens.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 153, "seed_in_url": false},
+    {"url": "https://www.southwest.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 18, "seed_in_url": false},
+    {"url": "https://www.jetblue.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 245, "seed_in_url": false},
+    {"url": "https://www.alaskaair.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 80, "seed_in_url": false},
+    {"url": "https://www.aa.com/", "status": 403, "g_pixel": 0, "var_": 0, "apath_in_body": 0, "seed_in_url": false},
+    {"url": "https://www.td.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 224, "seed_in_url": false},
+    {"url": "https://www.rbcroyalbank.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 0, "seed_in_url": false},
+    {"url": "https://www.usbank.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 46, "seed_in_url": false},
+    {"url": "https://www.fidelity.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 36, "seed_in_url": false},
+    {"url": "https://www.etrade.com/", "status": 200, "g_pixel": 0, "var_": 0, "apath_in_body": 39, "seed_in_url": false}
+  ],
+  "pixel_endpoint_probe": {
+    "url": "https://www.southwest.com/akam/13/pixel_6e35104c",
+    "status": 200,
+    "content_length": 0,
+    "note": "non-JS GET receives empty body; pixel script only appears in browser context"
+  },
+  "limitations": [
+    "仅覆盖一次普通 GET 的首页响应；浏览器上下文与子资源 URL 不在 /detect 可见面",
+    "未找到确认使用 Shape 的站点样本（?seed= 无阳性）"
+  ]
+}

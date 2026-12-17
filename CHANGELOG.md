@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+## [6.9.0] - 2026-12-17
+
+### 新增
+
+- `scripts/stealth_check.py`：stealth 离线自检（按判定逻辑移植 `tiagozip/cap` 的 `detectAutomation`——8 项 gating + `native_tamper` risk 标记），真实 Camoufox 探针采集。真机基线 `geometry_quantized` 不通过（13/17 整像素、3 distinct），`--stealth` 额外命中 `native_tamper`（`getImageData`/`getParameter`/`RTCPeerConnection` 被 JS 覆写）→ stealth 维持默认关闭。
+- MCP 新增 `cf://health` resource（`solver/mcp_server.py`），返回求解服务实时健康 JSON；服务不可达时返回空 contents + error。
+
+### 修复
+
+- **pydoll 后端点击后立刻读 cookie，漏掉迟到的 `cf_clearance`**：`expect_cloudflare_turnstile()` 点击后立即返回，cookie 约 3s 才下发，后端退出上下文随即 `get_cookies()` 读到空、把成功报成 `UNSOLVED`。现按 `COOKIE_GRACE=10s` / `COOKIE_POLL_INTERVAL=0.5s` 有界轮询；真机验证 18.37s 通过与 31.4s 通过。
+- `solver/pydoll_backend.py` docstring 改为 raw 字符串，消除 `\.` 的 `SyntaxWarning`。
+
+### 研究结论（无代码改动）
+
+- WP-02 detect 三条信号最小实验未通过：25 个真实站各 1 次 GET 中 Shape `?seed=`、Akamai 像素脚本、Akamai 随机路径（URL 维度）零阳性；随机路径正则放到 body 上每页误报 8–245 次。维持"刻意不收录"。
+- WP-03 screen 偏移补丁不采纳：注入点存在（`Tab.execute_command` → `Page.addScriptToEvaluateOnNewDocument`，本地验证到达跨源 iframe），但补上 cookie 宽限后基线即可通过，补丁无可见收益；规格 L13 同步改写。
+
 ## [6.8.2] - 2026-12-14
 
 ### 安全与契约（本轮）
