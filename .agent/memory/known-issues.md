@@ -81,3 +81,12 @@
 - [资产/P3] 无独立 ADR 目录（决策索引在 docs/项目规格.md §8 + 状态清单 §4 + ICM）；archassets 判定文档未承诺，不算缺口。
 - [契约/P3] `validate-openapi` 仅拦截 `security: []`，未校验 security 数组里的 `{}`（匿名可选）；本轮已移除该 `{}`，门禁本身未加检查。
 - [已验证修复] site-ci.yml checkout `persist-credentials:false`（与 ci.yml 5 处一致）；openapi /detect 删除不可达 504；SolveRequest public_key/page_url/url 描述按实现修正；兼容层 security 去掉 `{}`。
+
+## 2026-12-17（v6.9.1 收口）
+- [控制台/已修] `solver/console_html.py` 审计表 5 列在 320px 宽撑出卡片、整页横向滚动 → `#audit { overflow-x:auto }`（`fefe7bd`）；修复后卡片内横向滚动，未加滚动提示条（P3）。
+- [站点/已修] S-1..S-8 全部落地（`147be36`/`198dcb0`/`4f152ca`）：udemy 撤回、首页 CTA `/docs/#api`（导出 HTML 实证 `<section id="api">`）、25 分钟（1500s 上限）、check-env 拦截 path URL + 空 base、快速开始注释与 PowerShell 标签、404 `rootViewport`、`tests.python` 1466、site/README ui-shots 参数。站点复审 r9 PASS（`6e84d3b..4f152ca`，3 项 P2 登记）。
+- [站点/遗留 P3] `check-env.mjs` 的 `SITE_ALLOW_PLACEHOLDER=1` 分支不校验 `SITE_BASE_PATH`：两者同设时 canonical 仍是 `http://localhost:3000`；受支持流程不会同时设置（本地门禁无前缀、basepath 检查用带路径 `NEXT_PUBLIC_SITE_URL`），待下个站点批次顺带修。
+- [站点/遗留 P3] `site/content/site.ts` zh 6.9.1 写「默认窗口改为 25 分钟」，`CHANGELOG.md` 写明是「表述由 30 分钟改为 25 分钟」（英文 "is stated as"）；语义位于「站点修正」小节，不改。
+- [验收证据/伪影] `plans/证据/button-matrix-2026-12-17/faq-open.jpg` 看不到答案（`details > div` 有 220ms fade-in，抓图在首帧）；`theme-after-toggle.jpg` 页头与正文重叠（reload 后截图早于 `site-header--scrolled` 背景/模糊生效）。真实浏览器复测均正常；脚本补等待需重跑站点复审，本轮不动。
+- [事件/未定性] D-02 杂散 revert（`c06bbf0`/`9340f6f`/`d73c6e0`，2026-12-17 09:18:23 +08，紧跟畸形 `gh release create` 命令 20s 后）：hooks/定时任务/shell 历史/插件脚本/会话日志/命令反引号 token 逐一排除，根因未定性；`74dc0c9` 已恢复；此后无复发。时间线与排除项见 `reports/deep-review-2026-12-17.md` §5。
+- [文档/已修] `参考的结果计划指南.md` §6.2 M2/M5 由 PENDING 改 DONE（M5 于 v6.9.1 四轨通过）；§6.8 `tests/test_stealth_check.py` 11 条 → 15 条（实测 collected）。

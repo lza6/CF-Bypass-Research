@@ -396,5 +396,15 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 
 ---
 
+## 10. 2026-12-17 v6.9.1 收口缺陷修复与站点内容修正
+
+- **代码修复（`0f2bb04`、`198dcb0`、`fefe7bd`）**：pydoll 导航等待扣除 `COOKIE_GRACE`（保留 10s 宽限）；`SolverClient._request` 把读超时/连接重置收敛为 `SolverClientError`，MCP `cf://health` 据此回结构化 error 且其余异常继续冒泡；401/404/405 错误体补 `retryable:false`、405 纳入 `_track_inflight` 并带 `request_id`；`stealth_check.py` 新增 `--egress-id`；控制台 `#audit` 窄屏卡片内横向滚动。
+- **站点内容修正（`147be36`、`198dcb0`、`4f152ca`）**：S-1 udemy 撤回表述、S-2 首页 CTA → `/docs/#api`、S-3 回放窗口统一 25 分钟（1500s 上限）、S-4 check-env 拦截 path URL + 空 base、S-7 快速开始注释与 PowerShell 标签、S-8 404 页 `rootViewport`、D-05 `tests.python` 1466、D-08 README ui-shots 参数。
+- **复审与验收**：`run.py review --review-base v6.9.0` 12 域聚合 PASS（10 PASS/2 SKIP，0 P0/P1/P2）；四轨 UI 70/70、真实调用 46/46、E2E 40/40；`evidence/acceptance.json` overall=passed；站点复审 r9 PASS（`6e84d3b..4f152ca`，3 项 P2 登记，其中 `id="api"` 已导出 HTML 实证）；深度复核 `reports/deep-review-2026-12-17.md`。
+- **发版与站点**：tag `v6.9.1` + GitHub Release（`reports/release-6.9.1.md`）；导出 `4f152ca` → gh-pages `be580dc`（Pages build success）；live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24；`evidence/site-acceptance.json` 重签。`ci` 49987202884 与 `site-ci` 49987202885 在 `cfafb97` 全绿。
+- **遗留**：check-env placeholder 分支与 `SITE_BASE_PATH` 组合、site.ts zh 6.9.1「改为」措辞、控制台滚动提示（均 P3）；D-02 杂散 revert 事件根因未定性（已排除项与时间线见深度复核报告，无复发迹象）。
+
+---
+
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*
 

@@ -1,7 +1,7 @@
 # workflow_status
 
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
-> 最近更新：2026-12-17（参考对标剩余工作包收口 v6.9.0）。本文件只记录事实、证据与阻塞，不记录私有推理。
+> 最近更新：2026-12-17（v6.9.1 缺陷修复、站点内容修正与四类验收收口）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
 ## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
@@ -542,3 +542,39 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 站点复审 | r8 PASS（`016b6de..6e84d3b` 站点差异，0 P0/P1，2 P2 登记）；`ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance` OK | `evidence/code-review-site-2026-12-17.md` |
 | CI | `ci` 49955587424 @ `74dc0c9` 六 job 全绿（13m15s）；`site-ci` 49957546512（workflow_dispatch，master）成功 | `gh run view` |
 | 杂散回滚事件 | 发布命令发出后 3 分钟内出现 `c06bbf0`/`9340f6f`/`d73c6e0` 三个 revert（分别撤销 stealth_check、cf://health、pydoll 修复），已推送到 master；`74dc0c9` 以 revert-the-reverts 恢复，`solver/ scripts/ tests/ docs/facts.json` 与 `d159e81` 内容一致，回滚与恢复均保留在历史中 | `git show 74dc0c9` |
+
+## 批次：v6.9.1 收口缺陷修复、站点内容修正与四类验收（2026-12-17）
+
+> 输入：上一批只读审计遗留的服务/脚本/站点缺陷与站点审计 S-1..S-8。范围：代码修复（pydoll/MCP/service/stealth_check）、站点内容发布轮、四类验收在 HEAD 重跑、v6.9.1 发版。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| pydoll 宽限预算 | `wait = min(self.wait, max(5.0, timeout - COOKIE_GRACE))`；新增 `test_pydoll_reserves_cookie_grace_out_of_nav_wait` | pytest 通过；UI/真实调用/E2E 四轨复跑 | Done | `solver/pydoll_backend.py`、`tests/test_strategies.py`、`0f2bb04` |
+| MCP 健康资源收敛 | `SolverClient._request` 捕获 `TimeoutError`/`OSError` → `SolverClientError`；`resources/read cf://health` 只捕 `SolverClientError`，其余异常冒泡（复审 P1 修复，`198dcb0`） | `tests/test_mcp_server.py` 新增 3 用例 | Done | `solver/client.py`、`solver/mcp_server.py` |
+| 服务错误体契约 | 401/404/405 补 `retryable:false`；405 纳入 `_track_inflight` + `request_id` | `tests/test_service.py` 断言 | Done | `solver/service.py`、`0f2bb04` |
+| stealth_check 出口标识 | 新增 `--egress-id`（默认 `default`） | `tests/test_stealth_check.py` 15 passed | Done | `scripts/stealth_check.py` |
+| 控制台窄屏 | `#audit { overflow-x:auto }`，320px 审计表卡片内滚动（深度复核发现） | `test_console.py`+`test_statuspage.py` 42 passed；UI 70/70 重跑 | Done | `solver/console_html.py`、`fefe7bd` |
+| 站点内容修正 | S-1 udemy 撤回、S-2 首页 CTA `/docs/#api`、S-3 25 分钟（1500s 上限）、S-4 check-env 拦截 path URL+空 base、S-7 快速开始注释与 PowerShell 标签、S-8 404 viewport、D-05 tests.python 1466、D-08 site/README ui-shots | 本地门禁全绿 → 导出 `4f152ca` → gh-pages `be580dc` → 线上 live-e2e / HTTP 矩阵 / r9 PASS | Done | `147be36`、`198dcb0`、`4f152ca`、`evidence/site-acceptance.json` |
+| 复审域归属 | `solver/pydoll_backend.py` 加入 `core-runtime` 域，未归属路径告警清零 | `run.py review --review-base v6.9.0` 聚合 PASS | Done | `run.py`、`0d9fc71`、`evidence/code-review.md` |
+| 深度复核 | 后端 17 张 + 站点 132 张 + 按钮矩阵 6 张逐项复核；2 张截图伪影复测；D-02 事件记录 | 报告落盘 | Done | `reports/deep-review-2026-12-17.md` |
+
+### 验证记录（本轮实跑）
+
+- `python run.py ui` → 70/70（17 张，axe 0）；`python run.py realcalls` → 46/46；`python run.py e2e` → 40/40（24.5s）
+- `python run.py review --review-base v6.9.0` → 12 域聚合 PASS（10 PASS / 2 SKIP，0 P0/P1/P2）@ `fefe7bd`
+- `python scripts/acceptance_report.py …` → `evidence/acceptance.json` overall=passed
+- `python run.py verify --skip-research-doctor` → pytest 1466 项（1457 passed / 9 skipped）/ solver 91.07% / 69 模块门禁 / validate-docs 13 / openapi 14 / gates 26 / ruff E,F / Go / findings 54 / hygiene（`fefe7bd` 最终态）
+- `node site/scripts/check-acceptance.mjs`（`ACCEPTANCE_REQUIRE_MASTER=1`）→ OK；站点复审 r9 PASS（`6e84d3b..4f152ca`，0 P0/P1，3 项 P2 登记）
+- 站点本地：content 24/24、build/CSP 17 HTML/18 hash、bundle 最大路由 144,254/155,000 B、tokens/contrast/SEO、verify:site axe 0、Playwright 55/55、matrix 6/0、basepath 14 页 29 链 0 失败、ui-shots 132 张；线上：live-e2e 14 路由/39 视口/axe 0/failures=0、HTTP 矩阵 24/24
+
+### 发版与站点收口（2026-12-17）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 提交 | `0f2bb04`（代码修复）→ `147be36`（站点/版本 6.9.1）→ `198dcb0`（MCP 复审修复+计数同步）→ `4f152ca`（站点 changelog meta 长度）→ `0d9fc71`（复审域）→ `fefe7bd`（控制台窄屏）→ `cfafb97`（四类验收/站点验收/复审 r9 证据） | `git log` |
+| 标签 / Release | `v6.9.1`；GitHub Release 说明取 `reports/release-6.9.1.md` | `gh release view v6.9.1` |
+| 站点部署 | 导出 `4f152ca` → gh-pages `be580dc`（`deploy: static export 4f152ca`），Pages build 49977861802 success | `evidence/site-acceptance.json` |
+| CI | `ci` 49987202884 @ `cfafb97` success；`site-ci` 49987202885 @ `cfafb97` success | `gh run view` |
+| 验收 | UI 70/70、真实调用 46/46、E2E 40/40、复审 PASS；`evidence/acceptance.json` overall=passed | `evidence/acceptance.json` |
+| 深度复核 | 1 P2 已修（控制台 320 审计表）、2 截图伪影实证、r9 P2 中 1 条实证消解、2 条 P3 登记；D-02 根因未定性已记录 | `reports/deep-review-2026-12-17.md` |
+| 剩余 | — | check-env placeholder 分支、site.ts zh 6.9.1 措辞、控制台滚动提示（P3）；D-02 根因未定性（无持续迹象） |
