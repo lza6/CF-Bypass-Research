@@ -1,48 +1,47 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-17T05:43:43Z",
-  "code_sha": "4f152ca",
-  "export_sha": "4f152ca",
+  "generated_at": "2026-12-28T20:04:09Z",
+  "code_sha": "2032e87",
+  "export_sha": "2032e87",
   "deploy": {
-    "gh_pages": "be580dc",
+    "gh_pages": "abe0e0e",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
-    "python_tests": 1466
+    "python_tests": 1503
   },
   "tests": {
     "e2e_local": 55,
     "content": 24
   },
   "overall": "passed",
-  "overall_reason": "v6.9.1 站点内容修正收口：udemy managed challenge 收回过度声明（S-1）、首页 CTA 落到 /docs/#api（S-2）、回放窗口统一为 25 分钟（1500s 上限，S-3）、check-env 拒绝 URL 带路径却缺 SITE_BASE_PATH（S-4）、快速开始注释与 PowerShell 标签（S-7）、global-not-found 补 viewport（S-8）、tests.python 口径 1466（D-05）。站点 147be36/198dcb0/4f152ca 三段提交导出并部署（gh-pages be580dc）。本地无前缀导出（SITE_ALLOW_PLACEHOLDER=1）门禁全绿：content 24/24、build+postbuild（12 indexable/2 noindex/404）、CSP 17 HTML/18 hash、bundle 最大路由 144,254/155,000 B、tokens/contrast/SEO、verify:site axe 0（含 reduced-motion/webgl 静态降级）、E2E 55/55、matrix 6 控件 0 失败、basepath 14 页 29 链 0 失败、ui-shots 132 张 0 失败。线上（be580dc）：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0、HTTP 矩阵 24/24。站点复审 r9 PASS（6e84d3b..4f152ca，0 P0/P1，3 项 P2 登记；其中 Docs id=api 已用导出 HTML 实证存在 section#api）。",
+  "overall_reason": "v6.10.0 站点发布轮：v6.9.1 之后的变更同步站点口径（changelog 头条 6.10.0、tests.python 1503、updatedAt 2026-12-28，64f3242）；站点复审 r10 的 P2 文案勘误（pydoll 超时单位方向）合入 2032e87 后重新导出部署（gh-pages abe0e0e）。本地无前缀导出（SITE_ALLOW_PLACEHOLDER=1）门禁全绿：content 24/24、build+postbuild（12 indexable/2 noindex/404）、CSP 17 HTML/18 hash、bundle 最大路由 144,182/155,000 B、tokens/contrast/SEO、verify:site axe 0（含 reduced-motion/webgl 静态降级）、E2E 55/55、matrix 6 控件 0 失败、basepath 14 页 29 链 0 失败、ui-shots 132 张 0 失败。线上（abe0e0e）：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0、HTTP 矩阵 24/24。站点复审 r10 PASS（4f152ca..2032e87，0 P0/P1/P2）。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "content 24/24（changelog 头版本 6.9.1 与 facts 一致、tests.python 1466 与 facts/benchmarks 一致、meta description 80-160 且唯一、check-env 新测试）；无前缀本地生产构建 build+postbuild 通过（12 indexable / 2 noindex / 404，CSP 17 HTML/18 hash，bundle 最大路由 144,254/155,000 B）；tokens/contrast/SEO 通过；verify:site axe 0（14 路由，reduced-motion 与 webgl 禁用模式静态降级）；Playwright local E2E 55/55；button matrix 6 控件 0 失败；basepath 14 页 29 链接 0 失败；线上 HTTP 矩阵 24/24（单值 Cache-Control、404 语言链接目标）；deploy be580dc 主题绑定 4f152ca；gh-pages 4f152ca 之后无站点生产路径改动",
+      "note": "content 24/24（changelog 头版本 6.10.0 与 facts 一致、tests.python 1503 与 facts/benchmarks 一致、meta description 80-160 且唯一）；无前缀本地生产构建 build+postbuild 通过（12 indexable / 2 noindex / 404，CSP 17 HTML/18 hash，bundle 最大路由 144,182/155,000 B）；tokens/contrast/SEO 通过；verify:site axe 0（14 路由，reduced-motion 与 webgl 禁用模式静态降级）；Playwright local E2E 55/55；button matrix 6 控件 0 失败；basepath 14 页 29 链接 0 失败；线上 HTTP 矩阵 24/24；deploy abe0e0e 主题绑定 2032e87；gh-pages 2032e87 之后无站点生产路径改动",
       "evidence": [
-        "evidence/site-http-2026-12-17.json",
+        "evidence/site-http-2026-12-28.json",
         "plans/证据/ui-v1/site-verify.json",
         "plans/证据/ui-v1/basepath-check.json",
-        "evidence/button-matrix-2026-12-17.json",
-        "evidence/site-loadtest-2026-12-16.json"
+        "evidence/button-matrix-2026-12-28.json"
       ]
     },
     "ui": {
       "status": "passed",
       "note": "132 张：16 路由面（含 /404/、/_not-found/）× 320/768/1024/1440 × dark/light，另 4 个交互态；按键矩阵 6 控件真实点击（theme-toggle/pipeline-stepper/scene-wall/faq/copy-button/mobile-menu，0 失败）。线上 14 路由/39 视口 playwright+axe 无回归。",
       "evidence": [
-        "evidence/button-matrix-2026-12-17.json",
-        "evidence/site-http-2026-12-17.json"
+        "evidence/button-matrix-2026-12-28.json",
+        "evidence/site-http-2026-12-28.json"
       ],
-      "screenshots": "plans/证据/site-v2-2026-12-17/"
+      "screenshots": "plans/证据/site-v2-2026-12-28/"
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上真浏览器（部署 be580dc）：14 路由 / 39 视口 / axe 0 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单真实点击。HTTP 矩阵 24/24：HTML 状态/类型/缓存/CSP，JS/CSS gzip，woff2，sitemap/robots，自定义 404 状态与外壳，404 语言链接解析到 locale 首页",
+      "note": "线上真浏览器（部署 abe0e0e）：14 路由 / 39 视口 / axe 0 / failures=0；导航、语言、404、主题、步进器、复制、FAQ、页脚、CTA、场景、移动菜单真实点击。HTTP 矩阵 24/24：HTML 状态/类型/缓存/CSP，JS/CSS gzip，woff2，sitemap/robots，自定义 404 状态与外壳，404 语言链接解析到 locale 首页",
       "evidence": [
-        "evidence/live-e2e-2026-12-17.json",
-        "evidence/site-http-2026-12-17.json"
+        "evidence/live-e2e-2026-12-28.json",
+        "evidence/site-http-2026-12-28.json"
       ]
     },
     "e2e": {
@@ -53,15 +52,15 @@
         "site/tests/e2e/viewport.spec.ts",
         "site/tests/e2e/controls.spec.ts",
         "site/tests/e2e/robustness.spec.ts",
-        "evidence/live-e2e-2026-12-17.json"
+        "evidence/live-e2e-2026-12-28.json"
       ]
     },
     "review": {
       "status": "passed",
-      "covered_sha": "4f152ca",
-      "note": "claude -p 独立站点复审 r9（6e84d3b..4f152ca，diff 26,261 B，148.8s）PASS，0 P0/P1，3 项 P2 登记：check-env 的 SITE_ALLOW_PLACEHOLDER=1+SITE_BASE_PATH 组合（受支持流程不产生，记为 P3 待办）、site.ts zh 6.9.1 措辞「改为」可读作运行时变更（文案位于「站点修正」小节，记为 P3）、Docs id=\"api\" 是否落到 DOM——已用导出 site/out/docs/index.html 实证 <section id=\"api\"> 存在，无需改动。v6.9.1 站点内容修正批 147be36/198dcb0/4f152ca 均在 r9 覆盖范围。",
+      "covered_sha": "2032e87",
+      "note": "claude -p 独立站点复审 r10（4f152ca..2032e87，diff 4,672 B，68.2s）PASS，0 P0/P1/P2；首轮 r10 的 P2（changelog pydoll 超时单位方向措辞）已在 2032e87 修正并重审通过。",
       "evidence": [
-        "evidence/code-review-site-2026-12-17-r9.md"
+        "evidence/code-review-site-2026-12-28-r10.md"
       ]
     }
   }
