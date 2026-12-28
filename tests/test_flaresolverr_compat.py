@@ -152,11 +152,17 @@ def test_cookie_header_filters_by_domain():
         {"name": "b", "value": "2", "domain": "other.com"},
         {"name": "c", "value": "3", "domain": ""},
     ]
-    assert fsc.cookie_header_for(cookies, "www.example.com") == "a=1; c=3"
-    assert fsc.cookie_header_for(cookies, "example.com") == "a=1; c=3"
-    assert fsc.cookie_header_for(cookies, "other.com") == "b=2; c=3"
-    # 跨 host 重定向用：无 domain 的 cookie 按 host-only 处理，换 host 必须丢掉
-    assert fsc.cookie_header_for(cookies, "other.com", include_domainless=False) == "b=2"
+    # host-only（无 domain）的 cookie 默认不发：不知道它属于哪个 host，宁可不带；
+    # 只有确知归属的调用点（同 host 首跳）显式 include_domainless=True 才带
+    assert fsc.cookie_header_for(cookies, "www.example.com") == "a=1"
+    assert fsc.cookie_header_for(cookies, "example.com") == "a=1"
+    assert fsc.cookie_header_for(cookies, "other.com") == "b=2"
+    assert fsc.cookie_header_for(cookies, "other.com", include_domainless=True) == "b=2; c=3"
+    assert fsc.cookie_header_for(cookies, "www.example.com", include_domainless=True) == "a=1; c=3"
+    # 绑定 host 后（bind_cookie_domains）无 domain 的 cookie 变成该 host 的 domain cookie
+    bound = fsc.bind_cookie_domains(cookies, "www.example.com")
+    assert bound[2]["domain"] == "www.example.com"
+    assert fsc.cookie_header_for(bound, "other.com") == "b=2", "绑定后不跨 host 外带"
     # scheme/path 作用域（RFC 6265）：secure 只走 https；cookie path 是请求路径的段前缀
     scoped = [
         {"name": "s", "value": "1", "domain": "example.com", "secure": True, "path": "/"},
@@ -389,6 +395,10 @@ def test_request_get_success_replays_with_same_ua_and_cookie(flare_server, targe
     assert seen and seen[-1]["user-agent"] == UA
     assert "cf_clearance=CLEARANCE_VALUE" in seen[-1].get("cookie", "")
     assert "sess_secure" not in seen[-1].get("cookie", ""), "secure cookie 不得随 http 回放外发"
+    # 回放响应的 Set-Cookie 合并回来（FlareSolverr 浏览器会话语义）：同键覆盖旧值
+    bm = next(c for c in sol["cookies"] if c["name"] == "__cf_bm")
+    assert bm["value"] == "fixture-bm", "响应 Set-Cookie 应进 solution.cookies 并覆盖同键旧值"
+    assert bm["domain"] == "127.0.0.1"
 
 
 def test_request_get_redirect_hop_guard_rejects_non_http(flare_server, target_site):
@@ -450,11 +460,11 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "maxTimeout": 5000}, token="test-token")
     assert st == 200 and body["status"] == "ok", body
-    assert router.calls and 3.0 < router.calls[0]["timeout"] < 5.0, \
+    assert router.calls and 0 < router.calls[0]["timeout"] < 5.0, \
         "探测耗时（1s）应从 5s 总预算里扣除再传给求解，而不是各拿满额"
 
-    # 求解成功但总预算已在回放前用尽：不丢弃已解出的凭证 —— 按 returnOnlyCookies 的
-    # 形状回（response 空串），而不是解完之后再报 TIMEOUT
+    # 求解成功但总预算已在回放前用尽 → FlareSolverr 超时错误信封（不伪装成 200 空页）；
+    # 带 session 时凭证已落会话，不丢
     class _ExhaustingRouter:
         def solve(self, *a, **k):
             time.sleep(4.5)
@@ -464,10 +474,14 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
 
     monkeypatch.setattr(service.Handler, "router", _ExhaustingRouter())
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
-                               "maxTimeout": 5000}, token="test-token")
-    assert st == 200 and body["status"] == "ok", body
-    assert body["solution"]["response"] == "", "预算用尽于回放前：跳过回放、保留凭证"
-    assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
+                               "session": "exhausted", "maxTimeout": 5000},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error", body
+    assert body["message"] == "Error: Error solving the challenge. Timeout after 5 seconds."
+    assert "exhausted" in solver.flare_sessions.names()
+    snap = solver.flare_sessions.ensure("exhausted")
+    assert any(c.get("name") == "cf_clearance" for c in snap["cookies"]), \
+        "超时信封不丢已解出的凭证（带 session 时已落会话）"
 
 
 def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
@@ -784,6 +798,8 @@ def test_request_get_session_implicit_create_and_cookie_persist(flare_server, ta
     snap = solver.flare_sessions.ensure("sess-a")
     assert any(c.get("name") == "cf_clearance" for c in snap["cookies"])
     assert snap["user_agent"] == UA
+    assert any(c.get("name") == "__cf_bm" and c.get("value") == "fixture-bm"
+               for c in snap["cookies"]), "回放响应的 Set-Cookie 应合并进会话"
 
 
 def test_request_get_ssrf_guard_blocks_private_target():

@@ -137,12 +137,23 @@ def _cookie_path_matches(req_path: str, cookie_path: str) -> bool:
     return cookie_path.endswith("/") or req_path[len(cookie_path)] == "/"
 
 
-def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = True,
+def bind_cookie_domains(cookie_list, host: str) -> list[dict]:
+    """把没有 domain 的 cookie 绑定到本次目标 host（host-only），防会话换 host 复用时外带。"""
+    host = (host or "").lower()
+    out = []
+    for c in cookie_list or []:
+        if isinstance(c, dict) and not c.get("domain"):
+            c = {**c, "domain": host}
+        out.append(c)
+    return out
+
+
+def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = False,
                       scheme: str = "", path: str = "") -> str:
     """结构化 cookie_list 按域过滤成 Cookie 请求头（gocfsolve `CookieHeaderFor` 的等价物）。
 
-    `include_domainless`：没有 domain 的 cookie 按 host-only 处理——只认首个请求 host（True）；
-    跨 host 重定向时置 False 丢掉，不把域不明的 cookie 带给别的 host。
+    `include_domainless`：没有 domain 的 cookie 按 host-only 处理——默认**不发**（只认
+    明确归属该 host 的 cookie）；只在「同一 host 的首跳」这类确知归属的调用点显式传 True。
     `scheme` / `path`：给了就按 RFC 6265 作用域过滤——`secure` cookie 只走 https，
     `path` 不匹配的 cookie 不发（cookie path 是请求路径的段前缀）。
     """
@@ -186,6 +197,70 @@ def solution_cookies(cookie_list) -> list[dict]:
                 "sameSite": c.get("same_site", ""),
             }
         )
+    return out
+
+
+def merge_cookie_lists(base, extra) -> list[dict]:
+    """合并两组 cookie_list：同 (name, domain, path) 覆盖，其余保留。"""
+    merged: dict[tuple, dict] = {}
+    for c in list(base or []) + list(extra or []):
+        if isinstance(c, dict):
+            merged[(c.get("name", ""), c.get("domain", ""), c.get("path") or "/")] = c
+    return list(merged.values())
+
+
+def _default_cookie_path(request_path: str) -> str:
+    """RFC 6265 §5.1.4 default-path：请求路径去掉最后一段。"""
+    if not request_path or not request_path.startswith("/"):
+        return "/"
+    cut = request_path.rfind("/")
+    if cut <= 0:
+        return "/"
+    return request_path[:cut] or "/"
+
+
+def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "/") -> list[dict]:
+    """回放响应的 Set-Cookie 头 → cookie_list 形状（会话与 `solution.cookies` 用）。
+
+    FlareSolverr 的浏览器会话会把响应下发的 cookie 留在会话里（登录流靠它走下一步）。
+    没有 Domain 的按 host-only 处理（domain 记为响应 host）；Max-Age 优先、其次
+    Expires（HTTP-date）换算 epoch 秒，-1 = 会话 cookie；解析不了的条目跳过。
+    """
+    from email.utils import parsedate_to_datetime
+    from http.cookies import CookieError, SimpleCookie
+
+    out: list[dict] = []
+    host = (host or "").lower()
+    for raw in set_cookie_headers or []:
+        if not isinstance(raw, str):
+            continue
+        try:
+            jar = SimpleCookie()
+            jar.load(raw)
+        except CookieError:
+            continue
+        for name, morsel in jar.items():
+            expires = -1.0
+            if morsel["max-age"]:
+                try:
+                    expires = time.time() + float(morsel["max-age"])
+                except ValueError:
+                    expires = -1.0
+            elif morsel["expires"]:
+                try:
+                    expires = parsedate_to_datetime(morsel["expires"]).timestamp()
+                except (TypeError, ValueError, OverflowError):
+                    expires = -1.0
+            out.append({
+                "name": name,
+                "value": morsel.value,
+                "domain": (morsel["domain"] or host).lstrip(".").lower(),
+                "path": morsel["path"] or _default_cookie_path(request_path),
+                "expires": expires,
+                "http_only": bool(morsel["httponly"]),
+                "secure": bool(morsel["secure"]),
+                "same_site": morsel["samesite"] or "",
+            })
     return out
 
 
@@ -256,12 +331,7 @@ class FlareSessionStore:
             s = self._sessions.get(name)
             if s is None:
                 return
-            key = lambda c: (c.get("name", ""), c.get("domain", ""), c.get("path") or "/")
-            merged = {key(c): c for c in (s.get("cookies") or []) if isinstance(c, dict)}
-            for c in cookies or []:
-                if isinstance(c, dict):
-                    merged[key(c)] = c
-            s["cookies"] = list(merged.values())
+            s["cookies"] = merge_cookie_lists(s.get("cookies"), cookies)
             if user_agent:
                 s["user_agent"] = user_agent
 

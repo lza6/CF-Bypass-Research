@@ -168,9 +168,12 @@ try:  # 作为包导入（tests / 未来 solver 包）
         MAX_REPLAY_BYTES,
         FlareError,
         FlareSessionStore,
+        bind_cookie_domains,
         cookie_header_for,
+        cookies_from_set_cookie,
         envelope_error,
         envelope_ok,
+        merge_cookie_lists,
         proxy_to_str,
         solution_cookies,
         timeout_seconds,
@@ -281,9 +284,12 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         MAX_REPLAY_BYTES,
         FlareError,
         FlareSessionStore,
+        bind_cookie_domains,
         cookie_header_for,
+        cookies_from_set_cookie,
         envelope_error,
         envelope_ok,
+        merge_cookie_lists,
         proxy_to_str,
         solution_cookies,
         timeout_seconds,
@@ -3410,6 +3416,8 @@ class Handler(BaseHTTPRequestHandler):
                 cookie_list = list(sess.get("cookies") or [])
             if not ua:
                 ua = str(sess.get("user_agent") or "")
+        # 无 domain 的 cookie 绑定到本次 host（host-only）：否则同 session 换 host 复用时会被外带
+        cookie_list = bind_cookie_domains(cookie_list, host)
         if session_name:
             store.update(session_name, cookie_list, ua)
 
@@ -3425,22 +3433,33 @@ class Handler(BaseHTTPRequestHandler):
         if not only_cookies:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                # 凭证已经解出来了：预算在回放前用尽时不丢弃它——按 returnOnlyCookies
-                # 的形状返回（response 空串），调用方可凭同一 session 重试取页面
-                return envelope_ok("Challenge solved!", start_ms=started_ms,
-                                   session=session_name, solution=solution)
+                # 预算在回放前用尽 → FlareSolverr 超时错误信封（不伪装成 200 空页；
+                # 带 session 的凭证已在上面 store.update 落会话，客户端可复用）
+                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
+                                 stage="solve")
             extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
-            status, headers, text, final_url = self._flare_replay(
+            status, headers, text, final_url, set_cookies = self._flare_replay(
                 url, cookie_list, ua, remaining, extra, proxy)
             solution["status"] = status
             solution["headers"] = headers
             solution["response"] = text
             solution["url"] = final_url or url
+            if set_cookies:
+                # 回放响应的 Set-Cookie 合并回凭证集（FlareSolverr 的浏览器会话语义：
+                # 会话与 solution.cookies 反映响应后的 cookie，登录流要靠它走下一步）
+                final = final_url or url
+                fresh = cookies_from_set_cookie(set_cookies, host_of(final),
+                                                urlsplit(final).path or "/")
+                if fresh:
+                    cookie_list = merge_cookie_lists(cookie_list, fresh)
+                    solution["cookies"] = solution_cookies(cookie_list)
+                    if session_name:
+                        store.update(session_name, cookie_list, ua)
         return envelope_ok("Challenge solved!", start_ms=started_ms,
                            session=session_name, solution=solution)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
-                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str]:
+                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list]:
         """求解后的一次性回放：同 UA + 同 cookie + 同 proxy 出口取目标页（不落盘、不缓存）。
 
         每一跳重定向都过 `guard_hop`（与 /detect 同一道守卫：非 http(s) 拒绝、
@@ -3452,7 +3471,8 @@ class Handler(BaseHTTPRequestHandler):
         每一跳重定向各开新连接、逐跳都查），取不到对端地址就拒绝（fail closed）。
         `proxy` 由调用方保证是 http://（socks/https 代理在求解前就被拒）。
         4xx/5xx 也是有效 solution（上游 status 原样返回）；网络层失败映射为 TRANSPORT，
-        超时映射为 TIMEOUT（信封文案与求解超时一致）。返回 (status, headers, body, final_url)。
+        超时映射为 TIMEOUT（信封文案与求解超时一致）。返回
+        (status, headers, body, final_url, set_cookies)。
         """
         import http.client
         import urllib.error
@@ -3575,11 +3595,13 @@ class Handler(BaseHTTPRequestHandler):
         hdrs: dict = {}
         text = ""
         final_url = ""
+        set_cookies: list = []
         try:
             resp = opener.open(req, timeout=timeout)
             try:
                 status = resp.status
                 hdrs = dict(resp.headers.items())
+                set_cookies = resp.headers.get_all("Set-Cookie") or []
                 text = _read_bounded(resp, MAX_REPLAY_BYTES, deadline)
                 final_url = resp.geturl() or url
             finally:
@@ -3588,6 +3610,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 status = e.code
                 hdrs = dict(e.headers.items()) if e.headers else {}
+                set_cookies = (e.headers.get_all("Set-Cookie") or []) if e.headers else []
                 text = _read_bounded(e, MAX_REPLAY_BYTES, deadline)
                 final_url = e.geturl() or url
             finally:
@@ -3605,7 +3628,7 @@ class Handler(BaseHTTPRequestHandler):
         except http.client.HTTPException as e:
             raise SolveError(ErrorCode.TRANSPORT, f"回放响应异常：{type(e).__name__}",
                              stage="solve") from e
-        return status, hdrs, text, final_url or url
+        return status, hdrs, text, final_url or url, set_cookies
 
     def _run_detect(self, url: str, fresh: bool = False) -> None:
         """两种入口（GET 查询串 / POST JSON）共用的探测实现。
