@@ -2,7 +2,8 @@
 
 > 主项目：`C:\Users\Administrator.DESKTOP-EGNE9ND\Desktop\CF-Bypass-Research`（`master` @ `6b97828`，工作树仅 32 个未跟踪 `solver_*.err` 日志，与本次分析无关，全程避让）
 > 参考仓库：`https://github.com/athuld/GoAndBypassCloudflare`（`main` @ `dcc416b0a00e59e544809918a4091fbb07f13c9e`，v3.0.9）
-> 阶段：**ANALYSIS_ONLY** ｜ 日期：2026-12-27 ｜ 版本：v1.0
+> 阶段：**DONE**（Phase A 2026-12-27；B0 获批后 B-P1-1 实施收尾 2026-12-28） ｜ 起始：2026-12-27 ｜ 终版：2026-12-28 ｜ 版本：v2.0
+> **终版状态（2026-12-28）**：B-P1-1 已实施并 commit（`master` @ `5c4431d`，未 push）；4 轮复审（R4 PASS）+ Prowlarr 真机冒烟通过；全部门禁绿；无待批准批次、无未关闭 P0/P1。§0–附录 I 为 Phase A 时点原文（「未授权」「停在审批门」等描述当时状态）；**当前状态以 §6.5 表、Phase B 记录与文末「收尾记录」为准**。
 > 本文件是本次分析的唯一状态源。九部分全文 + 附录都在本文件；源码零改动。
 
 ---
@@ -14,7 +15,7 @@
 - 逐模块比完，真正值得动的只有一个结构性缺口：**FlareSolverr 服务端兼容层（`POST /v1`）**——参考仓库的 `flareresolverr.go`（929 行）给了完整兼容面与逐字对齐的错误文案，主项目只需新增一条路由 + 会话表 + 信封适配，复用现有 `/solve` 后台的全部治理（SSRF/缓存/令牌桶/后端链）。参考仓库自带的 3 个 session 实现缺陷（未知 ID 自动新建、同 session 并发丢 cookie、懒初始化无锁 race）必须作为反面教训吸收。
 - **明确不迁**：mirror/relay（与项目规格「不是通用爬虫、不存页面内容、不是匿名代理池」冲突）、response cache、单进程多浏览器池 + SIGSTOP park（跨技术栈：Python sync playwright 绑线程，主项目已有多进程池 + worker 看门狗等价物）、自研测试 runner（pytest 已有）。
 - **条件触发、不立项**：gocfsolve 的 TLS 指纹回放（主项目方案矩阵已实测「同 cookie 同 UA 换三种 TLS 指纹均 200」——不是当前瓶颈，出现回放被 TLS 指纹卡的实测才立项）；benchmark 竞品对照材料（对外展示可选用，非工程升级）。
-- 结论：**P0 无；P1 一条（FlareSolverr 兼容层，L2，等用户确认是否需要接 FlareSolverr 生态）；P2 一条（TLS 指纹回放，触发条件登记）；P3 若干只记录**。停在实施审批门，未动任何源码。
+- 结论：**P0 无；P1 一条（FlareSolverr 兼容层，L2，等用户确认是否需要接 FlareSolverr 生态）；P2 一条（TLS 指纹回放，触发条件登记）；P3 若干只记录**。停在实施审批门，未动任何源码。（Phase A 时点；此后 Q1=立项、B-P1-1 已 DONE，见 §6.5）
 
 ---
 
@@ -457,16 +458,16 @@
 
 ### 6.5 端到端批次计划（Phase A → 全部完成）
 
-| 阶段/批次 | 优先级 | 目标 | 依赖 | 涉及模块 | 验收标准 | 回滚方式 | 状态（2026-12-27 更新） |
+| 阶段/批次 | 优先级 | 目标 | 依赖 | 涉及模块 | 验收标准 | 回滚方式 | 状态（2026-12-28 终版） |
 |---|---|---|---|---|---|---|---|
 | Phase A | P0 | 分析、对标、差距、路线图 | - | 全仓只读 | 本文件九部分 + 附录 | 不修改源码 | **DONE** |
 | B0 | 审批 | 用户回答 Q1/Q2，确认实施范围 | Phase A | - | 用户明确批准 P1-1 范围 | 不进入 B | **DONE**（Q1=立项 B-P1-1；Q2=独立 token 参数） |
-| B-P1-1 | P1 | FlareSolverr `POST /v1` 兼容层（`sessions.*` + `request.get`；`GET /` 不动） | B0 | `service.py`、新 `flaresolverr_compat.py`、bootstrap.py、openapi.json、tests、docs | 契约现状测试通过 + openapi 双向核对 + 全量回归绿 +（可选）Prowlarr 真机冒烟 | revert 单 commit（纯增量路由） | **DONE**（35 契约用例 + 全量 1501；见「B-P1-1 实施与验证记录」） |
-| B-P1-1 复审 | - | 独立 Critic 审查 + 修复复验 | B-P1-1 | - | 无未关闭 P0/P1 | - | **DONE**（3 轮：R1 code/docs FAIL → R2 solver FAIL、tests PASS → R3 FAIL → P1+P2 全修；`evidence/code-review-flaresolverr*.md`） |
+| B-P1-1 | P1 | FlareSolverr `POST /v1` 兼容层（`sessions.*` + `request.get`；`GET /` 不动） | B0 | `service.py`、新 `flaresolverr_compat.py`、bootstrap.py、openapi.json、tests、docs | 契约现状测试通过 + openapi 双向核对 + 全量回归绿 +（可选）Prowlarr 真机冒烟 | revert 单 commit（纯增量路由） | **DONE**（37 契约用例 + 全量 1503（1495 passed + 8 skipped）；见「B-P1-1 实施与验证记录」） |
+| B-P1-1 复审 | - | 独立 Critic 审查 + 修复复验 | B-P1-1 | - | 无未关闭 P0/P1 | - | **DONE**（4 轮：R1 code/docs FAIL → R2 solver FAIL、tests PASS → R3 FAIL → P1+P2 全修 → R4 PASS；`evidence/code-review-flaresolverr*.md`） |
 | B-P1-1 收尾 | P1 | 单 commit 落地 | 复审 | 16 个改动文件 + 复审证据 + 冒烟证据 | `git status` 只剩用户自己的 `solver_*.err` | `git revert` 单 commit | **DONE**（`feat(flaresolverr): POST /v1 server-side compat layer (B-P1-1)`，master，未 push） |
 | 冒烟（可选） | P2 | Prowlarr 容器真机冒烟 | 收尾 | - | 真实入口 200 + 信封正确（Prowlarr：Test 通过） | - | **DONE**（Proxy Test 200 → 1337x 索引器 201 → Indexer Test 200 → 搜索 80 条；`evidence/flaresolverr-prowlarr-smoke.md`） |
 | B-P2-1 | P2 | TLS 指纹回放（条件触发） | 触发事件出现 | gocfsolve 注入点 | A/B 实测对比 | 选项不吃默认路径 | BLOCKED（触发条件未出现） |
-| 最终交付 | - | 全量验收 + 交付摘要 | 各批闭环 | - | 无未解决 BLOCKER/MAJOR | - | **DONE**（验收数字 + 摘要已交付；余下为可选取舍：commit / 冒烟） |
+| 最终交付 | - | 全量验收 + 交付摘要 | 各批闭环 | - | 无未解决 BLOCKER/MAJOR | - | **DONE**（commit `5c4431d` + 真机冒烟 + Round 4 PASS；见「收尾记录」） |
 
 **规则**：P0 无项 → 直接进 B0 审批；P1 未获批则保持 Phase A 终止状态；任何批次不混入无关重构；每批独立验证/回滚。
 
@@ -669,14 +670,14 @@
 
 ## 附录 I. Next Gate
 
-- **下一步动作**：用户回答 Q1（要不要 FlareSolverr 生态入口）与 Q2（鉴权）/Q3（范围）/Q4（是否批准 B-P1-1）；若 Q1=否 → Phase A 终止，本文件归档。
+- **下一步动作**：用户回答 Q1（要不要 FlareSolverr 生态入口）与 Q2（鉴权）/Q3（范围）/Q4（是否批准 B-P1-1）；若 Q1=否 → Phase A 终止，本文件归档。（已答复：Q1=立项、Q2=独立 token 参数、Q3=含一次性回放、Q4=批准；见「Phase B 记录」）
 - **是否需要用户批准**：**是**（B0 审批门）。
 - **需要批准的准确范围**：仅 B-P1-1（见附录 F）；无其他批次。
 - **若阻塞，缺少什么**：不阻塞——Phase A 交付完整；Phase B 等 Q1 回答。
 
 ---
 
-*状态文件行数：677 行（收尾 `wc -l` 实测）。本文件由 Phase A 协调者生成于 2026-12-27，源码零改动。*
+*Phase A 版状态文件 677 行（2026-12-27 `wc -l` 实测）；终版含 Phase B 记录与收尾记录（2026-12-28）。*
 
 ---
 
@@ -763,7 +764,7 @@
 - 真机 Prowlarr 冒烟已过（见上「真机 Prowlarr 冒烟」）；其余用例为离线 fixture。
 - Round 4 遗留 P2（不阻塞）：对端 IP 校验只看最终响应（重定向中间跳不校验；`direct_only` 以 `getproxies()` 非空为准，代理例外绕过时跳过）；回放的 Set-Cookie 不回填会话；5 MiB 截断仍返回 200（文档已披露）。
 
-**Next Gate**：见下节「从当前状态到全部完成：剩余步骤」。
+**Next Gate**：无待决项 —— 见下节「从当前状态到全部完成：收尾记录（2026-12-28，全部 DONE）」。
 
 ### 从当前状态到全部完成：收尾记录（2026-12-28，全部 DONE）
 
@@ -777,3 +778,10 @@
 | 4 | B-P2-1（TLS 指纹回放） | 维持 BLOCKED | 触发条件：出现「同 cookie+UA+出口 默认 Transport 403、换指纹 200」的实测样本；不占交付时间 |
 
 收尾后状态：B-P1-1 完结；无待批准批次；无未关闭 P0/P1。
+
+### 下一步怎么做（2026-12-28 终版）
+
+- **无待办**：B-P1-1 已完结、已 commit（`5c4431d`，master，未 push）；无待批准批次、无未关闭 P0/P1。
+- **条件触发项（唯一）**：B-P2-1 —— 出现「同 cookie+UA+出口 默认 Transport 403、换指纹 200」的实测样本时，按 §6.3 立项（gocfsolve TLS 指纹回放选项，L2，选项式不默认生效）。
+- **可选取舍**（不与收尾冲突）：① push 到 origin/master；② 本状态文件按前两份参考对标指南先例归档到 `plans/archive/` 并删除原件；③ 向 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（唯一状态源）与 `workflow_status.md` 补记 B-P1-1 收尾。
+- **复验命令**：`pytest tests/test_flaresolverr_compat.py -q`（37 passed）｜ `node scripts/validate-openapi.mjs`（15 操作）｜ `node scripts/validate-docs.mjs`（13 处）。

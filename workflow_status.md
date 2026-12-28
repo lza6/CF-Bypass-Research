@@ -618,3 +618,15 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 删除 | `git rm 验证码求解参考的结果计划指南.md` | 门禁通过 | Done | 本批提交 |
 | 回滚 | `git checkout <sha> -- 验证码求解参考的结果计划指南.md` 或复制归档副本 | manifest §4 | — | `archive-manifest.md` |
 
+## 批次：FlareSolverr 服务端兼容层 B-P1-1 收尾（2026-12-28）
+
+> 参考对标 `athuld/GoAndBypassCloudflare` Phase A（2026-12-27）→ B0 拍板 → B-P1-1 实施 → 4 轮复审 → Prowlarr 真机冒烟 → 收尾 commit `5c4431d` → 状态文件归档 `plans/archive/plans-20261228/`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| B-P1-1 实施 | 新增 `solver/flaresolverr_compat.py`（248 行）+ `tests/test_flaresolverr_compat.py`（37 用例）+ `docs/FlareSolverr兼容.md`；`solver/service.py` 3860 行（`POST /v1`：`sessions.*` + `request.get`，一次性回放填 `solution.response`；无盾站点直接回放；不支持防护立即 error）；`solver/bootstrap.py` 增 `--flaresolverr-token`；`docs/openapi.json` 增 `/v1` + `flareTokenAuth`；`docs/API.md` 增一节 | `pytest tests/test_flaresolverr_compat.py -q` 37 passed；全量 1495 passed + 8 skipped（总 1503）；validate-openapi 15 操作；validate-docs 13 处；ruff/compileall OK | Done | `5c4431d`；`evidence/code-review-flaresolverr*.md` |
+| 复审 | `scripts/review_diff.py` 4 轮：R1 code/docs FAIL → R2 solver FAIL、tests PASS → R3 FAIL → R4 solver-only PASS（0 P0/P1 + 6×P2 已处置） | R4 VERDICT PASS | Done | `evidence/code-review-flaresolverr-round4-solver.md` |
+| 真机冒烟 | Prowlarr 3.2.1.5871 容器 + 本服务实进程（`--no-auth` 8878）：Proxy Test 200 → 1337x 索引器 201 → Indexer Test 200 → 搜索 80 条；修复无盾站点语义缺口（`_probe_for_route` + `route_decide` → ROUTE_SKIP 直接回放） | 5 条 `flare_v1` 事件全 ok=true | Done | `evidence/flaresolverr-prowlarr-smoke.md` |
+| 状态文件归档 | 用户 2026-12-28 拍板：`计划书/FlareSolverr兼容参考的结果计划指南.md` 归档至 `plans/archive/plans-20261228/`（+ archive-manifest）后删除 | 副本 sha256 与原件全等（`899ae955…78a2`）；`rg` 无残留活引用；validate-docs / validate-openapi / hygiene 通过 | Done | `plans/archive/plans-20261228/archive-manifest.md` |
+| 剩余 | B-P2-1（gocfsolve TLS 指纹回放）维持 BLOCKED：触发条件「同 cookie+UA+出口 默认 Transport 403、换指纹 200」未出现 | — | — | 归档副本 §6.3 |
+

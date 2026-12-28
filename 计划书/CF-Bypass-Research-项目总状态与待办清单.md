@@ -422,6 +422,16 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - 用户拍板删除根目录 `验证码求解参考的结果计划指南.md`（Phase A 上游↔副本差分审计）：B-P1-1 real_page 接线、B-P2-1 post_fetch 逐条 SSRF 守卫、B-P2-2 verify_url 暴露 DONE（v6.7.1），Phase B 复审 C1 修复，真机机械链路 PASS；B-P2-3（`captchas/` 许可归属书面确认）与真机 stealth 为外部项，用户 2026-12-17 拍板「不管他了」不再追（关闭）。
 - 归档副本 `plans/archive/plans-20261217/验证码求解参考的结果计划指南.md`，sha256 `bdf255fb…0cbb` 与原件删除前全等，清单见同目录 `archive-manifest.md`。回滚：`git checkout <sha> -- 验证码求解参考的结果计划指南.md` 或复制归档副本。
 
+## 11. 2026-12-28 FlareSolverr 兼容层 B-P1-1 收尾（参考对标 · GoAndBypassCloudflare）
+
+- **Phase A**（2026-12-27）：对标 `athuld/GoAndBypassCloudflare` v3.0.9 → P0 无、P1 一条（FlareSolverr 服务端兼容层，L2）、P2 一条（gocfsolve TLS 指纹回放，条件触发）、P3 只记录。状态文件 `计划书/FlareSolverr兼容参考的结果计划指南.md`（终版 787 行）。
+- **B0 拍板**：Q1=立项（`request.get` 含一次性回放填 `solution.response`，不落盘不缓存）；Q2=`--flaresolverr-token` 独立参数（默认空=沿用 Bearer；设置后 `/v1` 额外接受 `x-auth-token` 头）；`request.post` / `screenshot` 显式不支持。
+- **B-P1-1（commit `5c4431d`）**：新增 `solver/flaresolverr_compat.py`（248 行）、`tests/test_flaresolverr_compat.py`（37 用例）、`docs/FlareSolverr兼容.md`；`solver/service.py` 3860 行（`POST /v1`：`sessions.*` + `request.get`；无盾探测 → 直接回放；不支持防护 → error 信封）；`solver/bootstrap.py` 增 `--flaresolverr-token`（env `CF_FLARESOLVERR_TOKEN`）；`docs/openapi.json` 增 `/v1` + `flareTokenAuth`；`docs/API.md` 增一节；数字锚点 `python_tests` 1503 / `service_py_lines` 3860（1495 passed + 8 skipped，.venv Python 3.13.12）。
+- **复审**：`scripts/review_diff.py` 4 轮——R1 code/docs FAIL → R2 solver FAIL、tests PASS → R3 FAIL → R4 solver-only PASS（0 P0/P1 + 6×P2 已处置）；证据 `evidence/code-review-flaresolverr*.md`。
+- **真机 Prowlarr 冒烟**：Prowlarr 3.2.1.5871 容器 + 本服务实进程 → Proxy Test 200 → 1337x 索引器 201 → Indexer Test 200 → `/api/v1/search` 80 条；期间发现并修复「无盾站点被强求解超时」语义缺口；证据 `evidence/flaresolverr-prowlarr-smoke.md`。
+- **状态**：B-P1-1 DONE（已 commit，未 push）；B-P2-1 维持 BLOCKED（触发条件：出现「同 cookie+UA+出口 默认 Transport 403、换指纹 200」的实测样本）。
+- **归档（用户 2026-12-28 拍板）**：`计划书/FlareSolverr兼容参考的结果计划指南.md` 归档至 `plans/archive/plans-20261228/`（+ `archive-manifest.md`，sha256 `899ae955…78a2` 与原件删除前全等）后删除。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*
