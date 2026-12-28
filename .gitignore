@@ -91,6 +91,7 @@ local_solver*.log
 solver*.log
 solver*.err.log
 solver*.out.log
+solver*.err
 cache_*/
 cfhealth_now.json
 
