@@ -32,6 +32,14 @@
 
 - 四类验收在 `793f2ba` 重签（UI 70/70、真实调用 46/46、E2E 40/40、独立复审 12 域 10 PASS / 2 SKIP）；离线压测三模式复跑（hot 5224.1 QPS / p99 3.24ms / 0 错，cold 16/16，share sequential+burst 各 3 次求解 9 命中）。
 
+### 验收
+
+- 四类验收（UI 在 `eb16de4` / E2E 在 `de71203` 重跑）：UI 70/70（17 张，axe 0）/ 真实调用 46/46 / 真进程 E2E 40/40 / 独立复审 12 域聚合 PASS（6 域实审 6 PASS / 6 SKIP，0 P0/P1/P2）；`evidence/acceptance.json` overall=passed。
+- `python run.py verify --skip-research-doctor`：pytest 1503 项（1495 passed / 8 skipped）/ solver 覆盖率 91.14%（70 模块门禁全过）/ validate-docs 13 处一致 / openapi 15 操作 / gates 26/26 / ruff E,F / Go vet+test / findings 54 / e2e 40/40 / smoke / 卫生 / service-report 全过。
+- 站点：本地门禁（content 24/24、build+postbuild、CSP 17 HTML/18 hash、bundle 最大路由 144,182/155,000 B、tokens/contrast/SEO、verify:site axe 0、Playwright 55/55、matrix 6 控件 0 失败、basepath 14 页 29 链 0 失败、ui-shots 132 张）→ 导出 `3b3fb26` 部署 gh-pages `a102727`；复审 r10 指出 changelog 的 pydoll 时间单位方向措辞 P2 → `2032e87` 修正 → 重新导出部署 gh-pages `abe0e0e` → 线上 live-e2e 14 路由 / 39 视口 / axe 0 / failures=0、HTTP 矩阵 24/24 → 复审 r10 重跑 PASS（0 P0/P1/P2）→ `evidence/site-acceptance.json` 重签（code_sha `2032e87` / gh-pages `abe0e0e`）。
+- CI：`ci` 52370211921 @ `3b3fb26` success、`ci` 52375833360 @ `2fc8372` success、`site-ci` 52375833372 @ `2fc8372` success。
+- 复审 6 轮期间修复的 P1：跨 host cookie 测试断言回放跳；`FlareSessionStore` 按 (name, domain, path) 合并；maxTimeout 预算贯穿（探测扣减、求解用剩余、用尽回超时信封）；连接期对端校验（逐跳按是否走代理判定）；`cookie_header_for` 的 RFC 6265 secure/path/scheme 过滤；回放/3xx 响应 Set-Cookie 回填会话与 `solution.cookies`；host-only cookie 绑定来源 host 且精确匹配；Set-Cookie Domain 必须 domain-match 响应 host；session cookie 与求解结果合并。
+
 ## [6.9.1] - 2026-12-17
 
 ### 修复

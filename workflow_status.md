@@ -630,3 +630,17 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 状态文件归档 | 用户 2026-12-28 拍板：`计划书/FlareSolverr兼容参考的结果计划指南.md` 归档至 `plans/archive/plans-20261228/`（+ archive-manifest）后删除 | 副本 sha256 与原件全等（`899ae955…78a2`）；`rg` 无残留活引用；validate-docs / validate-openapi / hygiene 通过 | Done | `plans/archive/plans-20261228/archive-manifest.md` |
 | 剩余 | B-P2-1（gocfsolve TLS 指纹回放）维持 BLOCKED：触发条件「同 cookie+UA+出口 默认 Transport 403、换指纹 200」未出现 | — | — | 归档副本 §6.3 |
 
+## 批次：v6.10.0 发版收口——FlareSolverr /v1 兼容层发布（2026-12-28/29）
+
+> 输入：v6.9.1 之后 15 个 commit 未发版；HEAD 上 `ci`（覆盖率门禁红：flaresolverr_compat 未登记）与 `site-ci`（check-acceptance：site 生产文件在 code_sha 之后变更）双红。范围：修 CI 红 → 版本锚点 6.10.0 → 四类验收/复审 → 站点发布轮 → tag/Release。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 覆盖率门禁 | `docs/coverage-policy.json` 登记 `solver/flaresolverr_compat.py`（min 90）；`run.py` 复审域补 `solver/flaresolverr_compat.py`（service）/ `tests/test_flaresolverr_compat.py`（tests-b）与切片上下文 | 70 模块门禁全过（flaresolverr_compat 98.5%）；review 未归属检查清零 | Done | `6bf4fab`、`4377ce2` |
+| 版本锚点 6.10.0 | facts/openapi/Dockerfile/compose/项目规格/README/CHANGELOG/site.ts（changelog 6.10.0 + meta + updatedAt）/test_ledger；`service_py_lines` 3932 同步 | validate-docs 13 处一致；validate-openapi 15 操作 | Done | `64f3242`、`de71203` |
+| 复审修复（6 轮） | R1：跨 host cookie 测试断言回放跳 + domainless cookie；`FlareSessionStore.update` 按 (name, domain, path) 合并。R2：maxTimeout 总预算贯穿（探测扣减 / 求解剩余 / 用尽回超时信封）；连接期对端校验 `_PeerChecked*Connection`。R3：`cookie_header_for` RFC 6265 secure/path/scheme 过滤；`_PeerAware*Handler` 逐跳按是否走代理判定；`proxy_to_str` netloc 判 userinfo。R4：回放 Set-Cookie 合并入会话/`solution.cookies`；host-only cookie 绑定来源 host；预算用尽回超时信封（凭证已落会话）。R5：session cookie 与求解结果合并；Set-Cookie Domain 必须 domain-match 响应 host；host-only 精确匹配不发子域；3xx 响应 Set-Cookie 进后续跳与会话 | R6 聚合 PASS（6 域实审 6 PASS / 6 SKIP，0 P0/P1/P2）：`evidence/code-review.md` | Done | `5414dc1`/`bb8f0f3`/`927b4fc`/`7707ac8`/`eb16de4` |
+| 四类验收 | UI/realcalls 在 `eb16de4`、E2E 在 `de71203` 重跑 + `acceptance_report.py` 汇总 | UI 70/70（17 张，axe 0）/ 真实调用 46/46 / E2E 40/40 / 复审 PASS；`evidence/acceptance.json` overall=passed | Done | `3b3fb26`、`evidence/ui-acceptance.json` |
+| 站点发布轮 | 本地门禁（content 24/24、CSP 17/18、bundle 144,182/155,000 B、verify:site axe 0、E2E 55/55、matrix 6/0、basepath 14/29、ui-shots 132）→ 导出 `3b3fb26` 部署 gh-pages `a102727` → 复审 r10 的 P2（changelog pydoll 单位方向措辞）→ `2032e87` 修正 → 重新导出部署 `abe0e0e` → live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24 → 复审 r10 重跑 PASS | `evidence/site-acceptance.json` 重签（code_sha `2032e87` / gh-pages `abe0e0e`）；`ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK` | Done | `2032e87`、`2fc8372`、`evidence/code-review-site-2026-12-28-r10.md` |
+| CI / 发布 | `ci` 52370211921 @ 3b3fb26 success；`ci` 52375833360 @ 2fc8372 success；`site-ci` 52375833372 @ 2fc8372 success；tag `v6.10.0` + GitHub Release（说明取 `reports/release-6.10.0.md`） | 双绿 + tag 存在 | Done | `evidence/release-6.10.0.json`、`reports/release-6.10.0.md` |
+| 遗留 | 复审 P2 记录（未改）：`returnOnlyCookies` 非布尔真值、会话无 LRU 淘汰 / 隐式会话先建后败、cookie expires 未在 header 过滤、TLS 握手后才对端校验（HTTPS 直连）、HTTPError 体内 read 超时文案、generic except 回显异常文案、redirect 链逐跳预算未在 redirect_request 复检 | — | — | `evidence/code-review-service.md` 各轮 P2 |
+

@@ -21,33 +21,33 @@
 ## 1.5 公开站（site/）台账（2026-12-16）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2026-12-17 v6.9.1 收口批次（本机 Windows，无前缀导出 `SITE_ALLOW_PLACEHOLDER=1`；导出 `4f152ca` → 部署 `be580dc`，复审 r9 PASS）。
+> 最近一次全链实测：2026-12-28 v6.10.0 站点发布轮（本机 Windows，无前缀导出 `SITE_ALLOW_PLACEHOLDER=1`；导出 `2032e87` → 部署 `abe0e0e`，复审 r10 PASS）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|
-| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-17；站点 CI 49987202885 @ `cfafb97`） |
+| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-28；站点 CI 52375833372 @ `2fc8372`） |
 | 构建 | `NODE_ENV=production NEXT_PUBLIC_SITE_URL=... npm run build` | 全站 | 通过，12 可索引 + 2 noindex + 404，OG 冻结 |
 | CSP | `npm run csp && npm run verify:csp` | 17 HTML | 通过，18 hash |
-| 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1466 对齐） |
+| 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1503 对齐） |
 | 设计 token | `npm run test:tokens` | 39 文件 | 0 硬编码色 |
 | 对比度 | `npm run test:contrast` | 双主题 | 文本 ≥4.5、focus ≥3 |
 | SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 18 行、未来日期双向拒绝 |
 | 产物/SEO 校验 | `npm run verify:out` | out/ | canonical/hreflang/sitemap/robots/JSON-LD/OG 全过 |
-| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | 逐路由 max 144,254/155,000 B（2026-12-17 最终导出；three/css/fonts 同 2026-12-16 口径均在预算内） |
-| 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；forced-colors/contrast-more 14 路由；reduced-motion/无 WebGL 均 static（2026-12-17） |
+| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | 逐路由 max 144,182/155,000 B（2026-12-28 最终导出；three 243,420 / css 7,590 / fonts 71,580 均在预算内） |
+| 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；forced-colors/contrast-more 14 路由；reduced-motion/无 WebGL 均 static（2026-12-28） |
 | 场景控件 | `scene controls select a node…` 等 4 用例 | `site/tests/e2e/site.spec.ts` | 通过 |
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
 | 全路由窄屏/字号 | 320 全 14 路由 + 200% 根字号（/、/docs/） | `site/tests/e2e/robustness.spec.ts` | 通过 |
 | 按钮级矩阵 | 5 用例：场景↔表格联动、内链落地、复制失败、关键词承载、skip-link+主题 | `site/tests/e2e/controls.spec.ts` | 5/5 通过 |
-| 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-17；站点 CI 49987202885 与本地复跑一致） |
-| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-17.json`） |
-| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 29 内链 0 失败（2026-12-17；Docs CTA `/docs/#api` 计入内链） |
-| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-17.json`，部署 `be580dc` / 导出 `4f152ca`） |
-| 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-16.json`） |
+| 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-28；站点 CI 52375833372 与本地复跑一致） |
+| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-28.json`） |
+| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 29 内链 0 失败（2026-12-28；Docs CTA `/docs/#api` 计入内链） |
+| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-28.json`，部署 `abe0e0e` / 导出 `2032e87`） |
+| 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-28.json`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 1,731.6 RPS / p95 28.71ms / p99 35.22ms（2026-12-16） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 320·287 ms、TBT 0、CLS 0；2026-12-16） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100 / 99 / 100 / 100（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0；2026-12-16） |
-| UI 截图 | `node scripts/ui-shots.mjs` | `plans/证据/site-v2-2026-12-15-perf/` | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0；逐图记录见 `evidence/site-ui-acceptance-2026-12-15.json` |
+| UI 截图 | `node scripts/ui-shots.mjs http://127.0.0.1:3100 ../plans/证据/site-v2-2026-12-28` | `plans/证据/site-v2-2026-12-28/` | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0（2026-12-28） |
 | 独立代码复审 | `review_diff.py --base cc7248d --paths site`（claude -p） | `evidence/code-review-site-2026-12-16-perf-r*.md` | r1 PASS（0 P0/P1，5 P2；1108 s，diff 27,640 B）；2 条 P2 落地后 r2 复跑 |
 | 四轨汇总 | `node scripts/check-acceptance.mjs` | `evidence/site-acceptance.json` | 新鲜度校验（code_sha/export/deploy/facts/审查覆盖） |
 ## 2. 验收项 → 用例映射| 验收项 | 用例 | 文件 | 状态 |

@@ -33,3 +33,4 @@
 - 2026-12-17 用户拍板：删除根目录 `参考的结果计划指南.md`——全部 WP 已处置（WP-02 实验未通过关闭、WP-03 补丁不采纳均属已处置结论），无未决策项；按 plan-doc-audit 归档（`plans/archive/plans-20261217/`）+ 解耦引用后删除。
 - 2026-12-17 用户拍板：删除根目录 `验证码求解参考的结果计划指南.md`，B-P2-3（`captchas/` 许可归属书面确认）不再追、真机 stealth 留外部边界；归档 `plans/archive/plans-20261217/` 后删除。
 - 2026-12-28 用户拍板：B-P1-1 收尾后归档删除 `计划书/FlareSolverr兼容参考的结果计划指南.md`（全部批次 DONE，B-P2-1 条件触发 BLOCKED 属已处置）；按 plan-doc-audit 归档（`plans/archive/plans-20261228/`）+ 解耦引用后删除；追加一个 docs(plans) commit 到 master，不 push。
+- 2026-12-29 v6.10.0 收口：复审对"预算用尽"的两轮相反建议取 FlareSolverr 语义——`maxTimeout` 为整次 request.get 总预算（探测+求解+回放共用），用尽回超时错误信封（不伪装 200 空页），带 session 时凭证已落会话不丢；`--flaresolverr-token` 与 Bearer 主 token 并存（`_authorized_flare` 不匹配回落 `_authorized()`）；cookie 作用域按 RFC 6265（secure 仅 https、path 段前缀、host-only 精确匹配、Domain 必须 domain-match 响应 host、3xx/最终响应 Set-Cookie 回填会话）。

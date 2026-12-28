@@ -432,6 +432,16 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **状态**：B-P1-1 DONE（已 commit，未 push）；B-P2-1 维持 BLOCKED（触发条件：出现「同 cookie+UA+出口 默认 Transport 403、换指纹 200」的实测样本）。
 - **归档（用户 2026-12-28 拍板）**：`计划书/FlareSolverr兼容参考的结果计划指南.md` 归档至 `plans/archive/plans-20261228/`（+ `archive-manifest.md`，sha256 `899ae955…78a2` 与原件删除前全等）后删除。
 
+## 12. 2026-12-29 v6.10.0 发版（FlareSolverr /v1 兼容层发布收口）
+
+- **背景**：v6.9.1 之后 B-P1-1 等 15 个 commit 未发版；HEAD 上 `ci`（覆盖率门禁：`solver/flaresolverr_compat.py` 未在 `docs/coverage-policy.json` 登记）与 `site-ci`（check-acceptance：`site/data/benchmarks.ts` 在 code_sha 之后变更）双红。
+- **修复**：`6bf4fab` 覆盖率策略登记（min 90）+ 复审域归属（service/tests-b）；`64f3242` 版本锚点 6.10.0（facts/openapi/Dockerfile/compose/规格/README/CHANGELOG/site.ts/test_ledger）；`de71203` `service_py_lines` 3932 同步。
+- **复审 6 轮**（v6.9.1..HEAD，12 域 `claude -p`）：R1 tests-b 跨 host cookie 断言回放跳 + 域归属/上下文 → R2 maxTimeout 总预算贯穿 + 连接期对端校验 → R3 cookie RFC 6265 过滤 + 逐跳 proxy 判定 → R4 回放 Set-Cookie 回填会话 + host-only 绑定 → R5 session cookie 合并 + Domain 校验 + 3xx Set-Cookie → **R6 聚合 PASS（6 域实审 6 PASS / 6 SKIP，0 P0/P1/P2）**。提交 `5414dc1`/`bb8f0f3`/`927b4fc`/`7707ac8`/`eb16de4`。
+- **验收**：UI 70/70、真实调用 46/46、E2E 40/40、复审 PASS；`evidence/acceptance.json` overall=passed（`3b3fb26`）。verify：pytest 1503（1495/8）、覆盖率 91.14%、70 模块门禁、openapi 15 操作、gates 26/26、findings 54。
+- **站点**：本地门禁全绿 → 导出 `3b3fb26` → gh-pages `a102727` → r10 的 P2 措辞修正 `2032e87` → 重新部署 gh-pages `abe0e0e` → live-e2e 14/39/axe 0、HTTP 矩阵 24/24 → r10 重跑 PASS（0 P0/P1/P2）→ `evidence/site-acceptance.json` 重签；`ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK`。
+- **CI/发布**：`ci` 52370211921 @3b3fb26、`ci` 52375833360 @2fc8372、`site-ci` 52375833372 @2fc8372 全 success；tag `v6.10.0` + GitHub Release（说明 `reports/release-6.10.0.md`），证据 `evidence/release-6.10.0.json`。
+- **遗留（P2 记录未改）**：`returnOnlyCookies` 非布尔真值、会话无 LRU 淘汰/隐式会话先建后败、cookie `expires` 未过滤、HTTPS 直连 TLS 握手后才对端校验、HTTPError 体内 read 超时文案、generic except 回显异常文案、redirect 链逐跳预算复检。B-P2-1 维持 BLOCKED。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*
