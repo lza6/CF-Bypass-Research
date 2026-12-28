@@ -1,4 +1,4 @@
-## [Unreleased]
+## [6.10.0] - 2026-12-28
 
 ### 新增
 
@@ -14,6 +14,7 @@
 
 ### 修复
 
+- `docs/coverage-policy.json`：登记 `solver/flaresolverr_compat.py`（min 90，CI 实测 95.4%）。新模块未登记导致逐模块覆盖率门禁判红（未登记 ≠ 无门槛），`ci` 的 python 3.11/3.12 两 job 在 v6.10.0 发版前连续失败。
 - `solver/pydoll_backend.py`：`tab.go_to(timeout=)` 改传秒级 `wait`（此前 `int(wait * 1000)` 把 pydoll 的秒级参数当毫秒，默认 35s 导航预算实际是 35000s，页面加载卡住时 worker 会被占用数小时）。`test_pydoll_reserves_cookie_grace_out_of_nav_wait` 同步按秒断言 `go_to_timeout≈35.0`。
 
 ### 测试

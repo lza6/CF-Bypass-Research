@@ -253,7 +253,7 @@ https://steamdb.info/  →  status=200  len=201391  challenge_page=false  elapse
 
 ```
 solver/
-  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.9.1，3860 行）
+  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.10.0，3860 行）
   bootstrap.py          # CLI 装配（参数解析 + 组件装配 + 信号处理，v5.0 下沉）
   metrics.py            # Prometheus 文本渲染（v5.0 下沉，覆盖率 95%）
   request.py            # 请求解析与校验（D1 下沉：纯函数，52 项边界单测，覆盖率 99%）
