@@ -3411,9 +3411,9 @@ class Handler(BaseHTTPRequestHandler):
         ua = str(result.get("user_agent") or "")
         cookie_list = result.get("cookie_list") or []
         if sess:
-            # 本次求解没带回 cookie/UA 时退回会话快照（正常求解与缓存命中都会带，这是兜底）
-            if not cookie_list:
-                cookie_list = list(sess.get("cookies") or [])
+            # 会话里已有的 cookie 与本次求解结果合并（同键以求解结果为准）：否则会话独有的
+            # 登录 cookie 会在求解返回 cf_clearance 等 cookie 时被挤掉
+            cookie_list = merge_cookie_lists(sess.get("cookies"), cookie_list)
             if not ua:
                 ua = str(sess.get("user_agent") or "")
         # 无 domain 的 cookie 绑定到本次 host（host-only）：否则同 session 换 host 复用时会被外带
@@ -3438,28 +3438,29 @@ class Handler(BaseHTTPRequestHandler):
                 raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
                                  stage="solve")
             extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
-            status, headers, text, final_url, set_cookies = self._flare_replay(
+            status, headers, text, final_url, set_cookies, hop_cookies = self._flare_replay(
                 url, cookie_list, ua, remaining, extra, proxy)
             solution["status"] = status
             solution["headers"] = headers
             solution["response"] = text
             solution["url"] = final_url or url
+            add_cookies: list[dict] = list(hop_cookies or [])
             if set_cookies:
-                # 回放响应的 Set-Cookie 合并回凭证集（FlareSolverr 的浏览器会话语义：
-                # 会话与 solution.cookies 反映响应后的 cookie，登录流要靠它走下一步）
                 final = final_url or url
-                fresh = cookies_from_set_cookie(set_cookies, host_of(final),
-                                                urlsplit(final).path or "/")
-                if fresh:
-                    cookie_list = merge_cookie_lists(cookie_list, fresh)
-                    solution["cookies"] = solution_cookies(cookie_list)
-                    if session_name:
-                        store.update(session_name, cookie_list, ua)
+                add_cookies.extend(cookies_from_set_cookie(set_cookies, host_of(final),
+                                                           urlsplit(final).path or "/"))
+            if add_cookies:
+                # 回放（含每一跳重定向）响应的 Set-Cookie 合并回凭证集（FlareSolverr 的
+                # 浏览器会话语义：会话与 solution.cookies 反映响应后的 cookie，登录流靠它走下一步）
+                cookie_list = merge_cookie_lists(cookie_list, add_cookies)
+                solution["cookies"] = solution_cookies(cookie_list)
+                if session_name:
+                    store.update(session_name, cookie_list, ua)
         return envelope_ok("Challenge solved!", start_ms=started_ms,
                            session=session_name, solution=solution)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
-                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list]:
+                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list, list]:
         """求解后的一次性回放：同 UA + 同 cookie + 同 proxy 出口取目标页（不落盘、不缓存）。
 
         每一跳重定向都过 `guard_hop`（与 /detect 同一道守卫：非 http(s) 拒绝、
@@ -3472,7 +3473,7 @@ class Handler(BaseHTTPRequestHandler):
         `proxy` 由调用方保证是 http://（socks/https 代理在求解前就被拒）。
         4xx/5xx 也是有效 solution（上游 status 原样返回）；网络层失败映射为 TRANSPORT，
         超时映射为 TIMEOUT（信封文案与求解超时一致）。返回
-        (status, headers, body, final_url, set_cookies)。
+        (status, headers, body, final_url, set_cookies, redirect_cookies)。
         """
         import http.client
         import urllib.error
@@ -3548,9 +3549,24 @@ class Handler(BaseHTTPRequestHandler):
                 klass = _PeerCheckedHTTPSConnection if direct else http.client.HTTPSConnection
                 return self.do_open(klass, req, context=self._context)
 
+        # 每一跳 3xx 响应上的 Set-Cookie（浏览器语义：重定向响应的 cookie 会带到下一跳）
+        redirect_cookies: list[dict] = []
+
         class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 solver.guard_hop(newurl)
+                try:
+                    raw_sc = headers.get_all("Set-Cookie") if headers is not None else None
+                except AttributeError:
+                    raw_sc = None
+                if raw_sc:
+                    src = req.full_url
+                    fresh = cookies_from_set_cookie(
+                        raw_sc, host_of(src), urlsplit(src).path or "/")
+                    if fresh:
+                        # 后续跳（_cookie_for 读同一个 list）与调用方都要看到这些 cookie
+                        cookie_list[:] = merge_cookie_lists(cookie_list, fresh)
+                        redirect_cookies.extend(fresh)
                 new = super().redirect_request(req, fp, code, msg, headers, newurl)
                 if new is not None:
                     # urllib 默认把 Cookie 头原样带给重定向目标 —— 按新 URL 重算，不跨域外带。
@@ -3628,7 +3644,7 @@ class Handler(BaseHTTPRequestHandler):
         except http.client.HTTPException as e:
             raise SolveError(ErrorCode.TRANSPORT, f"回放响应异常：{type(e).__name__}",
                              stage="solve") from e
-        return status, hdrs, text, final_url or url, set_cookies
+        return status, hdrs, text, final_url or url, set_cookies, redirect_cookies
 
     def _run_detect(self, url: str, fresh: bool = False) -> None:
         """两种入口（GET 查询串 / POST JSON）共用的探测实现。

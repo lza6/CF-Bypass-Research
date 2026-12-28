@@ -138,12 +138,12 @@ def _cookie_path_matches(req_path: str, cookie_path: str) -> bool:
 
 
 def bind_cookie_domains(cookie_list, host: str) -> list[dict]:
-    """把没有 domain 的 cookie 绑定到本次目标 host（host-only），防会话换 host 复用时外带。"""
+    """把没有 domain 的 cookie 绑定到本次目标 host（host-only）：只回发给该 host，连子域也不发。"""
     host = (host or "").lower()
     out = []
     for c in cookie_list or []:
         if isinstance(c, dict) and not c.get("domain"):
-            c = {**c, "domain": host}
+            c = {**c, "domain": host, "host_only": True}
         out.append(c)
     return out
 
@@ -167,7 +167,11 @@ def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = Fals
             continue
         dom = str(c.get("domain") or "").lstrip(".").lower()
         if dom:
-            if host and not (host == dom or host.endswith("." + dom)):
+            if c.get("host_only"):
+                # host-only cookie（无 Domain 属性 / 被绑定）：只回发给该 host，不发子域
+                if host != dom:
+                    continue
+            elif host and not (host == dom or host.endswith("." + dom)):
                 continue
         elif not include_domainless:
             continue
@@ -251,10 +255,14 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
                     expires = parsedate_to_datetime(morsel["expires"]).timestamp()
                 except (TypeError, ValueError, OverflowError):
                     expires = -1.0
+            # Domain 必须 domain-match 响应 host（浏览器同规则）：不匹配/缺省 → host-only。
+            dom = (morsel["domain"] or "").lstrip(".").lower()
+            host_only = not dom or not host or not (host == dom or host.endswith("." + dom))
             out.append({
                 "name": name,
                 "value": morsel.value,
-                "domain": (morsel["domain"] or host).lstrip(".").lower(),
+                "domain": host if host_only else dom,
+                "host_only": host_only,
                 "path": morsel["path"] or _default_cookie_path(request_path),
                 "expires": expires,
                 "http_only": bool(morsel["httponly"]),

@@ -44,6 +44,8 @@ def test_session_store_create_auto_name_and_duplicate():
     named, created3 = store.create("alpha")
     assert named == "alpha" and created3 is True
     assert store.names() == sorted([sid, "alpha"])
+    store.clear()
+    assert store.names() == []
 
 
 def test_session_store_ensure_implicitly_creates_like_upstream():
@@ -137,6 +139,11 @@ def test_proxy_to_str_variants():
     assert fsc.proxy_to_str({"url": ""}) == ""
     assert fsc.proxy_to_str({"url": "http://h:1", "username": "a@corp", "password": "p@ss:w/1"}) \
         == "http://a%40corp:p%40ss%3Aw%2F1@h:1", "凭据必须 percent-encode，@ : / 不打断 authority"
+    assert fsc.proxy_to_str({"url": "http://proxy:8080?x=a@b", "username": "u", "password": "p"}) \
+        == "http://u:p@proxy:8080?x=a@b", "query 里的 @ 不是 userinfo，不许吞凭据"
+    assert fsc.proxy_to_str({"url": "http://[bad", "username": "u", "password": "p"}) == "http://[bad", \
+        "畸形 URL（urlsplit 抛错）不注入凭据"
+    assert fsc.proxy_to_str(123) == ""
 
 
 def test_timeout_seconds():
@@ -163,6 +170,10 @@ def test_cookie_header_filters_by_domain():
     bound = fsc.bind_cookie_domains(cookies, "www.example.com")
     assert bound[2]["domain"] == "www.example.com"
     assert fsc.cookie_header_for(bound, "other.com") == "b=2", "绑定后不跨 host 外带"
+    # host-only cookie 只回发同 host，不发子域（后缀匹配只对 domain cookie 生效）
+    ho = [{"name": "h", "value": "1", "domain": "example.com", "host_only": True}]
+    assert fsc.cookie_header_for(ho, "sub.example.com") == ""
+    assert fsc.cookie_header_for(ho, "example.com") == "h=1"
     # scheme/path 作用域（RFC 6265）：secure 只走 https；cookie path 是请求路径的段前缀
     scoped = [
         {"name": "s", "value": "1", "domain": "example.com", "secure": True, "path": "/"},
@@ -173,6 +184,13 @@ def test_cookie_header_filters_by_domain():
     assert fsc.cookie_header_for(scoped, "example.com", scheme="http", path="/app") == "p=2"
     assert fsc.cookie_header_for(scoped, "example.com", scheme="https", path="/app/x") == "s=1; p=2"
     assert fsc.cookie_header_for(scoped, "example.com", scheme="https", path="/application") == "s=1"
+    # 非 dict / 空名条目跳过；cookie path 不以 / 开头（非法）→ 不发
+    assert fsc.cookie_header_for(
+        [None, {"name": "", "value": "x", "domain": "example.com"},
+         {"name": "ok", "value": "1", "domain": "example.com"}], "example.com") == "ok=1"
+    assert fsc.cookie_header_for(
+        [{"name": "r", "value": "0", "domain": "example.com", "path": "relative"}],
+        "example.com", scheme="https", path="/") == ""
     assert fsc.cookie_header_for(cookies, "www.example.com", include_domainless=False) == "a=1"
 
 
@@ -185,6 +203,31 @@ def test_solution_cookies_are_camelcase():
         "name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/",
         "expires": 123.0, "httpOnly": True, "secure": True, "sameSite": "None",
     }]
+    assert fsc.solution_cookies([None]) == []
+    # Set-Cookie 解析（回放响应）：Max-Age 优先、Expires HTTP-date、非法值归 -1、
+    # 无 Path 走 default-path；非字符串与 CookieError 的畸形头整条跳过
+    jar = fsc.cookies_from_set_cookie([
+        "sid=abc; Path=/app; HttpOnly; Secure; SameSite=Lax",
+        "a=1; Max-Age=60",
+        "b=2; Expires=Wed, 21 Oct 2015 07:28:00 GMT",
+        "c=3; Max-Age=oops; Expires=not-a-date",
+        "d=4; $Foo=bar",
+        None,
+    ], "Example.COM", "/a/b/page")
+    by = {c["name"]: c for c in jar}
+    assert set(by) == {"sid", "a", "b", "c"}, "畸形头（CookieError/非字符串）跳过"
+    assert by["sid"]["domain"] == "example.com" and by["sid"]["path"] == "/app"
+    assert by["sid"]["http_only"] is True and by["sid"]["secure"] is True
+    assert by["sid"]["same_site"] == "Lax"
+    assert abs(by["a"]["expires"] - (time.time() + 60)) < 5, "Max-Age 换算 epoch 秒"
+    assert by["a"]["path"] == "/a/b", "无 Path → RFC 6265 default-path（请求路径去末段）"
+    assert by["b"]["expires"] == 1445412480.0, "Expires HTTP-date → epoch 秒"
+    assert by["c"]["expires"] == -1, "Max-Age/Expires 都非法 → 会话 cookie"
+    # 不匹配响应 host 的 Domain 被拒（浏览器同规则）→ 按 host-only；合法 Domain 保留为 domain cookie
+    evil = fsc.cookies_from_set_cookie(["sid=evil; Domain=victim.com"], "attacker.example", "/")
+    assert evil[0]["domain"] == "attacker.example" and evil[0]["host_only"] is True
+    domd = fsc.cookies_from_set_cookie(["sid=ok; Domain=example.com"], "www.example.com", "/")
+    assert domd[0]["domain"] == "example.com" and domd[0]["host_only"] is False
 
 
 # ─────────────────────────────────────── 2. HTTP 契约（夹具）
@@ -240,6 +283,15 @@ def target_site():
                 dest = urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("url", [""])[0]
                 self.send_response(302)
                 self.send_header("Location", dest)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path.startswith("/redirect-with-cookie?"):
+                # 3xx 响应上的 Set-Cookie：浏览器会带到下一跳
+                dest = urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("url", [""])[0]
+                self.send_response(302)
+                self.send_header("Location", dest)
+                self.send_header("Set-Cookie", "hoplogin=yes; Path=/")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
@@ -399,6 +451,16 @@ def test_request_get_success_replays_with_same_ua_and_cookie(flare_server, targe
     bm = next(c for c in sol["cookies"] if c["name"] == "__cf_bm")
     assert bm["value"] == "fixture-bm", "响应 Set-Cookie 应进 solution.cookies 并覆盖同键旧值"
     assert bm["domain"] == "127.0.0.1"
+    # 3xx 响应上的 Set-Cookie：带到下一跳，并进 solution.cookies
+    final = target + "/"
+    st, body = _post_v1(base, {"cmd": "request.get",
+                               "url": target + "/redirect-with-cookie?url="
+                                      + urllib.parse.quote(final, safe="")},
+                        token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert "hoplogin=yes" in seen[-1].get("cookie", ""), "3xx 的 Set-Cookie 应带到下一跳"
+    hop = next(c for c in body["solution"]["cookies"] if c["name"] == "hoplogin")
+    assert hop["value"] == "yes" and hop["path"] == "/"
 
 
 def test_request_get_redirect_hop_guard_rejects_non_http(flare_server, target_site):
@@ -800,6 +862,15 @@ def test_request_get_session_implicit_create_and_cookie_persist(flare_server, ta
     assert snap["user_agent"] == UA
     assert any(c.get("name") == "__cf_bm" and c.get("value") == "fixture-bm"
                for c in snap["cookies"]), "回放响应的 Set-Cookie 应合并进会话"
+    # 会话已有的 cookie 和本次求解结果合并（同键以求解结果为准）：求解返回 cf_clearance 时
+    # 会话独有的登录 cookie 不能被挤掉
+    solver.flare_sessions.update("sess-a", [{"name": "login", "value": "L1",
+                                             "domain": "127.0.0.1", "path": "/"}])
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target, "session": "sess-a"},
+                        token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert any(c["name"] == "login" and c["value"] == "L1" for c in body["solution"]["cookies"]), \
+        "会话已有的 cookie 不应被本次求解结果挤掉"
 
 
 def test_request_get_ssrf_guard_blocks_private_target():
