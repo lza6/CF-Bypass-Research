@@ -71,7 +71,7 @@ def test_session_store_update_does_not_resurrect_dead_session():
 
 
 def test_session_store_update_merges_cookies():
-    """连续两次写同一会话：不同 cookie 保留，同 (name, domain) 覆盖，不是整表替换。"""
+    """连续两次写同一会话：不同 cookie 保留，同 (name, domain, path) 覆盖，不是整表替换。"""
     store = FlareSessionStore()
     store.create("m")
     store.update("m", [{"name": "a", "value": "1", "domain": "x.com"}])
@@ -79,6 +79,12 @@ def test_session_store_update_merges_cookies():
                        {"name": "a", "value": "9", "domain": "x.com"}])
     got = {(c["name"], c["domain"]): c["value"] for c in store.ensure("m")["cookies"]}
     assert got == {("a", "x.com"): "9", ("b", "x.com"): "2"}
+    # 同名不同 path 是两枚 cookie：合并键含 path，不许互相覆盖
+    store.update("m", [{"name": "sid", "value": "root", "domain": "x.com", "path": "/"},
+                       {"name": "sid", "value": "app", "domain": "x.com", "path": "/app"}])
+    sids = {c.get("path", "/"): c["value"] for c in store.ensure("m")["cookies"]
+            if c["name"] == "sid"}
+    assert sids == {"/": "root", "/app": "app"}
 
 
 def test_session_store_expired_reads_as_absent_everywhere():
@@ -259,6 +265,9 @@ def _make_server(*, allow_private_hosts: bool):
          "secure": True, "sameSite": "None"},
         {"name": "__cf_bm", "value": "bm", "domain": "127.0.0.1", "path": "/",
          "expires": -1, "httpOnly": True, "secure": True, "sameSite": "None"},
+        # 无 domain 的 cookie（host-only）：首跳带上，跨 host 重定向必须丢掉
+        {"name": "sess", "value": "hostonly", "domain": "", "path": "/",
+         "expires": -1, "httpOnly": False, "secure": False, "sameSite": ""},
     ]
     browser = FakeBrowser(cookie_supplier=lambda: [dict(c) for c in cookies])
     solver = service.Solver(browser_factory=factory_returning(browser),
@@ -406,6 +415,13 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, monkeypa
     assert seen["timeout"] == 5.0, "maxTimeout=1000ms 被夹到下限 5s 后传给求解"
     # FlareSolverr 实际信封：`Error: ` 前缀 + 上游的 `Error solving the challenge. Timeout after N seconds.`
     assert body["message"] == "Error: Error solving the challenge. Timeout after 5 seconds."
+    # 上限同样要夹：600s 请求被夹到 300s，不许把 worker 占满 10 分钟
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "maxTimeout": 600000, "returnOnlyCookies": True},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert seen["timeout"] == 300.0, "maxTimeout=600000ms 被夹到上限 300s 后传给求解"
+    assert body["message"] == "Error: Error solving the challenge. Timeout after 300 seconds."
 
 
 def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
@@ -455,6 +471,19 @@ def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_s
                                    "session": "sp", "returnOnlyCookies": True}, token="test-token")
         assert st == 200 and body["status"] == "ok", body
         assert router.calls and router.calls[0]["proxy"] == proxy_url, "会话 proxy 应传给求解"
+        # returnOnlyCookies 跳过回放，验证不到回放段：再来一次要回放的请求，
+        # 回放同样必须走会话代理的出口（不得直连目标站）
+        before_replay = len(seen)
+        proxied.clear()
+        router.calls.clear()
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": target + "/via-session-proxy-replay",
+                                   "session": "sp"}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert router.calls and router.calls[0]["proxy"] == proxy_url, "会话 proxy 应传给求解"
+        assert proxied and proxied[-1]["path"] == target + "/via-session-proxy-replay", \
+            "会话 proxy 的回放也走代理（绝对 URI）"
+        assert len(seen) == before_replay, "会话 proxy 的回放不得直连目标站"
     finally:
         psrv.shutdown()
         psrv.server_close()
@@ -661,7 +690,13 @@ def test_request_get_redirect_cross_host_drops_cookie(flare_server, target_site)
         assert body["solution"]["response"] == "<html>second host</html>"
         assert body["solution"]["url"] == dest_url, "solution.url 应为重定向后的最终 URL"
         assert "cf_clearance=CLEARANCE_VALUE" in seen[-1].get("cookie", ""), "首跳（原 host）应带 cookie"
-        assert hop_seen and "cookie" not in hop_seen[0], "跨 host 跳转不得携带原域 cookie"
+        assert "sess=hostonly" in seen[-1].get("cookie", ""), "无 domain 的 host-only cookie 首跳应带上"
+        # 探测（route=auto 同套决策）也跟到第二跳、且天然不带 cookie；真正要钉的是
+        # 回放落到新 host 的那一跳 —— 它是 hop_seen 的最后一项。
+        assert len(hop_seen) >= 2, "探针与回放都应到达第二跳"
+        assert "cookie" not in hop_seen[-1], "跨 host 跳转不得携带原域 cookie"
+        assert all("cookie" not in h for h in hop_seen), \
+            "任何到达新 host 的请求都不许带 Cookie（含无 domain 的 host-only cookie）"
     finally:
         hsrv.shutdown()
         hsrv.server_close()
@@ -722,6 +757,13 @@ def test_request_get_ssrf_guard_blocks_private_target():
                             token="test-token")
         assert st == 500 and body["status"] == "error"
         assert body["message"] == "Error: 目标解析到受限地址（127.0.0.1），已拒绝"
+        # 重定向跳的守卫同一把尺：302 到私网 / 非 http(s) 都在 guard_hop 处被拒
+        with pytest.raises(service.SolveError) as priv:
+            solver.guard_hop("http://127.0.0.1:9/after-redirect")
+        assert "重定向目标解析到受限地址" in str(priv.value)
+        with pytest.raises(service.SolveError) as scheme:
+            solver.guard_hop("ftp://example.com/x")
+        assert "非 http(s)" in str(scheme.value)
     finally:
         srv.shutdown()
         srv.server_close()

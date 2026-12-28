@@ -170,8 +170,8 @@ def solution_cookies(cookie_list) -> list[dict]:
 class FlareSessionStore:
     """FlareSolverr 会话表：仅进程内内存（上游语义：重启即失）。
 
-    一把锁保护全部读写：cookie 写入是合并（(name, domain) 相同才覆盖），
-    同 session 的并发请求不会把对方的 cookie 冲掉（参考实现 get/updateCookies
+    一把锁保护全部读写：cookie 写入是合并（(name, domain, path) 相同才覆盖；同名不同
+    path 是两枚 cookie，不能互相覆盖），同 session 的并发请求不会把对方的 cookie 冲掉（参考实现 get/updateCookies
     分离加锁导致丢更新）。过期（TTL）是读时判定：create/destroy/list/ensure
     都把过期条目当作不存在，并在锁内顺手清掉。
     """
@@ -229,16 +229,16 @@ class FlareSessionStore:
             return dict(s)
 
     def update(self, name: str, cookies, user_agent: str = "") -> None:
-        """合并写回会话 cookie（(name, domain) 相同的覆盖，其余保留；与 ensure 同一把锁）。"""
+        """合并写回会话 cookie（(name, domain, path) 相同的覆盖，其余保留；与 ensure 同一把锁）。"""
         with self._lock:
             s = self._sessions.get(name)
             if s is None:
                 return
-            merged = {(c.get("name", ""), c.get("domain", "")): c
-                      for c in (s.get("cookies") or []) if isinstance(c, dict)}
+            key = lambda c: (c.get("name", ""), c.get("domain", ""), c.get("path") or "/")
+            merged = {key(c): c for c in (s.get("cookies") or []) if isinstance(c, dict)}
             for c in cookies or []:
                 if isinstance(c, dict):
-                    merged[(c.get("name", ""), c.get("domain", ""))] = c
+                    merged[key(c)] = c
             s["cookies"] = list(merged.values())
             if user_agent:
                 s["user_agent"] = user_agent
