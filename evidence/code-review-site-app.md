@@ -1,8 +1,8 @@
 # 独立代码复审
 
-- generated_at: 2026-12-17T17:18:42
-- duration_sec: 560.3
-- diff_bytes: 26272
+- generated_at: 2026-12-29T03:22:47
+- duration_sec: 67.2
+- diff_bytes: 4628
 - untracked_included: (none)
 - exit_code: 0
 
@@ -10,8 +10,6 @@
 
 P0: none
 P1: none
-P2 | site/components/pages/Docs.tsx:18 | The quickstart block is relabeled "PowerShell", but its lines include `curl http://127.0.0.1:8878/health` with an expectation of raw `state=ready` output. In Windows PowerShell 5.1 `curl` is the `Invoke-WebRequest` alias, so users get formatted response-object output rather than the raw body. | A Windows user following the now PowerShell-labeled quickstart may conclude `/health` failed or returned the wrong payload. | Keep the cross-shell label or use `curl.exe` / `Invoke-RestMethod` explicitly in the block.
-P2 | site/data/benchmarks.ts:128 | `tests.python` is bumped to 1466 (collected, with 9 skipped) while declaring `source: "docs/facts.json"` and `status: "verified"`, but `docs/facts.json` is not updated anywhere in this diff. | An operator or automated consistency check comparing the benchmark against its declared source will see the source still disagreeing with the published "verified" number. | Update `docs/facts.json` in the same change, or point `source` at the new evidence.
-P2 | site/components/pages/Home.tsx:79 | The new cross-page `#api` links are not accompanied by any test (the changelog still reports UI 70, unchanged), and the anchor depends on the custom `Section` component forwarding `id="api"` through to the DOM in the static export. | If `Section` does not forward `id`, or the exported `docs/index.html` lacks the anchor, all gates pass while both home CTAs silently land at the top of the docs page. | Add an export/UI assertion that `out/**/docs/index.html` contains `id="api"` and that the home CTA href resolves to `docs/#api`.
+P2 | site/content/site.ts:443 | The 6.10.0 changelog says “go_to 的秒被当毫秒，默认预算实为 35000s”, which reverses the stated unit conversion: if seconds were treated as milliseconds, the default budget would be far shorter, not 35,000s. The English line (~865: “go_to seconds passed as milliseconds, turning the default budget into 35000s”) has the same contradiction. | A reader trying to understand or reproduce the pydoll timeout fix gets the wrong failure direction (35 ms vs 35,000 s) and may misdiagnose timeout behavior. | Change both entries to state that milliseconds were interpreted as seconds, e.g. “go_to 的毫秒被当秒（35000 ms 被解释为 35000 s）”, and mirror in English.
 
 VERDICT: PASS

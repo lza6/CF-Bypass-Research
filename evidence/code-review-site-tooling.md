@@ -1,15 +1,12 @@
 # 独立代码复审
 
-- generated_at: 2026-12-17T17:19:51
-- duration_sec: 69.1
-- diff_bytes: 4156
+- generated_at: 2026-12-29T03:22:47
+- diff_bytes: 0
 - untracked_included: (none)
-- exit_code: 0
+- skipped_reason: empty-diff（该领域本轮无工作树改动；空输入喂模型会稳定产出幻觉发现，见 2026-11-18 实测）
 
 ---
 
-P0: none
-P1: none
-P2: none
+EMPTY-DIFF: 本领域没有待审代码。
 
-VERDICT: PASS
+| site-tooling | SKIP | `evidence/code-review-site-tooling.md` |
