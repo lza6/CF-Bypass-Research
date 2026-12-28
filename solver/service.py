@@ -61,6 +61,7 @@ try:  # 作为包导入（tests / 未来 solver 包）
         DEFAULT_PROBE_UA,
         PROBE_MAX_REDIRECTS,
         _PROBE_UA_BY_OS,
+        _read_bounded,
         probe_protection,
     )
     from .auth import (  # token 装载同理
@@ -108,6 +109,7 @@ try:  # 作为包导入（tests / 未来 solver 包）
         host_of,
         parse_json_body,
         parse_solve_request,
+        validate_request_proxy,
     )
     from .engines import (
         Engine,
@@ -155,11 +157,30 @@ try:  # 作为包导入（tests / 未来 solver 包）
         validate_request as mc_validate_request,
         validate_sub_urls as mc_validate_sub_urls,
     )
+    # ── FlareSolverr /v1 服务端兼容层（B-P1-1）：协议适配 + 会话表 ──
+    from .flaresolverr_compat import (
+        CMD_REQUEST_GET,
+        CMD_REQUEST_POST,
+        CMD_SESSIONS_CREATE,
+        CMD_SESSIONS_DESTROY,
+        CMD_SESSIONS_LIST,
+        DEFAULT_MAX_TIMEOUT_MS,
+        MAX_REPLAY_BYTES,
+        FlareError,
+        FlareSessionStore,
+        cookie_header_for,
+        envelope_error,
+        envelope_ok,
+        proxy_to_str,
+        solution_cookies,
+        timeout_seconds,
+    )
 except ImportError:  # 直接以脚本运行：python solver/service.py
     from probe import (  # type: ignore[no-redef]
         DEFAULT_PROBE_UA,
         PROBE_MAX_REDIRECTS,
         _PROBE_UA_BY_OS,
+        _read_bounded,
         probe_protection,
     )
     from auth import (  # type: ignore[no-redef]
@@ -203,6 +224,7 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         host_of,
         parse_json_body,
         parse_solve_request,
+        validate_request_proxy,
     )
     from engines import (  # type: ignore[no-redef]
         Engine,
@@ -248,6 +270,23 @@ except ImportError:  # 直接以脚本运行：python solver/service.py
         solve_async as mc_solve_async,
         validate_request as mc_validate_request,
         validate_sub_urls as mc_validate_sub_urls,
+    )
+    from flaresolverr_compat import (  # type: ignore[no-redef]
+        CMD_REQUEST_GET,
+        CMD_REQUEST_POST,
+        CMD_SESSIONS_CREATE,
+        CMD_SESSIONS_DESTROY,
+        CMD_SESSIONS_LIST,
+        DEFAULT_MAX_TIMEOUT_MS,
+        MAX_REPLAY_BYTES,
+        FlareError,
+        FlareSessionStore,
+        cookie_header_for,
+        envelope_error,
+        envelope_ok,
+        proxy_to_str,
+        solution_cookies,
+        timeout_seconds,
     )
 
 #: 服务端日志（看门狗/致命路径用；HTTP 层用的是 self._log 的事件环形缓冲）
@@ -631,6 +670,9 @@ class Solver:
         # YesCaptcha 兼容层的任务注册表（E1）。它内部只调用 self.solve()，
         # 不构成第二条求解路径 —— 缓存/准入/指标全复用。
         self.compat = TaskRegistry(self, max_pending=max(1, int(compat_max_pending)))
+        # FlareSolverr /v1 兼容层（B-P1-1）的会话表：仅进程内内存，随 Solver 初始化即建好
+        # （参考实现在首请求时 nil-lazy-init 且无锁，这里没有那个竞态）。
+        self.flare_sessions = FlareSessionStore()
         self._inflight_registry: dict[int, dict] = {}
         self._inflight_seq = 0
         self._inflight_reg_lock = threading.Lock()
@@ -2385,6 +2427,9 @@ class Solver:
 class Handler(BaseHTTPRequestHandler):
     solver: Solver            # 由 main 注入
     token: str = ""           # 由 main 注入
+    #: FlareSolverr /v1 兼容层的独立鉴权（`--flaresolverr-token`）。空 = 沿用 Bearer 行为；
+    #: 非空时 /v1 额外接受 `x-auth-token: <该值>`（FlareSolverr 客户端不发 Bearer 头）。
+    flaresolverr_token: str = ""
     router = None             # 可选：配了兜底后端时使用（BackendRouter）
     server_version = "cfsolve/2.0"
     protocol_version = "HTTP/1.1"     # 支持 keep-alive；默认 HTTP/1.0 会每响应断连
@@ -2790,6 +2835,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/getTaskResult":
             self._handle_get_task_result(raw, body_error)
             return
+        if path == "/v1":
+            # FlareSolverr 兼容层（B-P1-1）：自己鉴权（Bearer 或独立 x-auth-token），
+            # 与 /createTask 同理必须排在下面的 Bearer-only 检查**之前**。
+            self._handle_flare_v1(raw, body_error)
+            return
         if not self._authorized():
             self._deny()
             return
@@ -3167,6 +3217,362 @@ class Handler(BaseHTTPRequestHandler):
                 )
             raise SolveError(ErrorCode.INVALID_REQUEST, body_error, stage="validate")
         return self._parse_json(raw)
+
+    # -- FlareSolverr /v1 兼容层（B-P1-1）────────────────────────────
+    #
+    # 契约（对齐 FlareSolverr）：cmd ∈ sessions.{create,list,destroy} / request.get；
+    # 成功与业务错误都回 FlareSolverr 的信封（业务错误 HTTP 500 + status:"error"）。
+    # 求解仍走既有 router/solver —— SSRF 守卫、缓存、令牌桶、审计一件不少。
+
+    def _authorized_flare(self) -> bool:
+        """`/v1` 的鉴权：配置 `--flaresolverr-token` 后接受 `x-auth-token`；Bearer 主 token 始终可用。"""
+        expected = self.__class__.flaresolverr_token
+        if expected:
+            given = str(self.headers.get("x-auth-token", "") or "").strip()
+            if given:
+                try:
+                    if secrets.compare_digest(
+                        given.encode("utf-8", "surrogatepass"),
+                        expected.encode("utf-8", "surrogatepass"),
+                    ):
+                        return True
+                except (UnicodeError, AttributeError):
+                    pass
+        return self._authorized()
+
+    def _handle_flare_v1(self, raw: bytes, body_error: str) -> None:
+        """`POST /v1`：FlareSolverr 兼容层入口（sessions.* / request.get）。"""
+        started = time.monotonic()
+        started_ms = int(time.time() * 1000)
+        if not self._authorized_flare():
+            self._deny()
+            return
+        try:
+            payload = self._parse_json(raw) if not body_error else None
+            if payload is None:
+                if body_error.startswith("__payload_too_large__"):
+                    raise SolveError(
+                        ErrorCode.PAYLOAD_TOO_LARGE, f"请求体超过 {MAX_BODY_BYTES} 字节",
+                        stage="validate", hint=f"减小请求体到 {MAX_BODY_BYTES} 字节以内后重试",
+                    )
+                raise SolveError(ErrorCode.INVALID_REQUEST, body_error, stage="validate")
+            if not isinstance(payload, dict):
+                raise SolveError(ErrorCode.INVALID_REQUEST, "请求体必须是 JSON 对象", stage="validate")
+        except SolveError as e:
+            # body 级畸形：沿用主服务的 400/413 契约（客户端 bug，不该伪装成业务失败）
+            self._send(e.http_status, e.payload())
+            return
+
+        cmd = str(payload.get("cmd") or "").strip()
+        timeout_s = 0.0
+        try:
+            if cmd == CMD_REQUEST_GET:
+                # maxTimeout 缺省取 FlareSolverr 上游默认 60s；它是整次 request.get 的总预算。
+                timeout_s = _clamp_timeout(timeout_seconds(payload, DEFAULT_MAX_TIMEOUT_MS / 1000.0))
+                body = self._flare_request_get(payload, started_ms, timeout_s,
+                                               time.monotonic() + timeout_s)
+            elif cmd in (CMD_SESSIONS_CREATE, CMD_SESSIONS_LIST, CMD_SESSIONS_DESTROY):
+                body = self._flare_sessions(cmd, payload, started_ms)
+            elif cmd == CMD_REQUEST_POST:
+                raise FlareError("request.post is not supported by this service; use request.get")
+            else:
+                raise FlareError(f"Unknown command: {cmd!r}")
+        except FlareError as e:
+            self._send(500, envelope_error(str(e), start_ms=started_ms))
+            self._log(event="flare_v1", path="/v1", ok=False, method="POST", reason=str(e)[:160],
+                      ms=round((time.monotonic() - started) * 1000))
+            return
+        except SolveError as e:
+            if e.code is ErrorCode.TIMEOUT and timeout_s > 0:
+                msg = f"Error solving the challenge. Timeout after {int(timeout_s)} seconds."
+            else:
+                msg = e.message
+            self._send(500, envelope_error(msg, start_ms=started_ms))
+            self._log(event="flare_v1", path="/v1", ok=False, method="POST",
+                      error_code=e.code.value, stage=e.stage,
+                      ms=round((time.monotonic() - started) * 1000))
+            return
+        except Exception as e:  # noqa: BLE001
+            self._log_internal(e)
+            self._log(event="flare_v1", path="/v1", ok=False, method="POST",
+                      reason=type(e).__name__,
+                      ms=round((time.monotonic() - started) * 1000))
+            self._send(500, envelope_error(f"{type(e).__name__}: {str(e)[:120]}", start_ms=started_ms))
+            return
+        self._send(200, body)
+        self._log(event="flare_v1", path="/v1", ok=True, method="POST",
+                  ms=round((time.monotonic() - started) * 1000))
+
+    def _flare_sessions(self, cmd: str, payload: dict, started_ms: int) -> dict:
+        """sessions.create / sessions.list / sessions.destroy 三个命令的信封。"""
+        store = self.solver.flare_sessions
+        if cmd == CMD_SESSIONS_CREATE:
+            name = str(payload.get("session") or "").strip()
+            # 与 /solve 的 proxy 字段同一道校验（scheme 白名单/端口/危险地址段/长度）
+            proxy = validate_request_proxy(proxy_to_str(payload.get("proxy")))
+            sid, created = store.create(name, proxy)
+            msg = "Session created successfully." if created else "Session already exists."
+            return envelope_ok(msg, start_ms=started_ms, session=sid)
+        if cmd == CMD_SESSIONS_LIST:
+            out = envelope_ok("Sessions listed.", start_ms=started_ms)
+            out["sessions"] = store.names()
+            return out
+        name = str(payload.get("session") or "").strip()
+        if not name or not store.destroy(name):
+            raise FlareError("The session doesn't exist.")
+        return envelope_ok("The session has been removed.", start_ms=started_ms)
+
+    def _flare_request_get(self, payload: dict, started_ms: int, timeout_s: float,
+                           deadline: float) -> dict:
+        """request.get：求解（复用既有链路）→ 一次性回放 → FlareSolverr solution。
+
+        回放只在 `returnOnlyCookies` 为假时做：同 UA + 同 cookie、走与求解相同的 proxy
+        出口取目标页，不落盘、不缓存、每一跳重定向都过 `guard_hop`。
+        `deadline`（time.monotonic 基准）是 maxTimeout 的总预算：求解用掉多少，回放只剩剩余。
+        """
+        url = str(payload.get("url") or "").strip()
+        if not url:
+            raise FlareError("url is not specified")
+        if len(url) > MAX_URL_LEN:
+            raise FlareError(f"url 超过 {MAX_URL_LEN} 字符")
+        if not url.startswith(("http://", "https://")):
+            raise FlareError("url 必须是 http(s)")
+        host = host_of(url)
+        if not host:
+            raise FlareError(f"无法解析域名: {url}")
+        # 入口 SSRF 守卫（与 /solve 同一道，在选后端之前）
+        self.solver._check_target(host)
+
+        session_name = str(payload.get("session") or "").strip()
+        try:
+            ttl_minutes = float(payload.get("session_ttl_minutes") or 0)
+        except (TypeError, ValueError):
+            ttl_minutes = 0.0
+        only_cookies = bool(payload.get("returnOnlyCookies"))
+
+        def _replay_needs_http(px: str) -> None:
+            # 回放（urllib）只认 http:// 代理：socks5/https 代理只用于求解。放在求解前拒绝，不白解一次。
+            if px and not only_cookies and not px.lower().startswith("http://"):
+                raise FlareError(
+                    "回放仅支持 http:// 代理（socks/https 代理只用于求解）；请用 http 代理，"
+                    "或 returnOnlyCookies=true 只取凭证"
+                )
+
+        # 请求级 proxy 校验同 /solve；先校验再 ensure —— 非法 proxy 不留下空会话
+        req_proxy = validate_request_proxy(proxy_to_str(payload.get("proxy")))
+        _replay_needs_http(req_proxy)
+        store = self.solver.flare_sessions
+        # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）
+        sess = (store.ensure(session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
+                if session_name else None)
+        proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
+        _replay_needs_http(proxy)
+
+        # 无盾站点（探测结论 skip）不求解：FlareSolverr 的 request.get 对没有挑战的页面
+        # 就是「直接返回页面」。Prowlarr 的 FlareSolverr Test 打的是
+        # https://prowlarr.servarr.com/v1/ping（无盾）——不探测就直接求解会等满
+        # maxTimeout 再报 unsolved（真机冒烟实测 Test 因 HTTP 500 失败）。
+        # 只对「无 proxy 且要回放」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏
+        # 同出口承诺）；returnOnlyCookies 不需要页面，保持原链路。
+        no_challenge = False
+        if not only_cookies and not proxy:
+            det = self._probe_for_route(url, timeout=timeout_s)
+            dec = route_decide(det, "auto") if det is not None else None
+            if dec is not None and dec.action == ROUTE_SKIP:
+                no_challenge = True
+            elif dec is not None and dec.action == ROUTE_REJECT:
+                raise FlareError("该站使用的防护本服务不支持：" + (dec.hint or dec.reason))
+        if no_challenge:
+            # 无盾：不需要 clearance，也不碰求解后端（不烧缓存/令牌桶）
+            result = {"user_agent": self.solver.probe_user_agent(), "cookie_list": []}
+        elif self.router is not None:
+            result = self.router.solve(url, timeout=timeout_s, force=False,
+                                       want="clearance", proxy=proxy)
+        else:
+            if proxy:
+                raise FlareError("没有支持请求级 proxy 的后端（请求级 proxy 仅 cfsolve 纯协议后端支持）")
+            result = self.solver.solve(url, timeout=timeout_s, force=False, want="clearance")
+
+        ua = str(result.get("user_agent") or "")
+        cookie_list = result.get("cookie_list") or []
+        if sess:
+            # 本次求解没带回 cookie/UA 时退回会话快照（正常求解与缓存命中都会带，这是兜底）
+            if not cookie_list:
+                cookie_list = list(sess.get("cookies") or [])
+            if not ua:
+                ua = str(sess.get("user_agent") or "")
+        if session_name:
+            store.update(session_name, cookie_list, ua)
+
+        solution = {
+            "url": url,
+            "status": 200,
+            "headers": {},
+            "response": "",
+            "cookies": solution_cookies(cookie_list),
+            "userAgent": ua,
+            "screenshot": None,
+        }
+        if not only_cookies:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
+                                 stage="solve")
+            extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
+            status, headers, text, final_url = self._flare_replay(
+                url, cookie_list, ua, remaining, extra, proxy)
+            solution["status"] = status
+            solution["headers"] = headers
+            solution["response"] = text
+            solution["url"] = final_url or url
+        return envelope_ok("Challenge solved!", start_ms=started_ms,
+                           session=session_name, solution=solution)
+
+    def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
+                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str]:
+        """求解后的一次性回放：同 UA + 同 cookie + 同 proxy 出口取目标页（不落盘、不缓存）。
+
+        每一跳重定向都过 `guard_hop`（与 /detect 同一道守卫：非 http(s) 拒绝、
+        blocked 拒绝、unresolvable 放行）；跳到别的 host 时 Cookie 头按新 host 重算
+        （cf_clearance 不跨域外带；无 domain 的 cookie 也只认原始 host）。直连（无显式
+        proxy 且系统/环境代理都没配）时再校验**实际连上的对端 IP** 是公网（同 cf_fetch 的
+        validate_connected_peer，防 DNS rebinding：守卫解析时是公网、连接时再解析成内网），
+        取不到对端地址就拒绝（fail closed）。
+        `proxy` 由调用方保证是 http://（socks/https 代理在求解前就被拒）。
+        4xx/5xx 也是有效 solution（上游 status 原样返回）；网络层失败映射为 TRANSPORT，
+        超时映射为 TIMEOUT（信封文案与求解超时一致）。返回 (status, headers, body, final_url)。
+        """
+        import http.client
+        import urllib.error
+        import urllib.request
+
+        deadline = time.monotonic() + max(0.0, float(timeout))
+        host = host_of(url)
+        extra_header = ""
+        if extra_cookies:
+            for c in extra_cookies:
+                if not isinstance(c, dict):
+                    continue
+                if any(ch in f"{c.get('name') or ''}{c.get('value') or ''}" for ch in "\r\n\x00"):
+                    raise FlareError("cookies 含非法字符（控制字符）")
+            extra_header = "; ".join(
+                f"{c.get('name')}={c.get('value')}"
+                for c in extra_cookies
+                if isinstance(c, dict) and c.get("name")
+            )
+
+        def _cookie_for(hop_host: str) -> str:
+            parts = [cookie_header_for(cookie_list, hop_host,
+                                       include_domainless=(hop_host == host))]
+            if extra_header and hop_host == host:
+                parts.append(extra_header)
+            return "; ".join(p for p in parts if p)
+
+        solver = self.solver
+        env_proxies = urllib.request.getproxies()
+        direct_only = not proxy and not (
+            env_proxies.get("http") or env_proxies.get("https") or env_proxies.get("all")
+        )
+
+        def _check_peer(resp) -> None:
+            """直连时校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。
+
+            两种响应对象形状：成功响应 socket 在 `resp.fp.raw._sock`；HTTPError 包着一个
+            http.client.HTTPResponse（`e.fp`），socket 在 `e.fp.fp.raw._sock`。
+            """
+            if not direct_only or solver._allow_private_hosts:
+                return
+            fp = getattr(resp, "fp", None)
+            try:
+                raw = getattr(fp, "raw", None)
+                if raw is None:
+                    raw = getattr(getattr(fp, "fp", None), "raw", None)
+                peer = raw._sock.getpeername()[0]
+                ip = ipaddress.ip_address(peer)
+            except (AttributeError, OSError, IndexError, TypeError, ValueError) as e:
+                raise SolveError(ErrorCode.INVALID_REQUEST,
+                                 "无法确认回放对端地址，已拒绝", stage="validate") from e
+            if not ip.is_global:
+                raise SolveError(ErrorCode.INVALID_REQUEST,
+                                 f"回放实际连到了非公网地址：{peer}", stage="validate")
+
+        class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                solver.guard_hop(newurl)
+                new = super().redirect_request(req, fp, code, msg, headers, newurl)
+                if new is not None:
+                    # urllib 默认把 Cookie 头原样带给重定向目标 —— 按新 host 重算，不跨域外带。
+                    new.remove_header("Cookie")
+                    hop_cookie = _cookie_for(host_of(newurl))
+                    if hop_cookie:
+                        new.add_header("Cookie", hop_cookie)
+                return new
+
+        class _ForcedProxy(urllib.request.ProxyHandler):
+            """显式 proxy 必须真的生效：urllib 的 proxy_open 会先过 proxy_bypass()（环境
+            no_proxy / Windows 注册表代理例外），localhost 与 *.local 等目标会被悄悄直连 ——
+            显式指定的出口不能被绕行表改回本机 IP。只处理 http:// 代理（调用方已保证）。"""
+
+            def proxy_open(self, req, pxy, type):  # noqa: A002 —— 签名同 urllib
+                import base64
+                from urllib.parse import unquote, urlsplit
+
+                u = urlsplit(pxy)
+                hostport = u.netloc.rsplit("@", 1)[-1]
+                if u.username is not None:
+                    creds = f"{unquote(u.username)}:{unquote(u.password or '')}"
+                    req.add_header("Proxy-authorization",
+                                   "Basic " + base64.b64encode(creds.encode()).decode("ascii"))
+                req.set_proxy(hostport, "http")
+                return None
+
+        handlers: list = [_GuardedRedirect]
+        if proxy:
+            handlers.append(_ForcedProxy({"http": proxy, "https": proxy}))
+        opener = urllib.request.build_opener(*handlers)
+        req = urllib.request.Request(url, method="GET")
+        if ua:
+            req.add_header("User-Agent", ua)
+        cookie_header = _cookie_for(host)
+        if cookie_header:
+            req.add_header("Cookie", cookie_header)
+        status = 0
+        hdrs: dict = {}
+        text = ""
+        final_url = ""
+        try:
+            resp = opener.open(req, timeout=timeout)
+            try:
+                _check_peer(resp)
+                status = resp.status
+                hdrs = dict(resp.headers.items())
+                text = _read_bounded(resp, MAX_REPLAY_BYTES, deadline)
+                final_url = resp.geturl() or url
+            finally:
+                resp.close()
+        except urllib.error.HTTPError as e:
+            try:
+                _check_peer(e)
+                status = e.code
+                hdrs = dict(e.headers.items()) if e.headers else {}
+                text = _read_bounded(e, MAX_REPLAY_BYTES, deadline)
+                final_url = e.geturl() or url
+            finally:
+                e.close()
+        except urllib.error.URLError as e:
+            if isinstance(getattr(e, "reason", None), TimeoutError):
+                raise SolveError(ErrorCode.TIMEOUT, "回放超时", stage="solve") from e
+            raise SolveError(ErrorCode.TRANSPORT, f"回放失败：{getattr(e, 'reason', e)}",
+                             stage="solve") from e
+        except TimeoutError as e:
+            raise SolveError(ErrorCode.TIMEOUT, "回放超时", stage="solve") from e
+        except OSError as e:
+            raise SolveError(ErrorCode.TRANSPORT, f"回放网络错误：{type(e).__name__}",
+                             stage="solve") from e
+        except http.client.HTTPException as e:
+            raise SolveError(ErrorCode.TRANSPORT, f"回放响应异常：{type(e).__name__}",
+                             stage="solve") from e
+        return status, hdrs, text, final_url or url
 
     def _run_detect(self, url: str, fresh: bool = False) -> None:
         """两种入口（GET 查询串 / POST JSON）共用的探测实现。

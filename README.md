@@ -253,7 +253,7 @@ https://steamdb.info/  →  status=200  len=201391  challenge_page=false  elapse
 
 ```
 solver/
-  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.9.1，3454 行）
+  service.py            # ★ 服务主体：HTTP 层 + Solver 状态机（v6.9.1，3860 行）
   bootstrap.py          # CLI 装配（参数解析 + 组件装配 + 信号处理，v5.0 下沉）
   metrics.py            # Prometheus 文本渲染（v5.0 下沉，覆盖率 95%）
   request.py            # 请求解析与校验（D1 下沉：纯函数，52 项边界单测，覆盖率 99%）
@@ -298,7 +298,7 @@ scripts/
   probe_camoufox.py     # Camoufox 过盾实验
   diag_challenge.py     # 挑战页 DOM 诊断：iframe / checkbox / 按钮 / 截图
 captchas/               # 万盾求解器副本（11 厂商；自包含，不追上游，见 captchas/README.md）
-tests/                  # 1466 项 Python 测试（注入假浏览器/假后端，离线）
+tests/                  # 1503 项 Python 测试（注入假浏览器/假后端，离线）
 docs/
   项目规格.md            # ★ 单一事实源：是什么/边界/承诺什么/不承诺什么
   API.md                # ★ 接口契约（参数/响应/错误码表）

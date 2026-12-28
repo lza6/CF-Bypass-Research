@@ -125,12 +125,12 @@ export const BENCHMARKS: Benchmark[] = [
   {
     id: "tests.python",
     label: { zh: "Python 测试", en: "Python tests" },
-    value: 1466,
+    value: 1503,
     unit: "count",
-    measuredAt: "2026-12-17",
+    measuredAt: "2026-12-28",
     conditions: {
-      zh: "pytest 收集（1457 passed / 9 skipped）；离线",
-      en: "pytest collected (1457 passed / 9 skipped); offline",
+      zh: "pytest 收集（1495 passed / 8 skipped）；离线",
+      en: "pytest collected (1495 passed / 8 skipped); offline",
     },
     source: "docs/facts.json",
     status: "verified",

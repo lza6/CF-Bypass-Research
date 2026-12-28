@@ -1,0 +1,248 @@
+"""FlareSolverr `/v1` 服务端兼容层（B-P1-1）。
+
+为什么有这一层：
+  · 主项目对外是 `/solve` JSON + YesCaptcha 兼容层；FlareSolverr 协议是采集/下载
+    生态（Prowlarr 等）的事实标准，兼容后现有客户端零改动接入。
+  · 只做「协议适配 + 一次性回放」：求解走既有 router/solver（SSRF 守卫、缓存、
+    令牌桶、审计等治理全部复用），本模块不碰求解本身。
+
+契约来源：GoAndBypassCloudflare `flareresolverr.go`（MIT，只借协议文案表，不搬代码）。
+  · 成功信封：{"status":"ok","message":…,"version":…,"session":…,"solution":{…},
+              "startTimestamp":…,"endTimestamp":…}
+  · 错误信封：HTTP 500，{"status":"error","message":"Error: …",…}（客户端只看信封，
+    不看 HTTP 码 —— 所以业务错误一律 500）
+  · 命令：sessions.create / sessions.list / sessions.destroy / request.get；
+    request.post 显式不支持（error 信封说明）
+  · 会话语义对齐 FlareSolverr 上游：`request.get` 带不存在的 session 会**隐式新建**
+    （`solver/backends.py` 对上游 `SESSIONS_STORAGE.get` 的行为有注释佐证）；
+    `sessions.destroy` 不存在 → `The session doesn't exist.`
+
+与参考实现刻意不同的点（参考自己的 3 个缺陷，不照抄）：
+  · 会话表一把锁（get 与 update 不分离加锁 → 同 session 并发不丢 cookie）
+  · 会话表随 Solver 初始化即建好（没有 nil-lazy-init 的竞态）
+  · `session_ttl_minutes` 读取时过期（对齐上游读时 TTL 语义）
+
+纯 stdlib、零依赖。
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+import uuid
+from urllib.parse import quote
+
+# ── 命令字（与 FlareSolverr /v1 的 cmd 字段一致）────────────────────
+CMD_SESSIONS_CREATE = "sessions.create"
+CMD_SESSIONS_LIST = "sessions.list"
+CMD_SESSIONS_DESTROY = "sessions.destroy"
+CMD_REQUEST_GET = "request.get"
+CMD_REQUEST_POST = "request.post"
+
+#: FlareSolverr 的 maxTimeout 默认值（毫秒）。上游默认 60000。
+DEFAULT_MAX_TIMEOUT_MS = 60_000
+
+#: 一次性回放（solution.response）的读取上限（字节）。超出部分截断。
+#: 不是缓存——回放只是一次请求路径上的转发（项目规格「不存页面内容」的边界内）。
+MAX_REPLAY_BYTES = 5 * 1024 * 1024
+
+#: 信封里的 version 字段（客户端只把它当字符串回显/记录，不参与逻辑）。
+FLARE_VERSION = "cf-bypass-research"
+
+#: 会话表条目上限（纯内存 dict；失控客户端刷 sessions.create 不至于把进程内存打爆）。
+MAX_SESSIONS = 512
+
+
+class FlareError(Exception):
+    """兼容层业务错误 → HTTP 500 + status:"error" 信封（message 自动加 `Error: ` 前缀）。"""
+
+
+def envelope_ok(message: str, *, start_ms: int, session: str = "",
+                solution: dict | None = None) -> dict:
+    """成功信封（字段集与 FlareSolverr 对齐）。"""
+    out = {
+        "status": "ok",
+        "message": message,
+        "startTimestamp": start_ms,
+        "endTimestamp": int(time.time() * 1000),
+        "version": FLARE_VERSION,
+    }
+    if session:
+        out["session"] = session
+    if solution is not None:
+        out["solution"] = solution
+    return out
+
+
+def envelope_error(message: str, *, start_ms: int) -> dict:
+    """错误信封：message 统一 `Error: ` 前缀（FlareSolverr 客户端的识别约定）。"""
+    return {
+        "status": "error",
+        "message": message if message.startswith("Error:") else "Error: " + message,
+        "startTimestamp": start_ms,
+        "endTimestamp": int(time.time() * 1000),
+        "version": FLARE_VERSION,
+    }
+
+
+def proxy_to_str(proxy) -> str:
+    """FlareSolverr 的 proxy 入参（str 或 {"url","username","password"}）→ URL 字符串。
+
+    凭据按 RFC 3986 percent-encode：用户名/密码里的 @ : / # 不会打断 authority。
+    """
+    if not proxy:
+        return ""
+    if isinstance(proxy, str):
+        return proxy.strip()
+    if isinstance(proxy, dict):
+        url = str(proxy.get("url") or "").strip()
+        if not url:
+            return ""
+        user = str(proxy.get("username") or "")
+        pwd = str(proxy.get("password") or "")
+        if user and "@" not in url.split("://", 1)[-1].split("/", 1)[0]:
+            scheme, sep, rest = url.partition("://")
+            if sep:
+                return f"{scheme}://{quote(user, safe='')}:{quote(pwd, safe='')}@{rest}"
+        return url
+    return ""
+
+
+def timeout_seconds(payload: dict, default: float) -> float:
+    """`maxTimeout`（毫秒）→ 秒；缺省/非法 → default（仍会经 clamp_timeout 夹取）。"""
+    raw = payload.get("maxTimeout")
+    if raw is None:
+        return default
+    try:
+        ms = float(raw)
+    except (TypeError, ValueError):
+        return default
+    if ms <= 0:
+        return default
+    return ms / 1000.0
+
+
+def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = True) -> str:
+    """结构化 cookie_list 按域过滤成 Cookie 请求头（gocfsolve `CookieHeaderFor` 的等价物）。
+
+    `include_domainless`：没有 domain 的 cookie 按 host-only 处理——只认首个请求 host（True）；
+    跨 host 重定向时置 False 丢掉，不把域不明的 cookie 带给别的 host。
+    """
+    host = (host or "").lower().rstrip(".")
+    out = []
+    for c in cookie_list or []:
+        if not isinstance(c, dict):
+            continue
+        name = c.get("name") or ""
+        if not name:
+            continue
+        dom = str(c.get("domain") or "").lstrip(".").lower()
+        if dom:
+            if host and not (host == dom or host.endswith("." + dom)):
+                continue
+        elif not include_domainless:
+            continue
+        out.append(f"{name}={c.get('value', '')}")
+    return "; ".join(out)
+
+
+def solution_cookies(cookie_list) -> list[dict]:
+    """结构化 cookie_list → FlareSolverr `solution.cookies` 的 camelCase 形状。"""
+    out = []
+    for c in cookie_list or []:
+        if not isinstance(c, dict):
+            continue
+        out.append(
+            {
+                "name": c.get("name", ""),
+                "value": c.get("value", ""),
+                "domain": c.get("domain", ""),
+                "path": c.get("path", "/"),
+                "expires": c.get("expires", -1),
+                "httpOnly": bool(c.get("http_only", False)),
+                "secure": bool(c.get("secure", False)),
+                "sameSite": c.get("same_site", ""),
+            }
+        )
+    return out
+
+
+class FlareSessionStore:
+    """FlareSolverr 会话表：仅进程内内存（上游语义：重启即失）。
+
+    一把锁保护全部读写：cookie 写入是合并（(name, domain) 相同才覆盖），
+    同 session 的并发请求不会把对方的 cookie 冲掉（参考实现 get/updateCookies
+    分离加锁导致丢更新）。过期（TTL）是读时判定：create/destroy/list/ensure
+    都把过期条目当作不存在，并在锁内顺手清掉。
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._sessions: dict[str, dict] = {}
+
+    def _purge_locked(self, now: float) -> None:
+        dead = [n for n, s in self._sessions.items() if s["expires_at"] and now > s["expires_at"]]
+        for n in dead:
+            del self._sessions[n]
+
+    def create(self, name: str = "", proxy: str = "") -> tuple[str, bool]:
+        """返回 (session_id, created)。同名已存在 → (名字, False)。空名 → 生成 uuid。"""
+        with self._lock:
+            self._purge_locked(time.time())
+            sid = (name or "").strip() or str(uuid.uuid4())
+            if sid in self._sessions:
+                return sid, False
+            if len(self._sessions) >= MAX_SESSIONS:
+                raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
+            self._sessions[sid] = {"proxy": proxy or "", "cookies": [],
+                                   "user_agent": "", "expires_at": 0.0}
+            return sid, True
+
+    def destroy(self, name: str) -> bool:
+        with self._lock:
+            self._purge_locked(time.time())
+            return self._sessions.pop(name, None) is not None
+
+    def names(self) -> list[str]:
+        """未过期的会话名（排序，稳定输出）。"""
+        with self._lock:
+            self._purge_locked(time.time())
+            return sorted(self._sessions)
+
+    def ensure(self, name: str, ttl_minutes: float = 0.0, proxy: str = "") -> dict:
+        """取会话快照；不存在/已过期 → 隐式新建（对齐上游 `SESSIONS_STORAGE.get`）。
+
+        `ttl_minutes > 0` 时顺带刷新过期时间（0 = 不过期，与 FlareSolverr 语义一致）。
+        `proxy` 只在新建时写入（隐式新建的会话继承请求级 proxy）。
+        """
+        with self._lock:
+            now = time.time()
+            self._purge_locked(now)
+            s = self._sessions.get(name)
+            if s is None:
+                if len(self._sessions) >= MAX_SESSIONS:
+                    raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
+                s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
+                self._sessions[name] = s
+            if ttl_minutes and ttl_minutes > 0:
+                s["expires_at"] = now + ttl_minutes * 60.0
+            return dict(s)
+
+    def update(self, name: str, cookies, user_agent: str = "") -> None:
+        """合并写回会话 cookie（(name, domain) 相同的覆盖，其余保留；与 ensure 同一把锁）。"""
+        with self._lock:
+            s = self._sessions.get(name)
+            if s is None:
+                return
+            merged = {(c.get("name", ""), c.get("domain", "")): c
+                      for c in (s.get("cookies") or []) if isinstance(c, dict)}
+            for c in cookies or []:
+                if isinstance(c, dict):
+                    merged[(c.get("name", ""), c.get("domain", ""))] = c
+            s["cookies"] = list(merged.values())
+            if user_agent:
+                s["user_agent"] = user_agent
+
+    def clear(self) -> None:
+        with self._lock:
+            self._sessions.clear()

@@ -1,0 +1,736 @@
+"""FlareSolverr `/v1` 兼容层测试（B-P1-1）。
+
+三层：
+  1. **纯函数**：会话表、信封、proxy 解析、超时换算、cookie 头、solution.cookies 形状；
+  2. **HTTP 契约**：鉴权（Bearer / 独立 x-auth-token）、三个 sessions 命令、
+     request.get（含一次性回放——同 UA 同 cookie 打到本地目标站）、错误信封文案；
+  3. **治理复用**：SSRF 守卫生效（私网目标被拒）、请求后会话 cookie 落表。
+
+回放的目标站是本地 `ThreadingHTTPServer`（离线、零外网）。`allow_private_hosts=True`
+的夹具跳过 SSRF 守卫——专门另起一个严格夹具验证守卫本身。
+"""
+
+from __future__ import annotations
+
+import http.server
+import json
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solver"))
+
+import flaresolverr_compat as fsc  # noqa: E402
+from flaresolverr_compat import FlareSessionStore  # noqa: E402
+import service  # noqa: E402
+from test_service import FakeBrowser, factory_returning, wait_until, UA  # noqa: E402,F401
+
+
+# ─────────────────────────────────────── 1. 纯函数
+
+
+def test_session_store_create_auto_name_and_duplicate():
+    store = FlareSessionStore()
+    sid, created = store.create("")
+    assert sid and created, "空名应生成 uuid"
+    again, created2 = store.create(sid)
+    assert again == sid and created2 is False, "同名已存在 → 不新建"
+    named, created3 = store.create("alpha")
+    assert named == "alpha" and created3 is True
+    assert store.names() == sorted([sid, "alpha"])
+
+
+def test_session_store_ensure_implicitly_creates_like_upstream():
+    """request.get 带不存在的 session → 隐式新建（对齐 FlareSolverr SESSIONS_STORAGE.get）。"""
+    store = FlareSessionStore()
+    sess = store.ensure("ghost")
+    assert sess["proxy"] == "" and sess["cookies"] == []
+    assert store.names() == ["ghost"]
+
+
+def test_session_store_ttl_expires_on_read():
+    store = FlareSessionStore()
+    store.create("ttl")
+    store.ensure("ttl", ttl_minutes=0.0001)   # 6ms 后过期
+    time.sleep(0.05)
+    assert store.names() == [], "过期会话不应列出"
+    sess = store.ensure("ttl")                 # 过期后再 ensure → 新会话（空）
+    assert sess["cookies"] == []
+
+
+def test_session_store_update_does_not_resurrect_dead_session():
+    store = FlareSessionStore()
+    store.update("nope", [{"name": "a"}])     # 不存在的会话 → 静默忽略
+    assert store.names() == []
+
+
+def test_session_store_update_merges_cookies():
+    """连续两次写同一会话：不同 cookie 保留，同 (name, domain) 覆盖，不是整表替换。"""
+    store = FlareSessionStore()
+    store.create("m")
+    store.update("m", [{"name": "a", "value": "1", "domain": "x.com"}])
+    store.update("m", [{"name": "b", "value": "2", "domain": "x.com"},
+                       {"name": "a", "value": "9", "domain": "x.com"}])
+    got = {(c["name"], c["domain"]): c["value"] for c in store.ensure("m")["cookies"]}
+    assert got == {("a", "x.com"): "9", ("b", "x.com"): "2"}
+
+
+def test_session_store_expired_reads_as_absent_everywhere():
+    """TTL 过期后：create 视为新建（不再报 already exists），旧 proxy 不残留。"""
+    store = FlareSessionStore()
+    store.create("e", proxy="http://old:1")
+    store.ensure("e", ttl_minutes=0.0001)
+    time.sleep(0.05)
+    assert store.destroy("e") is False, "过期会话对 destroy 也不存在"
+    store.create("e", proxy="http://new:1")
+    sid, created = store.create("e")
+    assert sid == "e" and created is False
+    assert store.ensure("e")["proxy"] == "http://new:1"
+
+
+def test_session_store_caps_session_count():
+    store = FlareSessionStore()
+    for i in range(fsc.MAX_SESSIONS):
+        store.create(f"s{i}")
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        store.create("one-more")
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        store.ensure("implicit-new")
+    assert store.ensure("s0")["cookies"] == [], "已存在的会话不受上限影响"
+
+
+def test_session_store_ensure_proxy_only_on_create():
+    """隐式新建的会话继承请求级 proxy；已存在的会话不被后来的请求 proxy 覆盖。"""
+    store = FlareSessionStore()
+    assert store.ensure("p", proxy="http://first:1")["proxy"] == "http://first:1"
+    assert store.ensure("p", proxy="http://second:1")["proxy"] == "http://first:1"
+
+
+def test_envelope_shapes():
+    ok = fsc.envelope_ok("Challenge solved!", start_ms=1, session="s",
+                         solution={"url": "u"})
+    assert ok["status"] == "ok" and ok["message"] == "Challenge solved!"
+    assert ok["session"] == "s" and ok["solution"] == {"url": "u"}
+    assert ok["version"] == fsc.FLARE_VERSION and ok["startTimestamp"] == 1
+    err = fsc.envelope_error("boom", start_ms=2)
+    assert err["status"] == "error" and err["message"] == "Error: boom"
+    assert fsc.envelope_error("Error: already", start_ms=2)["message"] == "Error: already"
+
+
+def test_proxy_to_str_variants():
+    assert fsc.proxy_to_str("") == ""
+    assert fsc.proxy_to_str("http://h:1") == "http://h:1"
+    assert fsc.proxy_to_str({"url": "http://h:1", "username": "u", "password": "p"}) == "http://u:p@h:1"
+    assert fsc.proxy_to_str({"url": "http://u:p@h:1"}) == "http://u:p@h:1"
+    assert fsc.proxy_to_str({"url": ""}) == ""
+    assert fsc.proxy_to_str({"url": "http://h:1", "username": "a@corp", "password": "p@ss:w/1"}) \
+        == "http://a%40corp:p%40ss%3Aw%2F1@h:1", "凭据必须 percent-encode，@ : / 不打断 authority"
+
+
+def test_timeout_seconds():
+    assert fsc.timeout_seconds({"maxTimeout": 30000}, 45.0) == 30.0
+    assert fsc.timeout_seconds({}, 45.0) == 45.0
+    assert fsc.timeout_seconds({"maxTimeout": "bad"}, 45.0) == 45.0
+    assert fsc.timeout_seconds({"maxTimeout": -1}, 45.0) == 45.0
+
+
+def test_cookie_header_filters_by_domain():
+    cookies = [
+        {"name": "a", "value": "1", "domain": ".example.com"},
+        {"name": "b", "value": "2", "domain": "other.com"},
+        {"name": "c", "value": "3", "domain": ""},
+    ]
+    assert fsc.cookie_header_for(cookies, "www.example.com") == "a=1; c=3"
+    assert fsc.cookie_header_for(cookies, "example.com") == "a=1; c=3"
+    assert fsc.cookie_header_for(cookies, "other.com") == "b=2; c=3"
+    # 跨 host 重定向用：无 domain 的 cookie 按 host-only 处理，换 host 必须丢掉
+    assert fsc.cookie_header_for(cookies, "other.com", include_domainless=False) == "b=2"
+    assert fsc.cookie_header_for(cookies, "www.example.com", include_domainless=False) == "a=1"
+
+
+def test_solution_cookies_are_camelcase():
+    out = fsc.solution_cookies([
+        {"name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/",
+         "expires": 123.0, "http_only": True, "secure": True, "same_site": "None"},
+    ])
+    assert out == [{
+        "name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/",
+        "expires": 123.0, "httpOnly": True, "secure": True, "sameSite": "None",
+    }]
+
+
+# ─────────────────────────────────────── 2. HTTP 契约（夹具）
+
+
+# 测试客户端打 127.0.0.1：不等环境代理（HTTP_PROXY 在 CI 上可能没配 NO_PROXY=127.0.0.1）
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _post_v1(base: str, payload, *, token: str | None = None, x_auth: str | None = None):
+    data = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    req = urllib.request.Request(f"{base}/v1", data=data, method="POST")
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    if x_auth:
+        req.add_header("x-auth-token", x_auth)
+    try:
+        with _LOCAL_OPENER.open(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode())
+
+
+class _FakeRouter:
+    """只实现 /v1 用到的 `solve(url, timeout, force, want, proxy)`：记下入参并返回固定结果。"""
+
+    def __init__(self, result: dict):
+        self.result = result
+        self.calls: list[dict] = []
+
+    def solve(self, url, timeout=None, force=False, want="", proxy=""):
+        self.calls.append({"url": url, "timeout": timeout, "force": force,
+                           "want": want, "proxy": proxy})
+        return dict(self.result)
+
+
+@pytest.fixture
+def target_site():
+    """本地目标站：模拟「过了盾之后的正常页面」。记下回放请求的 header。"""
+    seen: list[dict] = []
+
+    class _H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            seen.append({k.lower(): v for k, v in self.headers.items()})
+            if self.path == "/redirect-ftp":
+                self.send_response(302)
+                self.send_header("Location", "ftp://example.com/file")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path.startswith("/redirect-to?"):
+                dest = urllib.parse.parse_qs(self.path.split("?", 1)[1]).get("url", [""])[0]
+                self.send_response(302)
+                self.send_header("Location", dest)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path.startswith("/status-404"):
+                body = b"<html>not found</html>"
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Set-Cookie", "__cf_bm=fixture-bm; Path=/")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = b"<html><body>hello protected page</body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            # __cf_bm 让探测（route=auto 同套决策）判为「有 Cloudflare 防护」→ 走求解分支
+            self.send_header("Set-Cookie", "__cf_bm=fixture-bm; Path=/")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):  # noqa: D401
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{srv.server_address[1]}", seen
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def _make_server(*, allow_private_hosts: bool):
+    # 回放目标 127.0.0.1 → cookie 的 domain 也要匹配这个 host
+    cookies = [
+        {"name": "cf_clearance", "value": "CLEARANCE_VALUE", "domain": "127.0.0.1",
+         "path": "/", "expires": time.time() + 1800, "httpOnly": True,
+         "secure": True, "sameSite": "None"},
+        {"name": "__cf_bm", "value": "bm", "domain": "127.0.0.1", "path": "/",
+         "expires": -1, "httpOnly": True, "secure": True, "sameSite": "None"},
+    ]
+    browser = FakeBrowser(cookie_supplier=lambda: [dict(c) for c in cookies])
+    solver = service.Solver(browser_factory=factory_returning(browser),
+                            allow_private_hosts=allow_private_hosts)
+    assert wait_until(lambda: solver.health()[0] == 200)
+    return solver
+
+
+@pytest.fixture
+def flare_server():
+    """allow_private_hosts=True 的服务 + 假浏览器（回放可打本地目标站）。"""
+    solver = _make_server(allow_private_hosts=True)
+    saved = {k: getattr(service.Handler, k, "<unset>") for k in
+             ("solver", "token", "router", "flaresolverr_token")}
+    service.Handler.solver = solver
+    service.Handler.token = "test-token"
+    service.Handler.router = None
+    service.Handler.flaresolverr_token = ""
+    srv = service.Server(("127.0.0.1", 0), service.Handler)
+    th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+    th.start()
+    try:
+        yield f"http://127.0.0.1:{srv.server_address[1]}", solver
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        solver.close()
+        for k, v in saved.items():
+            if v == "<unset>":
+                try:
+                    delattr(service.Handler, k)
+                except AttributeError:
+                    pass
+            else:
+                setattr(service.Handler, k, v)
+
+
+def test_v1_requires_auth(flare_server):
+    base, _ = flare_server
+    status, body = _post_v1(base, {"cmd": "sessions.list"})
+    assert status == 401
+    assert body["error_code"] == "unauthorized"
+
+
+def test_v1_bearer_still_works(flare_server):
+    base, _ = flare_server
+    status, body = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
+    assert status == 200 and body["status"] == "ok"
+    status, _ = _post_v1(base, {"cmd": "sessions.list"}, token="wrong-token")
+    assert status == 401, "错误 Bearer 必须 401"
+
+
+def test_v1_flaresolverr_token_x_auth_token(flare_server):
+    base, _ = flare_server
+    service.Handler.flaresolverr_token = "ft-secret"
+    status, body = _post_v1(base, {"cmd": "sessions.list"}, x_auth="ft-secret")
+    assert status == 200 and body["status"] == "ok", "独立 token 走 x-auth-token 头"
+    status, _ = _post_v1(base, {"cmd": "sessions.list"}, x_auth="wrong")
+    assert status == 401
+    status, _ = _post_v1(base, {"cmd": "sessions.list"})
+    assert status == 401
+    status, _ = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
+    assert status == 200, "Bearer 主 token 在配置独立 token 后仍可用"
+
+
+def test_sessions_create_list_destroy(flare_server):
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": "sessions.create", "session": "s1"}, token="test-token")
+    assert st == 200 and body["status"] == "ok" and body["session"] == "s1"
+    assert body["message"] == "Session created successfully."
+    st, body = _post_v1(base, {"cmd": "sessions.create", "session": "s1"}, token="test-token")
+    assert st == 200 and body["message"] == "Session already exists."
+    st, body = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
+    assert "s1" in body["sessions"]
+    st, body = _post_v1(base, {"cmd": "sessions.destroy", "session": "s1"}, token="test-token")
+    assert st == 200 and body["message"] == "The session has been removed."
+    st, body = _post_v1(base, {"cmd": "sessions.destroy", "session": "s1"}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: The session doesn't exist."
+
+
+def test_sessions_create_generates_name_when_omitted(flare_server):
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": "sessions.create"}, token="test-token")
+    assert st == 200 and body["session"], "没给 session 名 → 生成一个"
+    assert len(body["session"]) >= 8
+
+
+def test_request_get_success_replays_with_same_ua_and_cookie(flare_server, target_site):
+    base, _ = flare_server
+    target, seen = target_site
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target}, token="test-token")
+    assert st == 200, body
+    assert body["status"] == "ok"
+    assert body["message"] == "Challenge solved!"
+    sol = body["solution"]
+    assert sol["url"] == target and sol["status"] == 200
+    assert "hello protected page" in sol["response"]
+    assert sol["userAgent"] == UA
+    names = [c["name"] for c in sol["cookies"]]
+    assert "cf_clearance" in names
+    cl = next(c for c in sol["cookies"] if c["name"] == "cf_clearance")
+    assert cl["httpOnly"] is True and cl["value"] == "CLEARANCE_VALUE"
+    # 回放真的带着同 UA 同 cookie 打到目标站
+    assert seen and seen[-1]["user-agent"] == UA
+    assert "cf_clearance=CLEARANCE_VALUE" in seen[-1].get("cookie", "")
+
+
+def test_request_get_redirect_hop_guard_rejects_non_http(flare_server, target_site):
+    """回放的每一跳都过 guard_hop：非 http(s) 跳转被拒（500 error 信封）。"""
+    base, _ = flare_server
+    target, _ = target_site
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/redirect-ftp"},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert "非 http(s)" in body["message"]
+
+
+def test_request_get_return_only_cookies_skips_replay(flare_server, target_site):
+    base, _ = flare_server
+    target, seen = target_site
+    n = len(seen)
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok"
+    assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
+    assert len(seen) == n, "returnOnlyCookies=true 不应发起回放"
+    assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
+
+
+def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, monkeypatch):
+    """求解 TIMEOUT → 信封文案逐字对齐 FlareSolverr；maxTimeout 秒数被夹到 [5, 300]。"""
+    base, solver = flare_server
+    seen: dict = {}
+
+    def boom(*a, **k):
+        seen.update(k)
+        raise service.SolveError(service.ErrorCode.TIMEOUT, "求解超时", stage="solve")
+
+    monkeypatch.setattr(solver, "solve", boom)
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "maxTimeout": 1000, "returnOnlyCookies": True},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert seen["timeout"] == 5.0, "maxTimeout=1000ms 被夹到下限 5s 后传给求解"
+    # FlareSolverr 实际信封：`Error: ` 前缀 + 上游的 `Error solving the challenge. Timeout after N seconds.`
+    assert body["message"] == "Error: Error solving the challenge. Timeout after 5 seconds."
+
+
+def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
+    """请求级 proxy：求解经 router 透传；回放走同一代理出口（不得直连目标站）。"""
+    base, _ = flare_server
+    target, seen = target_site
+    proxied: list[dict] = []
+
+    class _Proxy(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 —— 代理收到的是绝对 URI
+            proxied.append({"path": self.path,
+                            "headers": {k.lower(): v for k, v in self.headers.items()}})
+            body = b"<html>proxied page</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    psrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Proxy)
+    threading.Thread(target=psrv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    proxy_url = f"http://127.0.0.1:{psrv.server_address[1]}"
+    cookies = [{"name": "cf_clearance", "value": "CLEARANCE_VALUE", "domain": "127.0.0.1",
+                "path": "/", "expires": -1, "http_only": True, "secure": True, "same_site": "None"}]
+    router = _FakeRouter({"user_agent": UA, "cookie_list": cookies})
+    monkeypatch.setattr(service.Handler, "router", router)
+    try:
+        before = len(seen)
+        st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/via-proxy",
+                                   "proxy": proxy_url}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert router.calls and router.calls[0]["proxy"] == proxy_url, "求解必须带同一 proxy"
+        assert body["solution"]["response"] == "<html>proxied page</html>"
+        assert proxied and proxied[0]["path"] == target + "/via-proxy", "回放应发到代理（绝对 URI）"
+        assert proxied[0]["headers"].get("cookie") == "cf_clearance=CLEARANCE_VALUE"
+        assert len(seen) == before, "显式 proxy 下回放不得直连目标站（含 no_proxy/代理例外绕行）"
+
+        # 会话里存的 proxy：request.get 不带 proxy 时沿用
+        st, body = _post_v1(base, {"cmd": "sessions.create", "session": "sp", "proxy": proxy_url},
+                            token="test-token")
+        assert st == 200 and body["status"] == "ok"
+        router.calls.clear()
+        st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/via-session-proxy",
+                                   "session": "sp", "returnOnlyCookies": True}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert router.calls and router.calls[0]["proxy"] == proxy_url, "会话 proxy 应传给求解"
+    finally:
+        psrv.shutdown()
+        psrv.server_close()
+
+
+def test_request_get_proxy_validation_and_replay_scheme(flare_server, monkeypatch):
+    """proxy 校验同 /solve（scheme 白名单）；socks5/https 代理只求解：要回放时求解前就拒。"""
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "proxy": "ftp://h:1", "returnOnlyCookies": True}, token="test-token")
+    assert st == 500 and body["status"] == "error" and "proxy scheme 不支持" in body["message"]
+
+    cookies = [{"name": "cf_clearance", "value": "v", "domain": "127.0.0.1", "path": "/"}]
+    router = _FakeRouter({"user_agent": UA, "cookie_list": cookies})
+    monkeypatch.setattr(service.Handler, "router", router)
+    for bad_proxy in ("socks5://127.0.0.1:1080", "https://127.0.0.1:443"):
+        st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                                   "proxy": bad_proxy}, token="test-token")
+        assert st == 500 and body["status"] == "error" and "回放仅支持 http:// 代理" in body["message"]
+    assert router.calls == [], "回放不支持的代理在求解前就拒绝，不白解一次"
+
+    # 只要凭证（returnOnlyCookies）时 socks5 可用于求解
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "proxy": "socks5://127.0.0.1:1080",
+                               "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert router.calls[0]["proxy"] == "socks5://127.0.0.1:1080", "求解阶段 socks5 原样透传"
+
+
+def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server):
+    """非法 proxy 在 ensure 之前被拒：不留下半成品会话。"""
+    base, solver = flare_server
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "ghost", "proxy": "ftp://h:1",
+                               "returnOnlyCookies": True}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert "ghost" not in solver.flare_sessions.names(), "非法 proxy 不应留下空会话"
+
+
+def test_request_get_implicit_session_inherits_request_proxy(flare_server, monkeypatch):
+    """request.get 隐式新建的会话继承本次请求的 proxy，下次不带 proxy 也走同一出口。"""
+    base, _ = flare_server
+    router = _FakeRouter({"user_agent": UA,
+                          "cookie_list": [{"name": "cf_clearance", "value": "v",
+                                           "domain": "127.0.0.1", "path": "/"}]})
+    monkeypatch.setattr(service.Handler, "router", router)
+    px = "http://127.0.0.1:9999"
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "px1", "proxy": px,
+                               "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    router.calls.clear()
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "px1", "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert router.calls and router.calls[0]["proxy"] == px, "隐式新建会话应继承请求 proxy"
+
+
+def test_request_get_replay_peer_must_be_public_when_direct(flare_server, target_site, monkeypatch):
+    """直连回放（无任何代理）校验实际对端 IP 为公网（同 cf_fetch 的 validate_connected_peer）。"""
+    base, solver = flare_server
+    target, _ = target_site
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    monkeypatch.setattr(solver, "_allow_private_hosts", False)
+    monkeypatch.setattr(solver, "_check_target", lambda host: None)   # 放行入口，专测连接期校验
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/"},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
+
+
+def test_request_get_replay_peer_check_covers_http_error(flare_server, target_site, monkeypatch):
+    """4xx 走 HTTPError 分支也必须做对端校验（错误响应同样可能泄露内网内容）。"""
+    base, solver = flare_server
+    target, _ = target_site
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    monkeypatch.setattr(solver, "_allow_private_hosts", False)
+    monkeypatch.setattr(solver, "_check_target", lambda host: None)
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/status-404"},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
+
+
+def test_request_get_http_error_is_valid_solution(flare_server, target_site):
+    """4xx 是有效 solution：status 原样返回，页面内容进 response。"""
+    base, _ = flare_server
+    target, _ = target_site
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/status-404"},
+                        token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert body["solution"]["status"] == 404
+    assert "not found" in body["solution"]["response"]
+
+
+def test_request_get_unprotected_target_returns_page_without_solving(flare_server, monkeypatch):
+    """无盾站点（探测结论 skip）：FlareSolverr 语义是直接返回页面，不走求解。
+
+    Prowlarr 的 FlareSolverr Test 打 https://prowlarr.servarr.com/v1/ping（无盾）——
+    不探测直接求解会等满 maxTimeout 再报 unsolved，真机冒烟实测 Test 因 500 失败。
+    """
+    base, solver = flare_server
+    seen: list[dict] = []
+
+    class _Plain(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            seen.append({k.lower(): v for k, v in self.headers.items()})
+            body = b"<html>plain site page</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Plain)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+
+    def _no_solve(*a, **k):
+        raise AssertionError("无盾站点不应进入求解")
+
+    monkeypatch.setattr(solver, "solve", _no_solve)
+    try:
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": f"http://127.0.0.1:{srv.server_address[1]}/ping"},
+                            token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert body["solution"]["status"] == 200
+        assert "plain site page" in body["solution"]["response"]
+        assert body["solution"]["cookies"] == []
+        assert seen, "无盾站点也要回放取页面（不能只回空壳）"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_request_get_unsupported_protection_returns_error_envelope(flare_server, monkeypatch):
+    """探测结论为「本服务不支持的防护」（Kasada）→ 立即 error 信封，不白等一个超时。"""
+    base, solver = flare_server
+
+    class _Kasada(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            body = b"<html>kasada protected page</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Kasada)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+
+    def _no_solve(*a, **k):
+        raise AssertionError("不支持的防护不应进入求解")
+
+    monkeypatch.setattr(solver, "solve", _no_solve)
+    try:
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": f"http://127.0.0.1:{srv.server_address[1]}/"},
+                            token="test-token")
+        assert st == 500 and body["status"] == "error", body
+        assert "该站使用的防护本服务不支持" in body["message"]
+        assert "Kasada" in body["message"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_request_get_redirect_cross_host_drops_cookie(flare_server, target_site):
+    """重定向到别的 host：Cookie 头按新 host 重算，cf_clearance 不跨域外带。"""
+    base, _ = flare_server
+    target, seen = target_site
+    hop_seen: list[dict] = []
+
+    class _Hop(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            hop_seen.append({k.lower(): v for k, v in self.headers.items()})
+            body = b"<html>second host</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            # 探测会跟随到第二跳：它也要看起来像「有防护」，否则决策是 skip
+            self.send_header("Set-Cookie", "__cf_bm=hop-bm; Path=/")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    hsrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Hop)
+    threading.Thread(target=hsrv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    try:
+        dest_url = f"http://localhost:{hsrv.server_address[1]}/second"
+        dest = urllib.parse.quote(dest_url, safe="")
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": target + "/redirect-to?url=" + dest},
+                            token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert body["solution"]["response"] == "<html>second host</html>"
+        assert body["solution"]["url"] == dest_url, "solution.url 应为重定向后的最终 URL"
+        assert "cf_clearance=CLEARANCE_VALUE" in seen[-1].get("cookie", ""), "首跳（原 host）应带 cookie"
+        assert hop_seen and "cookie" not in hop_seen[0], "跨 host 跳转不得携带原域 cookie"
+    finally:
+        hsrv.shutdown()
+        hsrv.server_close()
+
+
+def test_request_get_unknown_cmd_and_post_unsupported(flare_server):
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": "bogus.command"}, token="test-token")
+    assert st == 500 and body["status"] == "error" and "Unknown command" in body["message"]
+    st, body = _post_v1(base, {"cmd": "request.post", "url": "http://x/"}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert "request.post" in body["message"]
+
+
+def test_request_get_missing_url(flare_server):
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": "request.get"}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: url is not specified"
+
+
+def test_request_get_unknown_cmd_empty(flare_server):
+    base, _ = flare_server
+    st, body = _post_v1(base, {"cmd": ""}, token="test-token")
+    assert st == 500 and body["status"] == "error" and "Unknown command" in body["message"]
+    st, body = _post_v1(base, ["not", "an", "object"], token="test-token")
+    assert st == 400 and body["error_code"] == "invalid-request", "非对象 JSON → 主服务 400 契约"
+
+
+def test_request_get_session_implicit_create_and_cookie_persist(flare_server, target_site):
+    base, solver = flare_server
+    target, _ = target_site
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target, "session": "sess-a"},
+                        token="test-token")
+    assert st == 200 and body["status"] == "ok" and body["session"] == "sess-a"
+    st, body = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
+    assert "sess-a" in body["sessions"], "request.get 带未知 session → 隐式新建"
+    snap = solver.flare_sessions.ensure("sess-a")
+    assert any(c.get("name") == "cf_clearance" for c in snap["cookies"])
+    assert snap["user_agent"] == UA
+
+
+def test_request_get_ssrf_guard_blocks_private_target():
+    """allow_private_hosts=False 的严格实例：私网目标必须被 SSRF 守卫拒绝。"""
+    solver = _make_server(allow_private_hosts=False)
+    saved = {k: getattr(service.Handler, k, "<unset>") for k in
+             ("solver", "token", "router", "flaresolverr_token")}
+    service.Handler.solver = solver
+    service.Handler.token = "test-token"
+    service.Handler.router = None
+    service.Handler.flaresolverr_token = ""
+    srv = service.Server(("127.0.0.1", 0), service.Handler)
+    th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+    th.start()
+    try:
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:9/"},
+                            token="test-token")
+        assert st == 500 and body["status"] == "error"
+        assert body["message"] == "Error: 目标解析到受限地址（127.0.0.1），已拒绝"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        solver.close()
+        for k, v in saved.items():
+            if v == "<unset>":
+                try:
+                    delattr(service.Handler, k)
+                except AttributeError:
+                    pass
+            else:
+                setattr(service.Handler, k, v)

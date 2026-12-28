@@ -607,6 +607,59 @@ YesCaptcha 的协议里没有 `route` 字段，所以兼容层一律按 `fixed` 
 - 待处理任务上限默认 **64**（`--compat-max-pending`），满了立刻 `ERROR_NO_SLOT_AVAILABLE`；
 - 每个任务跑在守护线程里，进程退出不会挂在上面；`POST /shutdown` 的优雅退出照常生效。
 
+## FlareSolverr 兼容层：`POST /v1`（B-P1-1）
+
+给「客户端代码已经按 FlareSolverr 写好」（Prowlarr、各类 scrape 工具）的场景用的服务端兼容入口。
+求解复用 `/solve` 的同一条链路（SSRF 守卫、缓存、令牌桶、审计），不是第二条求解路径。
+
+| cmd | 作用 |
+|---|---|
+| `sessions.create` | 建会话（可带 `session` 名与 `proxy`）；同名已存在 → `Session already exists.` |
+| `sessions.list` | 列会话名（`sessions` 数组） |
+| `sessions.destroy` | 删会话；不存在 → 500 `Error: The session doesn't exist.` |
+| `request.get` | 求解 + **一次性回放**（同 UA 同 cookie 取目标页填 `solution.response`）；`returnOnlyCookies:true` 跳过回放 |
+| `request.post` | 显式不支持（500 error 信封） |
+
+```bash
+curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"cmd":"request.get","url":"https://protected-site.example/","maxTimeout":60000}'
+```
+
+响应（FlareSolverr 信封，字段集与上游对齐）：
+
+```json
+{"status":"ok","message":"Challenge solved!","startTimestamp":1735000000000,"endTimestamp":1735000020000,
+ "version":"cf-bypass-research",
+ "solution":{"url":"…","status":200,"headers":{…},"response":"<html>…</html>",
+             "cookies":[{"name":"cf_clearance","value":"…","domain":".x.com","path":"/","expires":1735001800.0,
+                         "httpOnly":true,"secure":true,"sameSite":"None"}],
+             "userAgent":"Mozilla/5.0 …","screenshot":null}}
+```
+
+- **业务错误一律 HTTP 500 + `{"status":"error","message":"Error: …"}`**（FlareSolverr 客户端只看信封、不看状态码）。
+  超时信封 `message` 逐字：`Error: Error solving the challenge. Timeout after N seconds.`（`Error: ` 前缀 + 上游超时句）；body 非 JSON 仍按主服务契约 400/413。
+- **鉴权**：默认同其它端点（`Authorization: Bearer`）。启动参数 `--flaresolverr-token <值>`（或环境变量
+  `CF_FLARESOLVERR_TOKEN`）设置后，本端点**额外**接受 `x-auth-token: <该值>` —— FlareSolverr 客户端不发自定义
+  Bearer 头，这是专为它们留的门；Bearer 主 token 仍可用。
+- **会话**：仅进程内内存（重启即失），上限 512 个（超限 500 `Error: Too many sessions (max 512)`）。`request.get` 带不存在的
+  `session` 会**隐式新建**（对齐 FlareSolverr 上游 `SESSIONS_STORAGE.get` 语义），新建时继承本次请求的 `proxy`；
+  `session_ttl_minutes` 读时过期（0=不过期）；cookie 快照随每次 `request.get` 合并进会话
+  （`(name, domain)` 相同才覆盖，并发写不互相冲掉）。
+- **回放边界**：一次性转发（同 UA、同 cookie、同 `proxy` 出口、每跳重定向过 SSRF 守卫且 Cookie 头按新 host 重算，
+  无 domain 的 cookie 只发给原始 host），**不落盘、不缓存**；响应体截断上限 5 MiB；跟随重定向后 `solution.url`
+  是最终 URL。请求级 `proxy` 的校验与求解语义同 `/solve`（`validate_request_proxy`；
+  请求级出口仅 cfsolve 纯协议后端支持）。回放只支持 `http://` 代理；`socks5` / `https` 代理只用于求解
+  （`returnOnlyCookies:true` 时可用；要回放时在求解前就报 error 信封）。直连回放（无显式 proxy 且系统/环境代理
+  都没配）额外校验实际连上的对端 IP 为公网（同 cf_fetch 的 `validate_connected_peer`，防 DNS rebinding；
+  4xx/5xx 同样校验，取不到对端地址 → 拒绝）。
+- **无盾站点**：探测（与 `/solve` 的 `route=auto` 同一套 `probe_protection` + `route.decide`）判定目标没有防护特征时
+  不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；
+  判定为本服务不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。探测只在「无 proxy 且要回放」时做。
+- **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get 的总预算**（求解 + 回放共用）。
+- `GET /` 仍是本服务的只读状态页（**不是** FlareSolverr 的 index 响应）——客户端探测请以 `POST /v1` 为准。
+- 接入步骤（Prowlarr 等）见 `docs/FlareSolverr兼容.md`。
+
 ## GET /audit — 需要 token（v6.3）
 
 读**审计 JSONL 的尾部**（`--audit-log` 写的那个文件）。存在的理由：审计一直在落盘，
@@ -875,6 +928,9 @@ socket 里被当成下一个请求的开头（请求走私/反序列化面），
   存在 DNS rebinding / TOCTOU 窗口（攻击者控制的域名先解析到公网、再解析到内网）。
   当前缓解手段：默认只监听回环 + 强制 Bearer token + 目标白名单在部署侧收窄。
   若要把这一层也堵死，需要把浏览器出口固定到代理（`--proxy`），或用 egress 防火墙按目标 IP 过滤。
+- `POST /v1` 的回放（`_flare_replay`）同用入口 + 每跳 `guard_hop`；**直连**（无显式 proxy 且系统/环境代理
+  都没配）时另校验实际连上的对端 IP 为公网（同 cf_fetch 的 `validate_connected_peer`；4xx/5xx 走 HTTPError
+  分支同样校验，取不到对端地址 → 拒绝），经代理时目标解析在代理侧（与上一条同一窗口）。
 - 这也意味着：**不要把本服务直接暴露到公网**。它设计成"内网 sidecar + 网关调用"。
 
 ### 关于落盘缓存的加密与权限

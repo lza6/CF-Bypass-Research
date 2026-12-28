@@ -162,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
                          "退出时 destroy）。留空=每次请求新建 webdriver（更慢，但不泄漏）")
     ap.add_argument("--flaresolverr", default=os.environ.get("FLARESOLVERR_URL", ""),
                     help="可选兜底后端：自托管 FlareSolverr 兼容服务的地址（例如 http://127.0.0.1:8191）")
+    ap.add_argument("--flaresolverr-token", default=os.environ.get("CF_FLARESOLVERR_TOKEN", ""),
+                    help="FlareSolverr /v1 兼容层的独立鉴权 token（客户端用 x-auth-token 头）。"
+                         "留空=沿用 Bearer 行为；设置后 Bearer 主 token 仍可用")
     args = ap.parse_args(argv)
     if getattr(args, "headed", False) and os.environ.get("CF_SOLVER_ALLOW_HEADED") != "1":
         # 用户硬性要求：自动化浏览器不得出现在屏幕上。headed 需显式 CF_SOLVER_ALLOW_HEADED=1
@@ -242,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     Handler.solver = solver
     Handler.token = token
+    Handler.flaresolverr_token = str(getattr(args, "flaresolverr_token", "") or "").strip()
     Handler.allow_remote_shutdown = bool(args.allow_remote_shutdown)
     Handler.audit_path = (args.audit_log or "").strip()
     if Handler.audit_path:

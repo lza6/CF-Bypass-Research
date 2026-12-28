@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### 新增
+
+- FlareSolverr 服务端兼容层 `POST /v1`（B-P1-1）：`sessions.create/list/destroy` + `request.get`（含一次性回放取页面填 `solution.response`，不落盘不缓存；回放与求解同 UA/同 cookie/同 proxy 出口；`returnOnlyCookies` 跳过回放）；`request.post` 与 `screenshot` 显式不支持。信封/超时文案逐字对齐 FlareSolverr（业务错误一律 HTTP 500 + `status:"error"`）。求解复用 `/solve` 同一条链路（SSRF 守卫/缓存/令牌桶/审计），`maxTimeout` 为整次 request.get 的总预算（缺省 60s）。探测判定目标无防护时不求解、直接回放返回页面（对齐 FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路），判定为不支持的防护时立即报错信封。新启动参数 `--flaresolverr-token`（默认空=沿用 Bearer；设置后 `/v1` 额外接受 `x-auth-token` 头）。新增 `solver/flaresolverr_compat.py`、`tests/test_flaresolverr_compat.py`、`docs/FlareSolverr兼容.md`；`docs/openapi.json` 增 `/v1` 与 `flareTokenAuth`；`docs/API.md` 增一节。
+
 ### 变更
 
 - CI（`.github/workflows/ci.yml`）：12 处 action 引用从可变 tag 钉到 commit SHA（与 `site-ci.yml` 一致；`actions/checkout`/`setup-node`/`upload-artifact` 的 SHA 与站点流水线相同，`ilammy/msvc-dev-cmd` 同为 SHA）。
