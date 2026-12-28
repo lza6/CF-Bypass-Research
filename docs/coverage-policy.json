@@ -229,6 +229,10 @@
       "min": 90,
       "why": "GET /logs 的对外可读数据源；白名单漏一个字段就是信息泄露，必须高覆盖"
     },
+    "solver/flaresolverr_compat.py": {
+      "min": 90,
+      "why": "FlareSolverr /v1 兼容层：命令分发/信封文案/会话与一次性回放；信封字段或文案错一个字客户端就静默断开（tests/test_flaresolverr_compat.py 37 用例，实测 95.4）"
+    },
     "solver/metrics.py": {
       "min": 94,
       "why": "Prometheus 文本渲染；指标说谎比没有指标更坏"

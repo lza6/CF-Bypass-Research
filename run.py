@@ -581,7 +581,7 @@ def cmd_review(a):
         # 万盾嫁接层（multicaptcha/compat）是本批的安全修复本体，必须有人审；
         # 早先只列 service.py，它们一直在所有领域之外（第 11 轮未归属告警抓到）。
         ("service", ["solver/service.py", "solver/multicaptcha.py",
-                     "solver/compat.py"]),
+                     "solver/compat.py", "solver/flaresolverr_compat.py"]),
         ("ui", ["solver/statuspage.py", "solver/console_html.py",
                 "solver/ui_tokens.py", "solver/_page_common.py"]),
         ("core-detect", ["solver/detect.py"]),
@@ -640,7 +640,8 @@ def cmd_review(a):
                      "tests/test_captcha_pure.py", "tests/test_captchas_offline.py",
                      "tests/test_primitive_gap.py", "tests/test_proxypool.py",
                      "tests/test_record_traffic.py", "tests/test_stealth.py",
-                     "tests/test_strategies.py", "tests/test_properties.py"]),
+                     "tests/test_strategies.py", "tests/test_properties.py",
+                     "tests/test_flaresolverr_compat.py"]),
     ]
     # 分域复审只看到切片：测试域看不到同批生产改动、站点域看不到脚本归属。
     # 把这类事实约束随 diff 一并传给复审进程，避免把"切片里没有"误报成 P1。
@@ -649,7 +650,9 @@ def cmd_review(a):
             "本域只列测试文件；它们覆盖的生产改动（arkose url/page_url、verify_payload 透传、"
             "post_fetch/pre_actions 形状 400、check_target SSRF 守卫与 handle_compat_bypass 接线）"
             "位于同一提交范围的 solver/multicaptcha.py、solver/compat.py、solver/service.py，"
-            "属 service 域，已另行复审。pydoll_backend.py 的 go_to(timeout=) 秒级修正属 "
+            "属 service 域，已另行复审。同一提交范围新增的 FlareSolverr /v1 兼容层 "
+            "solver/flaresolverr_compat.py 与 tests/test_flaresolverr_compat.py 对应，属 service "
+            "域，也已另行复审。pydoll_backend.py 的 go_to(timeout=) 秒级修正属 "
             "core-runtime 域，已另行复审；pydoll 3.0.0 契约：go_to timeout 与 "
             "time_to_wait_captcha 均以秒计。"
         ),
@@ -663,8 +666,8 @@ def cmd_review(a):
             "使用；根目录 scripts/ 属于 scripts 域。"
         ),
         "runtime-go": (
-            "docker-compose.yml 与 Dockerfile 的镜像 tag 6.9.1 属 v6.9.1 发版同批版本 bump："
-            "git tag v6.9.1、CHANGELOG [6.9.1]、docs/facts.json version 6.9.1 都在 v6.9.0..HEAD "
+            "docker-compose.yml 与 Dockerfile 的镜像 tag 6.10.0 属 v6.10.0 发版同批版本 bump："
+            "git tag v6.10.0、CHANGELOG [6.10.0]、docs/facts.json version 6.10.0 都在 v6.9.1..HEAD "
             "范围内，只是不在本域切片里。"
         ),
     }
