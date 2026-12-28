@@ -656,7 +656,9 @@ curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
 - **无盾站点**：探测（与 `/solve` 的 `route=auto` 同一套 `probe_protection` + `route.decide`）判定目标没有防护特征时
   不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；
   判定为本服务不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。探测只在「无 proxy 且要回放」时做。
-- **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get 的总预算**（求解 + 回放共用）。
+- **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get 的总预算**
+  （探测 + 求解 + 回放共用；探测耗时从求解预算里扣）。求解成功但预算在回放前用尽时跳过回放，
+  按 `returnOnlyCookies` 的形状返回已解出的凭证（`solution.response` 为空串），不丢弃结果。
 - `GET /` 仍是本服务的只读状态页（**不是** FlareSolverr 的 index 响应）——客户端探测请以 `POST /v1` 为准。
 - 接入步骤（Prowlarr 等）见 `docs/FlareSolverr兼容.md`。
 

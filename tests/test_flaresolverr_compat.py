@@ -398,7 +398,7 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
 
 
-def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, monkeypatch):
+def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_site, monkeypatch):
     """求解 TIMEOUT → 信封文案逐字对齐 FlareSolverr；maxTimeout 秒数被夹到 [5, 300]。"""
     base, solver = flare_server
     seen: dict = {}
@@ -422,6 +422,37 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, monkeypa
     assert st == 500 and body["status"] == "error"
     assert seen["timeout"] == 300.0, "maxTimeout=600000ms 被夹到上限 300s 后传给求解"
     assert body["message"] == "Error: Error solving the challenge. Timeout after 300 seconds."
+    # maxTimeout 是整次 request.get 的总预算：探测花掉的时间要从求解预算里扣下来，
+    # 不是探测与求解各拿一份满额（探测受 8s 上限，5s 预算里它最多吃掉 5s）。
+    def slow_probe(_self, url, timeout):
+        time.sleep(1.0)
+        return None
+
+    monkeypatch.setattr(service.Handler, "_probe_for_route", slow_probe)
+    router = _FakeRouter({"user_agent": UA, "cookie_list": []})
+    monkeypatch.setattr(service.Handler, "router", router)
+    target, _ = target_site
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "maxTimeout": 5000}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert router.calls and 3.0 < router.calls[0]["timeout"] < 5.0, \
+        "探测耗时（1s）应从 5s 总预算里扣除再传给求解，而不是各拿满额"
+
+    # 求解成功但总预算已在回放前用尽：不丢弃已解出的凭证 —— 按 returnOnlyCookies 的
+    # 形状回（response 空串），而不是解完之后再报 TIMEOUT
+    class _ExhaustingRouter:
+        def solve(self, *a, **k):
+            time.sleep(4.5)
+            return {"user_agent": UA, "cookie_list": [
+                {"name": "cf_clearance", "value": "CLEARANCE_VALUE",
+                 "domain": "127.0.0.1", "path": "/"}]}
+
+    monkeypatch.setattr(service.Handler, "router", _ExhaustingRouter())
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "maxTimeout": 5000}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert body["solution"]["response"] == "", "预算用尽于回放前：跳过回放、保留凭证"
+    assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
 
 
 def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
@@ -545,7 +576,7 @@ def test_request_get_implicit_session_inherits_request_proxy(flare_server, monke
 def test_request_get_replay_peer_must_be_public_when_direct(flare_server, target_site, monkeypatch):
     """直连回放（无任何代理）校验实际对端 IP 为公网（同 cf_fetch 的 validate_connected_peer）。"""
     base, solver = flare_server
-    target, _ = target_site
+    target, seen = target_site
     monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
     monkeypatch.setattr(solver, "_allow_private_hosts", False)
     monkeypatch.setattr(solver, "_check_target", lambda host: None)   # 放行入口，专测连接期校验
@@ -553,6 +584,7 @@ def test_request_get_replay_peer_must_be_public_when_direct(flare_server, target
                         token="test-token")
     assert st == 500 and body["status"] == "error"
     assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
+    assert seen == [], "对端校验在连接期（请求字节发出前）：非公网对端收不到任何请求"
 
 
 def test_request_get_replay_peer_check_covers_http_error(flare_server, target_site, monkeypatch):

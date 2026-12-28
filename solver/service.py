@@ -3375,8 +3375,11 @@ class Handler(BaseHTTPRequestHandler):
         # 只对「无 proxy 且要回放」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏
         # 同出口承诺）；returnOnlyCookies 不需要页面，保持原链路。
         no_challenge = False
+        probe_spent = 0.0
         if not only_cookies and not proxy:
+            probe_started = time.monotonic()
             det = self._probe_for_route(url, timeout=timeout_s)
+            probe_spent = time.monotonic() - probe_started
             dec = route_decide(det, "auto") if det is not None else None
             if dec is not None and dec.action == ROUTE_SKIP:
                 no_challenge = True
@@ -3385,13 +3388,19 @@ class Handler(BaseHTTPRequestHandler):
         if no_challenge:
             # 无盾：不需要 clearance，也不碰求解后端（不烧缓存/令牌桶）
             result = {"user_agent": self.solver.probe_user_agent(), "cookie_list": []}
-        elif self.router is not None:
-            result = self.router.solve(url, timeout=timeout_s, force=False,
-                                       want="clearance", proxy=proxy)
         else:
-            if proxy:
-                raise FlareError("没有支持请求级 proxy 的后端（请求级 proxy 仅 cfsolve 纯协议后端支持）")
-            result = self.solver.solve(url, timeout=timeout_s, force=False, want="clearance")
+            # maxTimeout 是整次 request.get 的总预算：探测用掉多少，求解只剩剩余
+            solve_timeout = timeout_s - probe_spent
+            if solve_timeout <= 0:
+                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
+                                 stage="solve")
+            if self.router is not None:
+                result = self.router.solve(url, timeout=solve_timeout, force=False,
+                                           want="clearance", proxy=proxy)
+            else:
+                if proxy:
+                    raise FlareError("没有支持请求级 proxy 的后端（请求级 proxy 仅 cfsolve 纯协议后端支持）")
+                result = self.solver.solve(url, timeout=solve_timeout, force=False, want="clearance")
 
         ua = str(result.get("user_agent") or "")
         cookie_list = result.get("cookie_list") or []
@@ -3416,8 +3425,10 @@ class Handler(BaseHTTPRequestHandler):
         if not only_cookies:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
-                                 stage="solve")
+                # 凭证已经解出来了：预算在回放前用尽时不丢弃它——按 returnOnlyCookies
+                # 的形状返回（response 空串），调用方可凭同一 session 重试取页面
+                return envelope_ok("Challenge solved!", start_ms=started_ms,
+                                   session=session_name, solution=solution)
             extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
             status, headers, text, final_url = self._flare_replay(
                 url, cookie_list, ua, remaining, extra, proxy)
@@ -3435,9 +3446,10 @@ class Handler(BaseHTTPRequestHandler):
         每一跳重定向都过 `guard_hop`（与 /detect 同一道守卫：非 http(s) 拒绝、
         blocked 拒绝、unresolvable 放行）；跳到别的 host 时 Cookie 头按新 host 重算
         （cf_clearance 不跨域外带；无 domain 的 cookie 也只认原始 host）。直连（无显式
-        proxy 且系统/环境代理都没配）时再校验**实际连上的对端 IP** 是公网（同 cf_fetch 的
-        validate_connected_peer，防 DNS rebinding：守卫解析时是公网、连接时再解析成内网），
-        取不到对端地址就拒绝（fail closed）。
+        proxy 且环境代理没配、或对本 host 被 proxy_bypass 绕过）时在**连接期**（connect()
+        返回后、请求字节发出前）校验**实际连上的对端 IP** 是公网（同 cf_fetch 的
+        validate_connected_peer，防 DNS rebinding：守卫解析时是公网、连接时再解析成内网；
+        每一跳重定向各开新连接、逐跳都查），取不到对端地址就拒绝（fail closed）。
         `proxy` 由调用方保证是 http://（socks/https 代理在求解前就被拒）。
         4xx/5xx 也是有效 solution（上游 status 原样返回）；网络层失败映射为 TRANSPORT，
         超时映射为 TIMEOUT（信封文案与求解超时一致）。返回 (status, headers, body, final_url)。
@@ -3470,24 +3482,16 @@ class Handler(BaseHTTPRequestHandler):
 
         solver = self.solver
         env_proxies = urllib.request.getproxies()
-        direct_only = not proxy and not (
-            env_proxies.get("http") or env_proxies.get("https") or env_proxies.get("all")
-        )
+        env_proxy = (env_proxies.get("http") or env_proxies.get("https")
+                     or env_proxies.get("all") or "")
+        # 本次连接会不会真的走代理：环境代理存在但对本 host 被 proxy_bypass 绕过时仍是直连
+        direct_only = not proxy and (not env_proxy or bool(urllib.request.proxy_bypass(host)))
+        peer_check = direct_only and not solver._allow_private_hosts
 
-        def _check_peer(resp) -> None:
-            """直连时校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。
-
-            两种响应对象形状：成功响应 socket 在 `resp.fp.raw._sock`；HTTPError 包着一个
-            http.client.HTTPResponse（`e.fp`），socket 在 `e.fp.fp.raw._sock`。
-            """
-            if not direct_only or solver._allow_private_hosts:
-                return
-            fp = getattr(resp, "fp", None)
+        def _assert_peer_sock(sock) -> None:
+            """校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。"""
             try:
-                raw = getattr(fp, "raw", None)
-                if raw is None:
-                    raw = getattr(getattr(fp, "fp", None), "raw", None)
-                peer = raw._sock.getpeername()[0]
+                peer = sock.getpeername()[0]
                 ip = ipaddress.ip_address(peer)
             except (AttributeError, OSError, IndexError, TypeError, ValueError) as e:
                 raise SolveError(ErrorCode.INVALID_REQUEST,
@@ -3495,6 +3499,50 @@ class Handler(BaseHTTPRequestHandler):
             if not ip.is_global:
                 raise SolveError(ErrorCode.INVALID_REQUEST,
                                  f"回放实际连到了非公网地址：{peer}", stage="validate")
+
+        def _check_peer(resp) -> None:
+            """直连时校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。
+
+            连接期已在 `connect()` 里拦过（_PeerChecked*Connection，请求字节发出之前）；
+            这里对响应再查一遍，兜住 HTTPError 分支的响应对象形状。
+            两种响应对象形状：成功响应 socket 在 `resp.fp.raw._sock`；HTTPError 包着一个
+            http.client.HTTPResponse（`e.fp`），socket 在 `e.fp.fp.raw._sock`。
+            """
+            if not peer_check:
+                return
+            fp = getattr(resp, "fp", None)
+            try:
+                raw = getattr(fp, "raw", None)
+                if raw is None:
+                    raw = getattr(getattr(fp, "fp", None), "raw", None)
+                sock = raw._sock
+            except (AttributeError, IndexError, TypeError) as e:
+                raise SolveError(ErrorCode.INVALID_REQUEST,
+                                 "无法确认回放对端地址，已拒绝", stage="validate") from e
+            _assert_peer_sock(sock)
+
+        class _PeerCheckedHTTPConnection(http.client.HTTPConnection):
+            """连接期对端校验：connect() 返回后、请求字节发出前就查（防 DNS rebinding 盲打）。"""
+
+            def connect(self):
+                super().connect()
+                if peer_check:
+                    _assert_peer_sock(self.sock)
+
+        class _PeerCheckedHTTPSConnection(http.client.HTTPSConnection):
+            def connect(self):
+                super().connect()
+                if peer_check:
+                    _assert_peer_sock(self.sock)
+
+        class _PeerCheckedHTTPHandler(urllib.request.HTTPHandler):
+            def http_open(self, req):
+                return self.do_open(_PeerCheckedHTTPConnection, req)
+
+        class _PeerCheckedHTTPSHandler(urllib.request.HTTPSHandler):
+            def https_open(self, req):
+                return self.do_open(_PeerCheckedHTTPSConnection, req,
+                                    context=self._context)
 
         class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -3529,6 +3577,10 @@ class Handler(BaseHTTPRequestHandler):
         handlers: list = [_GuardedRedirect]
         if proxy:
             handlers.append(_ForcedProxy({"http": proxy, "https": proxy}))
+        else:
+            # 无显式 proxy：连接类换成带对端校验的版本。每一跳重定向各开一条新连接，
+            # 逐跳生效（connect 时就查，请求字节还没发出去）。
+            handlers += [_PeerCheckedHTTPHandler(), _PeerCheckedHTTPSHandler()]
         opener = urllib.request.build_opener(*handlers)
         req = urllib.request.Request(url, method="GET")
         if ua:

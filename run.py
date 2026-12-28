@@ -650,17 +650,22 @@ def cmd_review(a):
             "本域只列 solver/service.py、solver/multicaptcha.py、solver/compat.py、"
             "solver/flaresolverr_compat.py。FlareSolverr /v1 的独立鉴权由两半拼成："
             "solver/bootstrap.py（core-runtime 域）解析 --flaresolverr-token 并赋值 "
-            "Handler.flaresolverr_token；solver/service.py::_authorized_flare 在请求时用 "
-            "secrets.compare_digest 比对 x-auth-token，未配置时回落 Bearer 的 _authorized。"
+            "Handler.flaresolverr_token；solver/service.py::_authorized_flare 在请求时让 "
+            "flaresolverr_token 非空且 x-auth-token 命中才直接 True，其余所有情况（未带、"
+            "不匹配、未配置）都落到 self._authorized() 的 Bearer 主 token 校验 —— 主 token "
+            "始终可用（与 --flaresolverr-token 的 help 文案一致）。"
             "bootstrap.py 那一半与 tests/test_flaresolverr_compat.py 的 HTTP 用例属别的域"
             "（core-runtime / tests-b），已另行复审。"
         ),
         "core-runtime": (
             "本域只列 prewarm/auth/bootstrap/backends/errors/pydoll_backend。"
             "Handler.flaresolverr_token 的消费方在 solver/service.py::_authorized_flare"
-            "（service 域）：用 secrets.compare_digest 比对 x-auth-token 与 flaresolverr_token，"
-            "未配置时回落 Bearer 鉴权；HTTP 用例在 tests/test_flaresolverr_compat.py "
-            "::test_v1_flaresolverr_token_x_auth_token（tests-b 域）。消费侧与用例属别的域，已另行复审。"
+            "（service 域）：flaresolverr_token 非空且 x-auth-token 命中才直接 True，"
+            "其余所有情况（未带、不匹配、未配置）都落到 Bearer 主 token 的 _authorized() —— "
+            "所以 --flaresolverr-token 的 help「设置后 Bearer 主 token 仍可用」与实现一致；"
+            "HTTP 用例 tests/test_flaresolverr_compat.py::test_v1_flaresolverr_token_x_auth_token "
+            "断言三态：独立 token 过、错 token 401、主 token 200（tests-b 域）。"
+            "消费侧与用例属别的域，已另行复审。"
         ),
         "tests-b": (
             "本域只列测试文件；它们覆盖的生产改动（arkose url/page_url、verify_payload 透传、"

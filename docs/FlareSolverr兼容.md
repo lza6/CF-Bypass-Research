@@ -59,7 +59,8 @@ FlareSolverr 客户端（Prowlarr 等）**不会发送自定义 `Authorization: 
 5. 保存后点 Test：Prowlarr 会打 `POST /v1`（`request.get` 或 `sessions.list`）。
 6. 首次冷求解 15–25 秒属正常（浏览器后端）；命中缓存后秒级。
 7. 若索引器报超时，把 FlareSolverr 超时调大（≥ 60000ms）；`maxTimeout` 缺省 60000、换算为秒并夹到 [5, 300]，
-   是整次 `request.get`（求解 + 回放）的总预算。
+   是整次 `request.get` 的总预算（探测 + 求解 + 回放共用，探测耗时会从求解预算里扣）。求解成功但预算在
+   回放前用尽时，跳过回放、按 `returnOnlyCookies` 的形状返回已解出的凭证（`solution.response` 为空串）。
 8. 同一个 Prowlarr 常用于多个索引器 → 可开 `session` 复用（`sessions.create` 后请求带同名 session）。
 9. 排障：本服务 `/logs?lines=50`（Bearer）看最近事件，`event=flare_v1` 为兼容层请求。
 
