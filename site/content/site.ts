@@ -440,7 +440,7 @@ const zh: Dict = {
       {
         version: "6.10.0",
         date: "2026-12-28",
-        body: "新增 FlareSolverr 服务端兼容层 POST /v1：sessions.create/list/destroy 与 request.get（一次性回放取页面填 solution.response，不落盘不缓存；request.post 与 screenshot 显式不支持；信封与超时文案对齐 FlareSolverr；--flaresolverr-token 提供独立鉴权头）；Prowlarr 3.2.1 真机冒烟通过。修复 pydoll 导航超时单位错（go_to 的秒被当毫秒，默认预算实为 35000s）。CI 12 处 action 钉 40 位 commit SHA；覆盖率策略登记 flaresolverr_compat（min 90）。验收：pytest 1503 项（1495 passed / 8 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
+        body: "新增 FlareSolverr 服务端兼容层 POST /v1：sessions.create/list/destroy 与 request.get（一次性回放取页面填 solution.response，不落盘不缓存；request.post 与 screenshot 显式不支持；信封与超时文案对齐 FlareSolverr；--flaresolverr-token 提供独立鉴权头）；Prowlarr 3.2.1 真机冒烟通过。修复 pydoll 导航超时单位错（毫秒值传给以秒计的 go_to，35s 默认预算实为 35000 秒）。CI 12 处 action 钉 40 位 commit SHA；覆盖率策略登记 flaresolverr_compat（min 90）。验收：pytest 1503 项（1495 passed / 8 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
       },
       {
         version: "6.9.1",
@@ -862,7 +862,7 @@ const en: Dict = {
       {
         version: "6.10.0",
         date: "2026-12-28",
-        body: "Added the FlareSolverr server-side compat layer POST /v1: sessions.create/list/destroy and request.get (one-shot replay fills solution.response, never persisted or cached; request.post and screenshot are explicitly unsupported; envelopes and timeout wording match FlareSolverr; --flaresolverr-token adds a separate auth header); Prowlarr 3.2.1 real-machine smoke passed. Fixed the pydoll navigation timeout unit bug (go_to seconds passed as milliseconds, turning the default budget into 35000s). Pinned 12 CI action references to 40-char commit SHAs; registered flaresolverr_compat in the coverage policy (min 90). Acceptance: 1503 pytest cases (1495 passed / 8 skipped) / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
+        body: "Added the FlareSolverr server-side compat layer POST /v1: sessions.create/list/destroy and request.get (one-shot replay fills solution.response, never persisted or cached; request.post and screenshot are explicitly unsupported; envelopes and timeout wording match FlareSolverr; --flaresolverr-token adds a separate auth header); Prowlarr 3.2.1 real-machine smoke passed. Fixed the pydoll navigation timeout unit bug (a millisecond value passed to the seconds-based go_to, turning the 35s default budget into 35000 seconds). Pinned 12 CI action references to 40-char commit SHAs; registered flaresolverr_compat in the coverage policy (min 90). Acceptance: 1503 pytest cases (1495 passed / 8 skipped) / E2E 40 / real calls 46 / UI 70 / independent review PASS.",
       },
       {
         version: "6.9.1",
