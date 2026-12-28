@@ -3473,20 +3473,17 @@ class Handler(BaseHTTPRequestHandler):
                 if isinstance(c, dict) and c.get("name")
             )
 
-        def _cookie_for(hop_host: str) -> str:
+        def _cookie_for(hop_url: str) -> str:
+            hop = urlsplit(hop_url)
+            hop_host = (hop.hostname or "").lower()
             parts = [cookie_header_for(cookie_list, hop_host,
-                                       include_domainless=(hop_host == host))]
+                                       include_domainless=(hop_host == host),
+                                       scheme=hop.scheme, path=hop.path or "/")]
             if extra_header and hop_host == host:
                 parts.append(extra_header)
             return "; ".join(p for p in parts if p)
 
         solver = self.solver
-        env_proxies = urllib.request.getproxies()
-        env_proxy = (env_proxies.get("http") or env_proxies.get("https")
-                     or env_proxies.get("all") or "")
-        # 本次连接会不会真的走代理：环境代理存在但对本 host 被 proxy_bypass 绕过时仍是直连
-        direct_only = not proxy and (not env_proxy or bool(urllib.request.proxy_bypass(host)))
-        peer_check = direct_only and not solver._allow_private_hosts
 
         def _assert_peer_sock(sock) -> None:
             """校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。"""
@@ -3500,58 +3497,45 @@ class Handler(BaseHTTPRequestHandler):
                 raise SolveError(ErrorCode.INVALID_REQUEST,
                                  f"回放实际连到了非公网地址：{peer}", stage="validate")
 
-        def _check_peer(resp) -> None:
-            """直连时校验实际连上的对端 IP 是公网；取不到对端地址就拒绝（fail closed）。
-
-            连接期已在 `connect()` 里拦过（_PeerChecked*Connection，请求字节发出之前）；
-            这里对响应再查一遍，兜住 HTTPError 分支的响应对象形状。
-            两种响应对象形状：成功响应 socket 在 `resp.fp.raw._sock`；HTTPError 包着一个
-            http.client.HTTPResponse（`e.fp`），socket 在 `e.fp.fp.raw._sock`。
-            """
-            if not peer_check:
-                return
-            fp = getattr(resp, "fp", None)
-            try:
-                raw = getattr(fp, "raw", None)
-                if raw is None:
-                    raw = getattr(getattr(fp, "fp", None), "raw", None)
-                sock = raw._sock
-            except (AttributeError, IndexError, TypeError) as e:
-                raise SolveError(ErrorCode.INVALID_REQUEST,
-                                 "无法确认回放对端地址，已拒绝", stage="validate") from e
-            _assert_peer_sock(sock)
+        def _request_uses_proxy(req) -> bool:
+            """这一跳 urllib 是否真的走代理：ProxyHandler 生效后连接目标换成代理
+            （http 目标 selector=绝对 URL；https 目标 _tunnel_host 设成原始 host）。"""
+            return req.selector == req.full_url or bool(getattr(req, "_tunnel_host", None))
 
         class _PeerCheckedHTTPConnection(http.client.HTTPConnection):
-            """连接期对端校验：connect() 返回后、请求字节发出前就查（防 DNS rebinding 盲打）。"""
+            """直连连接在 connect() 返回后、请求字节发出前校验对端 IP（防 DNS rebinding 盲打）。"""
 
             def connect(self):
                 super().connect()
-                if peer_check:
-                    _assert_peer_sock(self.sock)
+                _assert_peer_sock(self.sock)
 
         class _PeerCheckedHTTPSConnection(http.client.HTTPSConnection):
             def connect(self):
                 super().connect()
-                if peer_check:
-                    _assert_peer_sock(self.sock)
+                _assert_peer_sock(self.sock)
 
-        class _PeerCheckedHTTPHandler(urllib.request.HTTPHandler):
+        class _PeerAwareHTTPHandler(urllib.request.HTTPHandler):
+            """逐跳判定：这一跳真直连（没被 ProxyHandler 接管）才用带对端校验的连接类。"""
+
             def http_open(self, req):
-                return self.do_open(_PeerCheckedHTTPConnection, req)
+                direct = not solver._allow_private_hosts and not _request_uses_proxy(req)
+                klass = _PeerCheckedHTTPConnection if direct else http.client.HTTPConnection
+                return self.do_open(klass, req)
 
-        class _PeerCheckedHTTPSHandler(urllib.request.HTTPSHandler):
+        class _PeerAwareHTTPSHandler(urllib.request.HTTPSHandler):
             def https_open(self, req):
-                return self.do_open(_PeerCheckedHTTPSConnection, req,
-                                    context=self._context)
+                direct = not solver._allow_private_hosts and not _request_uses_proxy(req)
+                klass = _PeerCheckedHTTPSConnection if direct else http.client.HTTPSConnection
+                return self.do_open(klass, req, context=self._context)
 
         class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 solver.guard_hop(newurl)
                 new = super().redirect_request(req, fp, code, msg, headers, newurl)
                 if new is not None:
-                    # urllib 默认把 Cookie 头原样带给重定向目标 —— 按新 host 重算，不跨域外带。
+                    # urllib 默认把 Cookie 头原样带给重定向目标 —— 按新 URL 重算，不跨域外带。
                     new.remove_header("Cookie")
-                    hop_cookie = _cookie_for(host_of(newurl))
+                    hop_cookie = _cookie_for(newurl)
                     if hop_cookie:
                         new.add_header("Cookie", hop_cookie)
                 return new
@@ -3577,15 +3561,14 @@ class Handler(BaseHTTPRequestHandler):
         handlers: list = [_GuardedRedirect]
         if proxy:
             handlers.append(_ForcedProxy({"http": proxy, "https": proxy}))
-        else:
-            # 无显式 proxy：连接类换成带对端校验的版本。每一跳重定向各开一条新连接，
-            # 逐跳生效（connect 时就查，请求字节还没发出去）。
-            handlers += [_PeerCheckedHTTPHandler(), _PeerCheckedHTTPSHandler()]
+        # 直连的连接在 connect() 就校验对端；被 ProxyHandler 接管的请求（显式/环境代理）
+        # 由 _PeerAware*Handler 逐跳判定、跳过校验。每一跳重定向各开一条新连接。
+        handlers += [_PeerAwareHTTPHandler(), _PeerAwareHTTPSHandler()]
         opener = urllib.request.build_opener(*handlers)
         req = urllib.request.Request(url, method="GET")
         if ua:
             req.add_header("User-Agent", ua)
-        cookie_header = _cookie_for(host)
+        cookie_header = _cookie_for(url)
         if cookie_header:
             req.add_header("Cookie", cookie_header)
         status = 0
@@ -3595,7 +3578,6 @@ class Handler(BaseHTTPRequestHandler):
         try:
             resp = opener.open(req, timeout=timeout)
             try:
-                _check_peer(resp)
                 status = resp.status
                 hdrs = dict(resp.headers.items())
                 text = _read_bounded(resp, MAX_REPLAY_BYTES, deadline)
@@ -3604,7 +3586,6 @@ class Handler(BaseHTTPRequestHandler):
                 resp.close()
         except urllib.error.HTTPError as e:
             try:
-                _check_peer(e)
                 status = e.code
                 hdrs = dict(e.headers.items()) if e.headers else {}
                 text = _read_bounded(e, MAX_REPLAY_BYTES, deadline)

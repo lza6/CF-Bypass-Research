@@ -30,7 +30,7 @@ from __future__ import annotations
 import threading
 import time
 import uuid
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 # ── 命令字（与 FlareSolverr /v1 的 cmd 字段一致）────────────────────
 CMD_SESSIONS_CREATE = "sessions.create"
@@ -100,10 +100,14 @@ def proxy_to_str(proxy) -> str:
             return ""
         user = str(proxy.get("username") or "")
         pwd = str(proxy.get("password") or "")
-        if user and "@" not in url.split("://", 1)[-1].split("/", 1)[0]:
-            scheme, sep, rest = url.partition("://")
-            if sep:
-                return f"{scheme}://{quote(user, safe='')}:{quote(pwd, safe='')}@{rest}"
+        # 只在 authority 段（netloc）查是否已有 userinfo：@ 出现在查询串/路径里不算
+        try:
+            has_userinfo = "@" in urlsplit(url).netloc
+        except ValueError:
+            has_userinfo = True
+        if user and "://" in url and not has_userinfo:
+            scheme, _, rest = url.partition("://")
+            return f"{scheme}://{quote(user, safe='')}:{quote(pwd, safe='')}@{rest}"
         return url
     return ""
 
@@ -122,11 +126,25 @@ def timeout_seconds(payload: dict, default: float) -> float:
     return ms / 1000.0
 
 
-def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = True) -> str:
+def _cookie_path_matches(req_path: str, cookie_path: str) -> bool:
+    """RFC 6265 §5.1.4 path-match：cookie path 是请求路径的段前缀。"""
+    if not cookie_path.startswith("/"):
+        return False
+    if req_path == cookie_path:
+        return True
+    if not req_path.startswith(cookie_path):
+        return False
+    return cookie_path.endswith("/") or req_path[len(cookie_path)] == "/"
+
+
+def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = True,
+                      scheme: str = "", path: str = "") -> str:
     """结构化 cookie_list 按域过滤成 Cookie 请求头（gocfsolve `CookieHeaderFor` 的等价物）。
 
     `include_domainless`：没有 domain 的 cookie 按 host-only 处理——只认首个请求 host（True）；
     跨 host 重定向时置 False 丢掉，不把域不明的 cookie 带给别的 host。
+    `scheme` / `path`：给了就按 RFC 6265 作用域过滤——`secure` cookie 只走 https，
+    `path` 不匹配的 cookie 不发（cookie path 是请求路径的段前缀）。
     """
     host = (host or "").lower().rstrip(".")
     out = []
@@ -141,6 +159,10 @@ def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = True
             if host and not (host == dom or host.endswith("." + dom)):
                 continue
         elif not include_domainless:
+            continue
+        if scheme and scheme.lower() != "https" and c.get("secure"):
+            continue
+        if path and not _cookie_path_matches(path, str(c.get("path") or "/")):
             continue
         out.append(f"{name}={c.get('value', '')}")
     return "; ".join(out)

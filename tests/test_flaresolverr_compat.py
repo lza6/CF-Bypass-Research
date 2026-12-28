@@ -157,6 +157,16 @@ def test_cookie_header_filters_by_domain():
     assert fsc.cookie_header_for(cookies, "other.com") == "b=2; c=3"
     # 跨 host 重定向用：无 domain 的 cookie 按 host-only 处理，换 host 必须丢掉
     assert fsc.cookie_header_for(cookies, "other.com", include_domainless=False) == "b=2"
+    # scheme/path 作用域（RFC 6265）：secure 只走 https；cookie path 是请求路径的段前缀
+    scoped = [
+        {"name": "s", "value": "1", "domain": "example.com", "secure": True, "path": "/"},
+        {"name": "p", "value": "2", "domain": "example.com", "path": "/app"},
+    ]
+    assert fsc.cookie_header_for(scoped, "example.com", scheme="http", path="/") == ""
+    assert fsc.cookie_header_for(scoped, "example.com", scheme="https", path="/") == "s=1"
+    assert fsc.cookie_header_for(scoped, "example.com", scheme="http", path="/app") == "p=2"
+    assert fsc.cookie_header_for(scoped, "example.com", scheme="https", path="/app/x") == "s=1; p=2"
+    assert fsc.cookie_header_for(scoped, "example.com", scheme="https", path="/application") == "s=1"
     assert fsc.cookie_header_for(cookies, "www.example.com", include_domainless=False) == "a=1"
 
 
@@ -258,16 +268,20 @@ def target_site():
 
 
 def _make_server(*, allow_private_hosts: bool):
-    # 回放目标 127.0.0.1 → cookie 的 domain 也要匹配这个 host
+    # 回放目标 127.0.0.1（本地 http）→ cookie 的 domain 也要匹配这个 host；
+    # 本地站是 http，可回放的 cookie 置 secure=False（secure 的另放一枚验证不随 http 外发）
     cookies = [
         {"name": "cf_clearance", "value": "CLEARANCE_VALUE", "domain": "127.0.0.1",
          "path": "/", "expires": time.time() + 1800, "httpOnly": True,
-         "secure": True, "sameSite": "None"},
+         "secure": False, "sameSite": "None"},
         {"name": "__cf_bm", "value": "bm", "domain": "127.0.0.1", "path": "/",
-         "expires": -1, "httpOnly": True, "secure": True, "sameSite": "None"},
+         "expires": -1, "httpOnly": True, "secure": False, "sameSite": "None"},
         # 无 domain 的 cookie（host-only）：首跳带上，跨 host 重定向必须丢掉
         {"name": "sess", "value": "hostonly", "domain": "", "path": "/",
          "expires": -1, "httpOnly": False, "secure": False, "sameSite": ""},
+        # secure cookie：http 回放不许带（RFC 6265），https 才带
+        {"name": "sess_secure", "value": "s1", "domain": "127.0.0.1", "path": "/",
+         "expires": -1, "httpOnly": True, "secure": True, "sameSite": "None"},
     ]
     browser = FakeBrowser(cookie_supplier=lambda: [dict(c) for c in cookies])
     solver = service.Solver(browser_factory=factory_returning(browser),
@@ -374,6 +388,7 @@ def test_request_get_success_replays_with_same_ua_and_cookie(flare_server, targe
     # 回放真的带着同 UA 同 cookie 打到目标站
     assert seen and seen[-1]["user-agent"] == UA
     assert "cf_clearance=CLEARANCE_VALUE" in seen[-1].get("cookie", "")
+    assert "sess_secure" not in seen[-1].get("cookie", ""), "secure cookie 不得随 http 回放外发"
 
 
 def test_request_get_redirect_hop_guard_rejects_non_http(flare_server, target_site):
@@ -479,7 +494,7 @@ def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_s
     threading.Thread(target=psrv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     proxy_url = f"http://127.0.0.1:{psrv.server_address[1]}"
     cookies = [{"name": "cf_clearance", "value": "CLEARANCE_VALUE", "domain": "127.0.0.1",
-                "path": "/", "expires": -1, "http_only": True, "secure": True, "same_site": "None"}]
+                "path": "/", "expires": -1, "http_only": True, "secure": False, "same_site": "None"}]
     router = _FakeRouter({"user_agent": UA, "cookie_list": cookies})
     monkeypatch.setattr(service.Handler, "router", router)
     try:
