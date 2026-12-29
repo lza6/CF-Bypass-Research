@@ -106,6 +106,7 @@ def _proxy_identity(u: str) -> tuple[str, str]:
     """(scheme, host:port) 精确身份：scheme 小写；默认端口规范化（http→80 / https→443）。
 
     用 == 比较，绝不做子串匹配；scheme 也参与比较（socks5:// 与 http:// 不是同一条出口）。
+    无 scheme 的写法（"host:port"）按 http 归一（与 --proxy 的缺省语义一致）。
     """
     try:
         parts = urllib.parse.urlsplit(u if "://" in u else "//" + u)
@@ -113,7 +114,7 @@ def _proxy_identity(u: str) -> tuple[str, str]:
         port = parts.port
     except ValueError:
         return ("", "")
-    scheme = parts.scheme.lower()
+    scheme = parts.scheme.lower() or "http"
     if port is None:
         port = {"http": 80, "https": 443, "socks5": 1080, "socks5h": 1080}.get(scheme)
     return (scheme, f"{host}:{port}" if port else host)
@@ -122,7 +123,7 @@ def _proxy_identity(u: str) -> tuple[str, str]:
 def mask_proxy(proxy: str) -> str:
     """scheme://[userinfo@]host:port → scheme://host:port（evidence/dry-run 不落代理凭据）。
 
-    也接受无 scheme 写法（"host:port"/"user:pass@host:port"，与 _host_port 同口径）。
+    也接受无 scheme 写法（"host:port"/"user:pass@host:port"，与 _proxy_identity 同口径）。
     """
     if not proxy:
         return ""
@@ -256,9 +257,10 @@ def classify(arm_a: dict, arm_b: dict) -> str:
     chal_a = bool(m_a.get("cf_chl") or m_a.get("challenge_platform"))
     chal_b = bool(m_b.get("cf_chl") or m_b.get("challenge_platform"))
     sa, sb = arm_a.get("status"), arm_b.get("status")
-    if (sa == 403 and (chal_a or arm_a.get("cf_mitigated"))
-            and sb == 200 and not chal_b and not arm_b.get("cf_mitigated")):
-        return "TRIGGER"          # 默认 403、换指纹 200（且指纹臂不是缓解页）—— 触发条件出现
+    if sa == 403 and sb == 200 and not chal_b and not arm_b.get("cf_mitigated"):
+        # 默认 403（无论 403 是挑战页还是纯拦截页——触发条件的原文就是「默认 403、换指纹 200」）
+        # 且指纹臂 200 且不是缓解页 —— 触发条件出现。A 臂的 markers 只作注释，不作门槛。
+        return "TRIGGER"
     if sa == sb and chal_a == chal_b:
         return "same"
     if sa == 200 and sb == 403:
@@ -359,6 +361,9 @@ def main(argv: list[str] | None = None) -> int:
             for site in args.site:
                 entry: dict = {"url": site, "solve": None, "arm_default": None,
                                "arm_firefox": None, "verdict": "inconclusive"}
+                # 立即挂进 evidence 并原地补字段：任何时点中断（Ctrl-C/异常）已花的预算
+                # （solve 结果、A 臂结果）都在已落盘的 evidence 里
+                evidence["sites"].append(entry)
                 sv = solve(args.solver, token, site, timeout=args.timeout)
                 used += 1
                 ok = bool(sv.get("ok")) and bool(sv.get("solved"))
@@ -372,7 +377,6 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 if not ok:
                     entry["verdict"] = "solve-failed"
-                    evidence["sites"].append(entry)
                     continue
                 ua = sv.get("user_agent") or ""
                 cookie = cookie_header_from(sv)
@@ -390,7 +394,6 @@ def main(argv: list[str] | None = None) -> int:
                 entry["arm_firefox"] = _arm_view(arm_b)
 
                 entry["verdict"] = classify(arm_a, arm_b)
-                evidence["sites"].append(entry)
     except KeyboardInterrupt:
         # Ctrl-C 也算「运行中断」：标 partial，finally 落盘后用退出码 3 收尾
         crashed = "KeyboardInterrupt"
@@ -442,7 +445,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"evidence 写入失败（{type(e).__name__}: {e}）—— JSON 已打到 stderr",
                       file=sys.stderr)
         else:
-            print(text)
+            try:
+                print(text)
+            except OSError:                    # BrokenPipeError 等（例如 | head）
+                write_failed = True
+                print(text, file=sys.stderr)
 
     if crashed is not None:
         print(f"运行中断：{crashed}（已把部分样本落盘）", file=sys.stderr)
