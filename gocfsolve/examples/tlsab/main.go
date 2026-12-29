@@ -66,10 +66,14 @@ func main() {
 	cookieFlag := flag.String("cookie", "", "Cookie 头原文（不推荐：会出现在进程参数里；优先用 -cookie-file）")
 	cookieFile := flag.String("cookie-file", "", "Cookie 头原文所在文件（优先于 -cookie）")
 	profile := flag.String("profile", "default", "回放客户端 TLS 形态：default | firefox")
-	proxy := flag.String("proxy", "", "可选 http:// 代理（两臂必须同一出口）")
+	proxy := flag.String("proxy", "", "可选 http:// 代理（空时读环境变量 BP21_PROXY；两臂必须同一出口）")
 	timeout := flag.Duration("timeout", 60*time.Second, "单次请求超时")
 	extract := flag.String("extract", "", "可选：从 JSON 响应体里按点路径提取字段（逗号分隔，如 tls.ja3_hash,tls.ja4）")
 	flag.Parse()
+	if *proxy == "" {
+		// 代理 URL 可能带 user:pass —— 编排脚本用 BP21_PROXY 传，不进 argv
+		*proxy = os.Getenv("BP21_PROXY")
+	}
 
 	cookie := *cookieFlag
 	if *cookieFile != "" {

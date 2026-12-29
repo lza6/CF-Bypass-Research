@@ -72,13 +72,13 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
             f.write(cookie)
         cmd = [str(exe), "-url", url, "-ua", ua, "-cookie-file", cookie_path,
                "-profile", profile, "-timeout", f"{timeout}s"]
-        if proxy:
-            cmd += ["-proxy", proxy]
         if extract:
             cmd += ["-extract", extract]
+        # 代理 URL 可能带 user:pass —— 走环境变量 BP21_PROXY（tlsab 读取），不进 argv
+        env = {**os.environ, "BP21_PROXY": proxy} if proxy else None
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
-                               encoding="utf-8", errors="replace")
+                               encoding="utf-8", errors="replace", env=env)
         except subprocess.TimeoutExpired:
             return {"profile": profile, "ok": False, "error_kind": "timeout",
                     "error": f"tlsab 超过 {timeout + 30}s 未返回", "exit_code": None}
@@ -161,11 +161,15 @@ def solve(solver_base: str, token: str, url: str, timeout: int = 120) -> dict:
     try:
         with opener.open(req, timeout=timeout + 60) as r:
             body = json.loads(r.read().decode("utf-8", "replace") or "{}")
+            if not isinstance(body, dict):
+                body = {}
             body["_status"] = r.status
     except urllib.error.HTTPError as e:
         try:
             body = json.loads(e.read().decode("utf-8", "replace") or "{}")
         except Exception:
+            body = {}
+        if not isinstance(body, dict):    # 合法非对象 JSON（null/[]/"…"）→ 归一为空 dict
             body = {}
         body["_status"] = e.code
     except Exception as e:  # noqa: BLE001
@@ -261,8 +265,8 @@ def classify(arm_a: dict, arm_b: dict) -> str:
         # 默认 403（无论 403 是挑战页还是纯拦截页——触发条件的原文就是「默认 403、换指纹 200」）
         # 且指纹臂 200 且不是缓解页 —— 触发条件出现。A 臂的 markers 只作注释，不作门槛。
         return "TRIGGER"
-    if sa == sb and chal_a == chal_b:
-        return "same"
+    if sa == sb and chal_a == chal_b and bool(arm_a.get("cf_mitigated")) == bool(arm_b.get("cf_mitigated")):
+        return "same"                      # 同状态 + 同挑战标记 + 同缓解头才算一致
     if sa == 200 and sb == 403:
         return "reverse"
     return "diff"
@@ -289,8 +293,10 @@ def main(argv: list[str] | None = None) -> int:
 
     out_path = Path(args.out) if args.out else None
     if out_path is not None:
-        # 预算花完才写盘时才发现输出不可写 = 白烧出口信誉：进循环前先建目录 + 试写
+        # 预算花完才写盘时才发现输出不可写 = 白烧出口信誉：进循环前先建目录 + 试写 + 非目录
         try:
+            if out_path.is_dir():
+                raise IsADirectoryError(f"--out 指向目录：{out_path}")
             out_path.parent.mkdir(parents=True, exist_ok=True)
             probe = out_path.with_name(out_path.name + ".writetest")
             probe.write_text("ok", encoding="utf-8")
@@ -354,18 +360,29 @@ def main(argv: list[str] | None = None) -> int:
                         time.sleep(min(args.gap, 5.0))
                 ea = echo["arms"][0].get("extracted") or {}
                 eb = echo["arms"][1].get("extracted") or {}
-                echo["ja3_differs"] = bool(ea.get("tls.ja3_hash") and eb.get("tls.ja3_hash")
-                                           and ea.get("tls.ja3_hash") != eb.get("tls.ja3_hash"))
+                ha, hb = ea.get("tls.ja3_hash"), eb.get("tls.ja3_hash")
+                if echo["arms"][0].get("ok") and echo["arms"][1].get("ok") and ha and hb:
+                    echo["ja3_differs"] = ha != hb
+                else:
+                    # 任一臂失败/没取到 ja3_hash ≠「指纹相同」：记 null + 原因，不谎报阴性
+                    echo["ja3_differs"] = None
+                    echo["ja3_reason"] = "echo 臂失败或未取到 tls.ja3_hash，无法比较"
                 evidence["echo"] = echo
 
+            last_hit: dict[str, float] = {}   # 同 host 串行：跨条目的相邻请求也隔 --gap
             for site in args.site:
                 entry: dict = {"url": site, "solve": None, "arm_default": None,
                                "arm_firefox": None, "verdict": "inconclusive"}
                 # 立即挂进 evidence 并原地补字段：任何时点中断（Ctrl-C/异常）已花的预算
                 # （solve 结果、A 臂结果）都在已落盘的 evidence 里
                 evidence["sites"].append(entry)
+                host_key = urllib.parse.urlsplit(site).netloc.lower()
+                wait = args.gap - (time.monotonic() - last_hit.get(host_key, 0.0))
+                if wait > 0:
+                    time.sleep(wait)           # 同 host 上一条目刚打完 → 补足 --gap 再 solve
                 sv = solve(args.solver, token, site, timeout=args.timeout)
                 used += 1
+                last_hit[host_key] = time.monotonic()
                 ok = bool(sv.get("ok")) and bool(sv.get("solved"))
                 entry["solve"] = {
                     "ok": ok,
@@ -386,11 +403,13 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(args.gap)
                 arm_a = run_arm(exe, site, ua, cookie, "default", args.proxy, timeout=60)
                 used += 1
+                last_hit[host_key] = time.monotonic()
                 entry["arm_default"] = _arm_view(arm_a)
 
                 time.sleep(args.gap)
                 arm_b = run_arm(exe, site, ua, cookie, "firefox", args.proxy, timeout=60)
                 used += 1
+                last_hit[host_key] = time.monotonic()
                 entry["arm_firefox"] = _arm_view(arm_b)
 
                 entry["verdict"] = classify(arm_a, arm_b)

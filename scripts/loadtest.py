@@ -486,11 +486,18 @@ def run_flare(args) -> dict:
             t.join()
         elapsed = time.monotonic() - started
     finally:
-        if srv is not None:
-            srv.shutdown()
-            srv.server_close()
-        if solver is not None:
-            solver.close()
+        # 每步独立兜底：shutdown/close 抛错不能跳过后面的全局态还原（Handler 属性 + env）
+        try:
+            if srv is not None:
+                srv.shutdown()
+                srv.server_close()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if solver is not None:
+                solver.close()
+        except Exception:  # noqa: BLE001
+            pass
         if saved is not None:                    # import service 失败时没有任何被改过的 Handler 属性
             for k, v in saved.items():
                 if v == "<unset>":
