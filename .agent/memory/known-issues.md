@@ -97,7 +97,7 @@
 - [环境/已核实] 端口 8899 被无关项目 `Desktop/逆向产物/SeedanceAI` 的 `demo/server.py` 占用，导致 `run.ps1 smoke --port 8899` 两次 120s 超时；换空闲端口 8907 后 `run.ps1 smoke` 11.13s exit 0（/health ready、/detect direct、SSRF 400）。不是仓库缺陷；smoke 失败信息已指明绑定失败与换端口。
 - [回滚/已实测] `git revert --no-commit v6.9.0..v6.9.1` 在 v6.9.1 树上无冲突，暂存树 == v6.9.0（临时 worktree 实测，`diff --cached --quiet` 退出 0）。
 - [安全/已核实] OWASP API2/7/8 快速复核：Bearer 比较走 `secrets.compare_digest`（service.py:2624-2658）；默认绑定 `127.0.0.1`（bootstrap.py:84）；无 CORS 响应头；SSRF 守卫覆盖入口与子 URL（`_check_target`，service.py:1028）；client/probe 禁跟随重定向（`_NoRedirect`）。
-- [CI/遗留 P3] backlog 第七轮 CI-2..CI-5：site-evidence 产物名带 sha、tag 签名、artifact attestation、workflow CODEOWNERS。
+- [CI/已评估·不采纳] backlog 第七轮 CI-2..CI-5（v6.10.1 T-12 逐项评估）：site-evidence 产物名带 sha（GitHub 产物按 run 隔离，run 元数据已有 sha，无增益）、tag 签名（需本机签名钥匙，仓库内不可得）、artifact attestation（需 `attestations: write` + `id-token: write` 扩权限，单人自托管仓收益低；产物已带 SHA256SUMS+manifest）、workflow CODEOWNERS（单人仓无独立审阅者）。均不改代码，结论落 `计划书/backlog-2026-12-12.md`。
 - [测试/约定] pytest 收集数受 docs/facts.json `python_tests` 门禁：新增一个测试函数使 1466→1467，CI validate-docs 即失败（run 50008212723）；只改 facts.json 不够——`site-acceptance` 还要求 facts@code_sha == `site/data/benchmarks.ts` tests.python（PROD_PATHS），需整套站点导出/部署/复审。本轮把 MCP `-32603` 断言并入既有 `test_main_processes_stdio_lines`，保持 1466；真正新增用例时走完整站点发布轮。
 - [pydoll/已修 793f2ba] `Tab.go_to(timeout=)` 与 `expect_cloudflare_turnstile(time_to_wait_captcha=)` 在 pydoll 3.0.0 均以秒计；此前 `int(wait*1000)` 让 35s 导航预算变成 35000s（页面卡住时 worker 被占数小时）。升级 pydoll 前用 `inspect.signature(Tab.go_to)`/源码确认单位。
 
