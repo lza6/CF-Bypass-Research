@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2026-12-30 — v6.10.1：/v1 复审收口、TLS 指纹回放选项与 flare 压测基线</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · 2026-12-30</h1>
+<div class="sub">v6.10.1 — FlareSolverr /v1 复审收口 + gocfsolve TLS 指纹回放选项 + /v1 压测基线 · tag <code>v6.10.1</code> @ <code>b56a1d2</code> · 站点导出 <code>964911a</code> / gh-pages <code>50ef8c5</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+
+<h2>1. 上下文：为什么做这次变更</h2>
+<p>v6.10.0 把 FlareSolverr 服务端兼容层 <code>POST /v1</code> 发了出去，但复审在它身上留下了 4 条未修 P2（<code>returnOnlyCookies</code> 非布尔真值、会话无回滚/LRU、cookie <code>expires</code> 未过滤、HTTPS 直连 TLS 握手后才校验对端），加上 HTTPError 体超时、generic except 回显、redirect 逐跳 deadline 等遗留项。用户在 2026-12-29 拍板 D-1..D-10，形成 T-04..T-13 任务表（<code>计划书/v6.10.0发布摘要与发布计划.md</code>）：一次全部修完，并补 <code>/v1</code> 压测基线（T-08）、backlog CI-2..CI-5 评估（T-12）、gocfsolve 选项式 TLS 指纹回放客户端 + 真机 A/B（T-13，预算 12 次）。</p>
+<p>本轮把 T-04..T-13 全部落地，经 10 轮独立复审（<code>claude -p</code>，12 域）+ accept #4 聚合 PASS 后发布：tag <code>v6.10.1</code>、GitHub Release、gh-pages 重新部署、CI 与 site-ci 双绿。发布后又按主控编排提示词做了一轮终局审计：在最终 HEAD <code>f83497d</code> 上重跑完整 <code>run.py verify</code>（exit 0）、核对文档/技能/记忆无过期数字、补齐本篇变更报告与测验、启动只读调研子代理做 Agent 管 Agent 的实践检索。</p>
+
+<h2>2. 直觉：关键决策与取舍</h2>
+<table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>会话失败回滚按「谁建谁删」：<code>_implicit</code> 标记 + <code>discard_if_empty</code> 五重守卫</td><td>不再用 <code>sess_was_new</code> 门控（并发 join 的失败方永远清不掉）；改为任何未持久化失败都尝试 discard，由守卫保证只删「隐式新建 + 仍空 + 无 proxy + 无在途 + 本实例 token」的会话——显式 <code>sessions.create</code> 的、带 proxy 出口粘性的、并发在途的、已存凭证的都不删</td></tr>
+<tr><td>bp21 直连模式给子进程剥离环境代理变量（P1）</td><td>父进程 <code>/health</code>、<code>/solve</code> 都经 <code>ProxyHandler({})</code> 直连，而子进程 Go Transport 默认 <code>ProxyFromEnvironment</code>；不剥 <code>HTTP(S)_PROXY/ALL_PROXY/BP21_PROXY</code> 会「求解直连、回放走环境代理」，403/200 差分就不再是 TLS 指纹信号。修复放 orchestration 脚本而非改 Go 默认语义</td></tr>
+<tr><td>TLS 指纹客户端保持选项式、不入默认路径</td><td>真机 A/B 只取得 1 站配对样本（udemy 两臂同 200），未观察到触发条件；把 firefox 套件顺序设为默认没有证据支撑且会影响全部回放。提供 <code>FingerprintReplayClient("firefox")</code> 与 <code>DefaultReplayClient()</code> 两个可组合选项，由调用方显式注入</td></tr>
+<tr><td>真机预算 12 次，失败 5/5 触停即停</td><td>实际用 8 次（headless 2 站未解 + headed udemy 成 + headed glassdoor transport 失败），累计失败 5/5 达上限立即全停，余量 4 不用；台账 69→77/100。<code>trigger_observed=false</code> 如实落盘为「未观察到触发条件」，不包装成阴性结论</td></tr>
+<tr><td>站点 changelog 不嵌压测数字（r11 P2）</td><td>changelog lede 写明「只列能力变化，不列营销数字」，正文却嵌了 3119.5 QPS / p99 4.99ms。压测数字留在 <code>docs/运维-压测与自检.md</code> 与 <code>evidence/</code>；changelog 只写「flare 模式压测基线（假求解后端离线基线）」</td></tr>
+<tr><td>站点 P2 修完重新导出部署，而不是记账放过</td><td>与 v6.10.0 r10 同口径：改 <code>site/content</code> 就让 <code>site-acceptance.json</code> 绑定失效，必须连带重新 build+部署+r12 复审+重签；r11 的两条 P2 合入 <code>964911a</code> 后重走整条链</td></tr>
+</table>
+
+<h2>3. 做了什么</h2>
+<table>
+<tr><th>类别</th><th>变更</th><th>落点</th></tr>
+<tr><td>修 /v1（T-04..T-07/T-09..T-11）</td><td>HTTPS 直连握手前对端校验（connect → <code>_assert_peer_sock</code> → wrap_socket）；<code>returnOnlyCookies</code> 严格布尔；隐式空会话回滚 + 满员 LRU 淘汰无代理空闲会话；RFC 6265 cookie 合并删除（<code>delete: True</code> 标记，Max-Age&lt;=0 / 过期 Expires）；HTTPError 体读超时 → 超时信封；redirect 逐跳 deadline 复检 + 下一跳 timeout 收紧；generic except 固定 <code>"Internal error"</code>（<code>INTERNAL_ERROR_COPY</code>），详情只进 <code>_log_internal</code></td><td><code>solver/flaresolverr_compat.py</code>、<code>solver/service.py</code></td></tr>
+<tr><td>新功能（T-13 / B-P2-1）</td><td><code>FingerprintReplayClient("firefox")</code>（TLS1.2 套件顺序 + 曲线；保留 Timeout/CheckRedirect/Jar）、<code>DefaultReplayClient()</code>、<code>examples/tlsab</code> 单请求工具（<code>-cookie-file</code>、<code>BP21_PROXY</code>、<code>-extract</code>）、<code>scripts/bp21_tls_ab.py</code> 同出口 A/B 编排（唯一代理精确身份确认、预算 12、<code>--dry-run</code>、退码 0/1/2/3、脱敏、原子落盘）</td><td><code>gocfsolve/fingerprint.go</code>、<code>gocfsolve/fingerprint_test.go</code>、<code>gocfsolve/cfsolve.go</code>、<code>gocfsolve/examples/tlsab/main.go</code>、<code>scripts/bp21_tls_ab.py</code></td></tr>
+<tr><td>T-08 压测基线</td><td><code>loadtest.py --mode flare</code>：假求解 router + 生产 <code>service.Handler</code>；3119.5 QPS / p99 4.99ms / 0 错；<code>srv_started</code> 守卫（线程未起不调 <code>shutdown()</code>）</td><td><code>scripts/loadtest.py</code>、<code>evidence/loadtest-6.10.0-flare.json</code></td></tr>
+<tr><td>T-12 / backlog</td><td>CI-2..CI-5 逐项评估 → 不采纳，理由落盘</td><td><code>计划书/backlog-2026-12-12.md</code>、<code>.agent/memory/known-issues.md</code></td></tr>
+<tr><td>复审修复（r9/r10）</td><td>max-age 判空不看 truthiness（<code>!= ""</code>）+ Expires 解析补 OSError；<code>discard_if_empty</code> 加 proxy/显式/隐式守卫；<code>cookie_header_from</code> 回落顶层 <code>cf_clearance</code> 且无凭证不回放；<code>scrub_credentials</code>（贪婪尾部 @、百分号解码形态、短口令守卫）；conclusion 中断优先；<code>ja4_differs</code>；<code>--gap&lt;0</code>/<code>--timeout&lt;=0</code> 预检退 2；直连模式剥环境代理（P1）</td><td><code>9110b5e</code>、<code>ec8e009</code></td></tr>
+<tr><td>测试</td><td>新增 <code>tests/test_bp21_tls_ab.py</code>（7 项离线判据）；T-04..T-11 断言折进 <code>test_flaresolverr_compat.py</code>/<code>test_service.py</code>/<code>test_compat.py</code>；Python 用例 1503→1510；<code>run.py</code> tests-a 域登记新测试文件</td><td><code>tests/</code>、<code>run.py</code></td></tr>
+<tr><td>版本锚点</td><td>facts/openapi/Dockerfile/compose/项目规格/CHANGELOG/site.ts（changelog 6.10.1 头条 + meta + updatedAt 2026-12-30）/benchmarks（tests.python 1510、tests.go 60+conditions）/README/test_ledger</td><td><code>175e0e7</code>、<code>964911a</code></td></tr>
+<tr><td>站点发布轮</td><td>本地门禁 → 导出 <code>964911a</code> 部署 gh-pages <code>50ef8c5</code> → r11 两条 P2 合入 <code>964911a</code> 重部署 → live-e2e + HTTP 矩阵 → r12 PASS → <code>site-acceptance.json</code> 重签</td><td><code>487683d</code>、<code>evidence/site-acceptance.json</code></td></tr>
+<tr><td>收尾与发布</td><td>CHANGELOG 验收段、<code>reports/release-6.10.1.md</code>、<code>evidence/release-6.10.1.json</code>、workflow_status 批次、总状态 §13、计划书 §14 执行结果、.agent/memory 6 份；tag + GitHub Release</td><td><code>b56a1d2</code>、<code>f83497d</code></td></tr>
+</table>
+
+<h2>4. 检查链</h2>
+<pre>起点 01d2447（r8 单域复审 PASS）
+  ├─ r9 修复：_implicit 回滚五重守卫 / max-age 判空 / bp21 凭证回落+脱敏+离线单测   → 9110b5e
+  ├─ 预审 service PASS · scripts FAIL(P1 环境代理) · tests-a PASS
+  ├─ r10 修复：直连模式剥环境代理 / dry-run 先于落盘 / loadtest srv_started 守卫   → ec8e009
+  ├─ 预审 scripts PASS · tests-a PASS
+  ├─ accept #4：verify → UI 70/70 → realcalls 46/46 → E2E 40/40 → 12 域复审聚合 PASS
+  │             （service/runtime-go/scripts/tests-core/tests-a/tests-b 六域实审 PASS）→ 644ef66
+  ├─ 版本锚点 6.10.1（含 site.ts/benchmarks）                                     → 175e0e7
+  ├─ 站点：本地门禁 → 部署 gh-pages 5f52154 → live-e2e → r11 PASS(2 P2) → 964911a 修 P2
+  │        → 重新部署 gh-pages 50ef8c5 → live-e2e/HTTP 矩阵 → r12 PASS → 重签 → 487683d
+  ├─ 收尾：CHANGELOG 验收 / release-6.10.1.md / release-6.10.1.json / 台账 / 记忆 → b56a1d2（tag v6.10.1）
+  ├─ Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.10.1
+  ├─ CI：ci 52619686196 @ f83497d success · site-ci 52617522564（tag）success         → f83497d
+  └─ 终局审计：verify @ f83497d exit 0 · 本报告 + 测验 8/8 · 调研子代理 backlog</pre>
+
+<h2>5. 验证证据</h2>
+<table>
+<tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
+<tr><td>四类验收</td><td><code>run.py accept --review-base v6.10.0 --skip-research-doctor</code>（accept #4）</td><td class="ok">UI 70/70（17 张，axe 0）· 真实调用 46/46 · E2E 40/40 · 复审聚合 PASS（6 实审 / 6 SKIP）；<code>evidence/acceptance.json</code> overall=passed</td></tr>
+<tr><td>完整 verify（最终 HEAD）</td><td><code>python run.py verify --skip-research-doctor</code> @ <code>f83497d</code></td><td class="ok">exit 0：pytest 1502 passed / 8 skipped（1510 收集）· solver 覆盖率 91.48%（70 模块门禁全过）· validate-docs 13 处一致 · openapi 15 操作 · gates 26/26 · ruff 全过 · Go vet+test 60 · findings 54 · e2e 40/40 · smoke 通过 · hygiene 1529 跟踪文件干净 · service-report 13 端点</td></tr>
+<tr><td>复审（代码）</td><td><code>review_diff.py --base v6.10.0</code>，12 域 <code>claude -p</code>，r1..r10 + accept #4</td><td class="ok">accept #4 聚合 PASS（0 P0/P1；P2 若干记录在 <code>evidence/code-review*.md</code>）</td></tr>
+<tr><td>站点门禁</td><td>content / build+CSP / bundle / verify:site / Playwright / matrix / basepath / ui-shots</td><td class="ok">content 24/24 · CSP 17 HTML/18 hash · bundle 最大路由 144,249/155,000 B · verify:site axe 0 · Playwright 55/55 · matrix 6 控件 0 失败 · basepath 14 页 29 链 0 失败 · ui-shots 132 张 0 失败</td></tr>
+<tr><td>线上（gh-pages <code>50ef8c5</code>）</td><td><code>live-e2e.mjs</code> · <code>site-http-matrix.mjs</code></td><td class="ok">14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24</td></tr>
+<tr><td>站点复审</td><td><code>review_diff.py --base 2032e87 --paths site</code></td><td class="ok">r11 PASS(2 P2) → <code>964911a</code> 修 → r12 PASS（0 P0/P1/P2）</td></tr>
+<tr><td>站点验收绑定</td><td><code>ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs</code></td><td class="ok">check-acceptance OK: overall=passed（code_sha 964911a 在 origin/master）</td></tr>
+<tr><td>压测（T-08）</td><td><code>loadtest.py --mode flare --workers 8 --duration 10 --json</code></td><td class="ok">3119.5 QPS · p50 2.46ms · p90 3.68ms · p99 4.99ms · 0 错 · PASS（验收线 ≥50 QPS）</td></tr>
+<tr><td>真机 A/B（T-13）</td><td><code>bp21_tls_ab.py</code>（budget 12）</td><td class="ok">used 8/12 · ledger 77/100 · 失败 5/5 触停 · echo JA3+JA4 两臂不同 · udemy 1 站配对（两臂 200 / 226,873 B 同长）· trigger_observed=false</td></tr>
+<tr><td>GitHub CI</td><td><code>gh run list/view</code></td><td class="ok">ci 52619686196 @ f83497d success · ci 52617352772 @ b56a1d2 success · site-ci 52617522564（tag v6.10.1）success；site-ci 52610992294 @ 964911a 判红属预期（当时 site-acceptance 尚未重签，门禁按设计生效）</td></tr>
+</table>
+
+<h2>6. 风险与回滚</h2>
+<ul>
+<li>代码：<code>git revert 9110b5e ec8e009 175e0e7 644ef66 964911a 487683d b56a1d2</code> 可整体回退到 v6.10.0 状态（<code>01d2447</code>）。</li>
+<li>站点：gh-pages 回退到 <code>5f52154</code>（导出 175e0e7）或 <code>abe0e0e</code>（v6.10.0 最终），或对旧 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</li>
+<li>无数据迁移、无数据库/配置格式变更；<code>/v1</code> 会话表为进程内内存态。</li>
+<li>真机台账已用 77/100，失败 5/5 触停；后续真机实验需用户重新批预算。</li>
+</ul>
+
+<h2>7. 已知限制</h2>
+<ul>
+<li>复审 P2 记录未改（<code>.agent/memory/known-issues.md</code>）：<code>_purge_locked</code> 跳过 active&gt;0 的过期会话，但 create/names 在租约释放前仍把该过期实例当活；随机 session 名 + 无挑战页会留下 UA-only 隐式空会话（无默认 TTL）；bp21 <code>--solver</code> 尾斜杠未归一、direct 模式 /health 无 schema 校验；loadtest flare 未覆盖 401 分支。</li>
+<li>T-13 只取得 1 站配对样本且未观察到触发条件——「TLS 指纹差异本身已由 echo 端点证实（JA3/JA4 两臂不同），但未找到默认 Transport 被拒而指纹客户端通过的站点」；选项保持选项式。</li>
+<li>glassdoor headed 回放 121s transport 失败属外部站点侧；headless 对 managed challenge 解不出（headed 需 <code>CF_SOLVER_ALLOW_HEADED=1</code>）。</li>
+<li>本轮未重跑站点 Lighthouse 与 <code>test:load</code>（非本轮改动范围）；smoke 依赖出网，经本机 10808 代理偶发 TLS 握手超时，重试或单独复跑。</li>
+</ul>
+
+<h2>8. 测验</h2>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配　B. HTTPS 直连回放的对端 IP 是否为公网　C. SNI 一致性　D. 代理鉴权</li>
+<li><b>选择</b>：<code>returnOnlyCookies</code> 传字符串 <code>"false"</code> 时，现在的行为是？<br>A. 当 truthy 跳过回放　B. 当作 true　C. 按严格布尔解析 → 回放　D. 返回 400</li>
+<li><b>判断</b>：隐式新建的空会话在失败回滚时，带 proxy 的会话也会被删掉。</li>
+<li><b>判断</b>：bp21 直连模式下必须给子进程剥掉 <code>HTTP(S)_PROXY/ALL_PROXY/BP21_PROXY</code>，因为 Go 默认 Transport 走 <code>ProxyFromEnvironment</code>。</li>
+<li><b>简答</b>：为什么 <code>FingerprintReplayClient("firefox")</code> 保持选项式、不入默认路径？</li>
+<li><b>选择</b>：T-13 真机 A/B 的台账最终状态是？<br>A. 用 12/12，失败 3/5　B. 用 8/12，台账 77/100，失败 5/5 触停　C. 用 0/12　D. 用 8/12，失败 2/5</li>
+<li><b>简答</b>：accept #3 时 service 或 scripts 域各被指出的 P1 各举一条。</li>
+<li><b>简答</b>：站点复审 r11 的 2 条 P2 是什么、怎么处理？</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。<code>_PeerCheckedHTTPSConnection.connect</code> 先 <code>HTTPConnection.connect</code> 拿 sock → <code>_assert_peer_sock</code> 校验对端 IP 是公网 → 再 <code>wrap_socket</code>；监听端测试断言 0 字节（握手前被拒）。</li>
+<li>C。<code>returnOnlyCookies</code> 严格布尔：bool / 数字 <code>== 1</code> / 字符串 <code>"true"</code>/<code>"1"</code>；<code>"false"</code>、<code>"0"</code>、<code>0</code> 都回放。此前 <code>"false"</code> 是 truthy 会跳过回放。</li>
+<li>错。<code>discard_if_empty</code> 五重守卫：只删「隐式新建 + 仍空 + 无 proxy + 无在途 + 本实例 token」；proxy 是出口粘性状态，删了它重试不带 proxy 会静默改走直连。</li>
+<li>对。Go 的 <code>http.Transport</code> 默认 <code>Proxy: http.ProxyFromEnvironment</code>；父进程 /health、/solve 都经 <code>ProxyHandler({})</code> 直连，不剥变量会造成「求解直连、回放走环境代理」，差分不再有效。</li>
+<li>真机 A/B 只取得 1 站配对样本（udemy 两臂同 200）且 <code>trigger_observed=false</code>——没有证据支持把它设为默认；默认 Transport 保持不动，指纹客户端由调用方通过 <code>cfsolve.WithReplayClient</code> 显式注入。</li>
+<li>B。budget 12 used 8（headless 2 站未解 + headed udemy 成 + headed glassdoor transport 失败），台账 69→77/100，失败累计 5/5 触达上限立即全停，余量 4 未用。</li>
+<li>service：<code>cookies_from_set_cookie</code> 的 <code>if morsel["max-age"]:</code> 判空不看 0（或被指 truthiness）/ <code>discard_if_empty</code> 忽略 proxy（两条都已在 r9 修：判空改 <code>!= ""</code>、守卫加 <code>or s.get("proxy")</code> 与 <code>_implicit</code>）；scripts：<code>cookie_header_from</code> 只读 cookie_list 不回落顶层 <code>cf_clearance</code> 且无空 Cookie 守卫（r9 修：回落 + 无凭证记 solve-failed/no-credential 不回放）。</li>
+<li>r11 P2：① 6.10.1 changelog 正文嵌 <code>3119.5 QPS / p99 4.99ms</code>，与 lede「只列能力变化，不列营销数字」冲突 → 正文去掉数字；② <code>tests.go</code> 的 conditions 只有裸 <code>go test</code> → 补 <code>go test -race（含 TLS 指纹回放选项用例）</code>。两条合入 <code>964911a</code> 后重新导出部署（gh-pages <code>50ef8c5</code>）并 r12 复审 PASS。</li>
+</ol>
+<p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
+</details>
+</div>
+</main></body></html>
