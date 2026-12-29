@@ -3393,10 +3393,10 @@ class Handler(BaseHTTPRequestHandler):
         # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）。
         # ensure_created 在 store 锁内原子判定「是否本次新建」——不用 names() 预判（有 TOCTOU）
         if session_name:
-            sess, sess_was_new = store.ensure_created(
+            sess, sess_was_new, sess_token = store.ensure_created(
                 session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
         else:
-            sess, sess_was_new = None, False
+            sess, sess_was_new, sess_token = None, False, None
         persisted = False
         try:
             proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
@@ -3447,7 +3447,7 @@ class Handler(BaseHTTPRequestHandler):
             # 无 domain 的 cookie 绑定到本次 host（host-only）：否则同 session 换 host 复用时会被外带
             cookie_list = bind_cookie_domains(cookie_list, host)
             if session_name:
-                store.update(session_name, cookie_list, ua)
+                store.update(session_name, cookie_list, ua, token=sess_token)
                 # 只有真的写进了内容才算「已持久化」：空 cookie + 空 UA 的空壳会话
                 # 仍应参与失败回滚（否则它会白占一个会话位直到 LRU 淘汰）
                 persisted = bool(cookie_list) or bool(ua)
@@ -3488,17 +3488,17 @@ class Handler(BaseHTTPRequestHandler):
                     if session_name:
                         # 用原始 add_cookies（带 delete 标记）落会话 —— Max-Age<=0 的删除
                         # 必须能删掉会话表里的旧 cookie（合并后的 cookie_list 已无标记）
-                        store.update(session_name, add_cookies, ua)
+                        store.update(session_name, add_cookies, ua, token=sess_token)
             return envelope_ok("Challenge solved!", start_ms=started_ms,
                                session=session_name, solution=solution)
         finally:
             if session_name:
-                store.release(session_name)          # 与 ensure 的在途计数配对
+                store.release(session_name, token=sess_token)   # 与 ensure_created 的租约配对
                 if sess_was_new and not persisted:
                     # 隐式新建的会话在拿到任何凭证之前失败 → 回滚，不留空壳 ghost session
-                    # （凭证已落会话后的失败不回滚——超时信封不丢已解出的凭证；只删仍空
-                    # 且无其他在途请求的会话：并发同名请求 join 了它就不动，见 discard_if_empty）
-                    store.discard_if_empty(session_name)
+                    # （凭证已落会话后的失败不回滚——超时信封不丢已解出的凭证；只删仍空、
+                    # 无其他在途请求、且仍是本实例的会话——见 discard_if_empty 的 token 守卫）
+                    store.discard_if_empty(session_name, token=sess_token)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
                       extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list, list]:
@@ -3576,8 +3576,12 @@ class Handler(BaseHTTPRequestHandler):
 
             def connect(self):
                 if self._tunnel_host:
-                    # 隧道（CONNECT 代理）不是直连：对端是代理本身，交回父类
-                    return super().connect()
+                    # 代理隧道（CONNECT）不是直连：本类在隧道场景不会被选中
+                    # （_PeerAwareHTTPSHandler 对隧道请求用普通 HTTPSConnection）；仍保留
+                    # 旧行为的断言：连接（隧道+TLS）完成后校验对端（= 代理本身）为公网
+                    super().connect()
+                    _assert_peer_sock(self.sock)
+                    return
                 http.client.HTTPConnection.connect(self)   # 纯 TCP（_tunnel_host 为空，无隧道）
                 _assert_peer_sock(self.sock)
                 self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)

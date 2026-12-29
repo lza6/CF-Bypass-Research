@@ -1,25 +1,22 @@
 # 独立代码复审
 
-- generated_at: 2026-12-29T19:12:37
-- duration_sec: 141.5
-- diff_bytes: 26851
+- generated_at: 2026-12-29T20:22:57
+- duration_sec: 181.3
+- diff_bytes: 29237
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-**Findings**
+P0: none
+P1: none
 
-`P1 | scripts/bp21_tls_ab.py:152 | check_egress 用 `hostport in c.lower()` 子串匹配判定"同出口"，短 host:port 会命中更长/无关的已配置代理 | `--proxy http://127.0.0.1:1080`（或 `pool:1`）而 solver 实际配置 `http://127.0.0.1:10808`（`pool:10`）时预检返回 True，solve 与两臂实际走不同出口，403/200 差分被记成 `TRIGGER`，正好是该脚本要排除的伪信号 | 把每条 configured 解析出 (host, port)（去 scheme/凭据）做精确相等比较，只有全等才放行`
+P2 | scripts/bp21_tls_ab.py:113 | `mask_proxy` parses with bare `urlsplit(proxy)`, so a scheme-less value like `127.0.0.1:10808` (which `_host_port` accepts via its `"//"` prefix and tlsab accepts) yields `netloc == ""` and returns `""` | User runs `--proxy 127.0.0.1:10808`; traffic and `/health` comparison correctly use the proxy, but dry-run prints `直连` and evidence records `"proxy": "(direct)"`, so the audit artifact misstates the egress | Parse as `urlsplit(proxy if "://" in proxy else "//" + proxy)` (same normalization as `_host_port`) and emit `host:port` without scheme when none was supplied.
+P2 | scripts/bp21_tls_ab.py:184 | `check_egress` fails open when the `/health` payload lacks `proxies`/`entries` and `--proxy` is empty: `entries` becomes `[]` and the function returns `True, "…proxies 为空"`, contradicting the docstring's "字段缺失一律 fail closed" | Solver deployed with a version whose `/health` omits `proxies` (or returns `{}`), script invoked without `--proxy`; check passes as "same egress (direct)" while solve actually goes through a proxy, producing exactly the egress-artifact differential the guard was written to reject | Require the `proxies` key (and `entries` list) to be present before returning `True` for the direct case; treat absence as `False` with an explicit "schema missing" reason.
+P2 | scripts/bp21_tls_ab.py:331 | Echo arms sleep `min(args.gap, 5.0)` instead of `args.gap`, silently overriding the documented same-site spacing discipline (`相邻两次打同一站之间 sleep --gap`) | Operator runs with `--gap 30` (or 60) for politeness/anti-burn; two requests to `tls.peet.ws` still go out 5 s apart, contrary to both the configured policy and the module docstring | Honour `args.gap` for the echo pair too, or document an explicit `--echo-gap` flag and default it to `args.gap`.
+P2 | scripts/bp21_tls_ab.py:369 | `except Exception` does not catch `KeyboardInterrupt`; the `finally` still writes evidence whose `status` was initialized to `"done"` (line ~302) and computes a conclusion from the partial `sites` list | Operator Ctrl-C's mid-run after 1 of 3 sites; evidence file says `"status": "done"` and `未观察到触发条件：1 站取得配对样本`, which reads as a completed negative result | Catch `KeyboardInterrupt` (or use a `completed` flag set only at normal loop end) and write `status: "interrupted"` with a conclusion noting the run was aborted.
+P2 | scripts/bp21_tls_ab.py:94 | Failed-parse fallback embeds raw `p.stderr[:200]` in `error`, and `_arm_view` keeps `error` verbatim into evidence; this makes the script's "evidence 不落 cookie 值" guarantee depend on tlsab never printing request details on its error paths | tlsab errors out after building the request (e.g. header-validation or proxy-dial error) and includes the Cookie header in its diagnostics; `cf_clearance` lands in the evidence JSON | Redact stderr (strip anything after `Cookie:`/`cf_clearance`, or keep only the exit code and a fixed error class), or gate stderr capture behind an explicit debug flag excluded from `_arm_view`.
+P2 | scripts/bp21_tls_ab.py:390 | Evidence is written with a single `out_path.write_text(...)` inside `finally`; there is no temp-file + rename and no try/except around the write | Disk fills or the process is killed mid-write after the budget is spent; the only evidence file is left truncated/unparseable, and if `write_text` raises it also masks the original `crashed` error and the `return 3` path never executes (traceback exit instead) | Write to `out_path.with_suffix(".tmp")` then `os.replace`, and wrap the write in try/except so the interrupted-run exit code is still returned and the failure is reported on stderr.
+P2 | scripts/loadtest.py:421 | The flare baseline alternates `request.get` with `sessions.list`, and the 50 QPS acceptance line is applied to the composite rate, so the trivial endpoint (no router/solve call) can carry a failing solve path over the threshold | `request.get` sustains 30 QPS and `sessions.list` 200 QPS; composite ≈ 2/(1/30+1/200) ≈ 52 QPS → `judge` passes although the path under test is below 50 QPS | Measure and report per-command QPS/latency (`request.get` vs `sessions.list`) and judge the `request.get` slice against the target, or drop `sessions.list` from the QPS assertion.
 
-`P1 | scripts/bp21_tls_ab.py:76 | run_arm 只处理 JSON 解析失败，`subprocess.run(..., timeout=timeout+30)` 抛出的 `TimeoutExpired`（以及 tlsab 被 kill 的情形）直接冒泡；main 对每次 run_arm 调用（261/297/302 行）均无 try/except，且 evidence 只在全部循环结束后写盘 | tlsab 因代理黑洞/DNS 卡住触发超时：进程带 traceback 退出、退出码 1（与"无有效配对样本"同码）、已消耗的 solve+前序 arm 请求无任何 evidence 落盘，操作者按退出码会误判为阴性样本而重跑、再次烧出口信誉 | run_arm 捕获 `TimeoutExpired`/`OSError` 返回结构化 `{ok: False, error_kind: "timeout"}`；site/echo 循环包 try/except，evidence 在 `finally` 中写盘`
-
-`P1 | scripts/bp21_tls_ab.py:248 | `evidence["proxy"] = args.proxy or "(direct)"` 原样落盘（dry-run 的 print 同样），`--proxy http://user:pass@host:port` 会把代理凭据写进 `evidence/*.json` 这类会入库/共享的产物；同文件 149 行自己用 `rsplit("@", 1)[-1]` 脱敏过，前后不一致 | 使用带认证的住宅/机房代理跑实验后，凭据随 evidence 提交进仓库 | 统一用 `urllib.parse.urlsplit(proxy)` 输出 `scheme://host:port`（去 userinfo），dry-run 输出同样脱敏`
-
-`P2 | scripts/bp21_tls_ab.py:178 | TRIGGER 判据只排除 `chal_b` 两个 marker，未排除 `arm_b.get("cf_mitigated")` | 指纹臂返回 200 但仍是 CF 缓解页（未命中 `cf_chl`/`challenge_platform` 键而 `cf_mitigated=true`）时被判为 TRIGGER，可能把"换指纹仍被拦"误报成触发条件 | 条件改为 `sb == 200 and not chal_b and not arm_b.get("cf_mitigated")``
-
-`P2 | scripts/loadtest.py:407 | 先设置 `os.environ["CF_BROWSER_DISABLED"]="1"` 再 `import service`，这两步在 try/finally 之外；若 `import service` 抛 ImportError/系统异常，环境变量不会被还原 | 同一进程内后续导入或复用 service 时浏览器 worker 被静默禁用，且异常路径下残留全局状态 | 把 env 设置与 import 一起放进 try 块，还原逻辑保持在 finally 中`
-
-`P2 | scripts/loadtest.py:420 | `stop_at` 在构造 Solver、起服务器、编译请求体之前就按 `args.duration` 计算，实际压测窗口被启动耗时吃掉 | 短 duration（如 `--duration 1`）下实际请求窗口显著小于标称值，flare QPS 基线不可复现/偏低 | 在服务器就绪、线程即将启动处再计算 `stop_at`，或直接把 `duration_sec` 记入结果并断言与 `--duration` 的偏差`
-
-VERDICT: FAIL
+VERDICT: PASS

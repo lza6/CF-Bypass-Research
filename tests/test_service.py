@@ -1136,7 +1136,11 @@ def test_internal_error_on_detect_is_logged_with_req_id(live_server, monkeypatch
     assert status == 500
     assert body["error_code"] == "internal"
     assert body["error"] == service.INTERNAL_ERROR_COPY, "对外文案固定；异常详情只进日志（D-10 口径）"
-    assert "boom-detect" not in json.dumps(body, ensure_ascii=False), "异常 detail 不得出现在响应体"
+    dumped = json.dumps(body, ensure_ascii=False)
+    assert "boom-detect" not in dumped and "RuntimeError" not in dumped and "Traceback" not in dumped, \
+        "异常 detail / 类名 / 栈都不得出现在响应体"
+    assert "hint" not in body, "/detect 的 internal 错误不带 hint（口径统一：只有固定文案）"
+    assert body.get("request_id"), "错误响应体带 request_id（与日志行同值）"
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")
     assert "Traceback" not in logs_body, "栈不该出现在对外可读的 /logs 里"
@@ -1145,7 +1149,7 @@ def test_internal_error_on_detect_is_logged_with_req_id(live_server, monkeypatch
     latest = internal[0]
     assert latest["path"] == "/detect"
     assert latest["req_id"], "没有 req_id 就无法和 stdout 的 JSON 行对上号"
-    assert latest["req_id"] == body.get("request_id"), "日志行 req_id 与响应 request_id 同值"
+    assert latest["req_id"] == body["request_id"], "日志行 req_id 与响应 request_id 同值"
     assert latest["reason"].startswith("RuntimeError: boom-detect")
     assert latest["error_code"] == "internal"
 
@@ -1164,7 +1168,11 @@ def test_internal_error_on_solve_is_logged_with_req_id(live_server, monkeypatch)
     assert status == 500
     assert body["error_code"] == "internal"
     assert body["error"] == service.INTERNAL_ERROR_COPY, "对外文案固定；异常详情只进日志（D-10 口径）"
-    assert "boom-solve" not in json.dumps(body, ensure_ascii=False), "异常 detail 不得出现在响应体"
+    dumped = json.dumps(body, ensure_ascii=False)
+    assert "boom-solve" not in dumped and "ValueError" not in dumped and "Traceback" not in dumped, \
+        "异常 detail / 类名 / 栈都不得出现在响应体"
+    assert body.get("hint") == "查看服务端日志中同 req_id 的 internal 事件", \
+        "hint 是固定指路文案（event=internal + req_id），不是异常详情"
     assert body.get("request_id"), "错误响应体也带 request_id（与 feed 日志同键）"
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")

@@ -679,6 +679,14 @@ def cmd_review(a):
             "core-runtime 域，已另行复审；pydoll 3.0.0 契约：go_to timeout 与 "
             "time_to_wait_captcha 均以秒计。"
         ),
+        "tests-core": (
+            "本域只列 tests/test_service.py 等核心测试文件；它们断言的生产改动位于同一提交范围的 "
+            "solver/service.py（service 域，已另行复审）：v6.10.1 新增的 INTERNAL_ERROR_COPY "
+            "常量与 /solve、/detect generic except 的固定文案（D-10），以及 SolveError.payload() "
+            "既有的 error 字段与 _send 注入的 request_id（既有行为，响应头 X-Request-Id 同值）。"
+            "YesCaptcha 兼容层断言（tests/test_compat.py）与 /v1 断言（tests/test_flaresolverr_compat.py）"
+            "在 tests-b 域，也已另行复审。"
+        ),
         "site-app": (
             "页头/页脚/导航链接统一经 lib/paths.withBasePath；Next.js 会给 metadata 图片 URL "
             "自动加 basePath（见 lib/metadata.ts 注释与导出的 out/**/index.html）；导出/门禁"

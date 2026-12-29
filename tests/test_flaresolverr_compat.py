@@ -59,10 +59,10 @@ def test_session_store_ensure_implicitly_creates_like_upstream():
 def test_session_store_ttl_expires_on_read():
     store = FlareSessionStore()
     store.create("ttl")
-    store.ensure("ttl", ttl_minutes=0.0001)   # 6ms 后过期
+    _, _, tok = store.ensure_created("ttl", ttl_minutes=0.0001)   # 6ms 后过期（带租约）
     time.sleep(0.05)
-    assert store.names() == ["ttl"], "在途（ensure 未 release）的会话不 purge —— TTL 等它收尾"
-    store.release("ttl")
+    assert store.names() == ["ttl"], "在途（租约未 release）的会话不 purge —— TTL 等它收尾"
+    store.release("ttl", token=tok)
     assert store.names() == [], "过期且空闲 → 读时清掉"
     sess = store.ensure("ttl")                 # 过期后再 ensure → 新会话（空）
     assert sess["cookies"] == []
@@ -107,22 +107,41 @@ def test_session_store_update_merges_cookies():
         [{"name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/"}],
         fsc.cookies_from_set_cookie(["cf_clearance=; Max-Age=0"], "x.com", "/"),
     ) == [], "delete 的规范域键必须能删掉带前导点的旧条目"
-    # discard_if_empty：只删仍空且无在途请求的会话（并发下已填凭证/还有请求在跑的不能误删）
+    # discard_if_empty / 租约：只删仍空、无在途请求、且是本实例的会话（失败回滚用）
     store.create("fresh")
     assert store.discard_if_empty("fresh") is True and "fresh" not in store.names()
     assert store.discard_if_empty("fresh") is False, "不存在的会话返回 False"
-    store.create("withcookie")                # active=0 但有 cookie → cookie 条件单独生效
+    store.create("withcookie")                # 无在途但有 cookie → cookie 条件单独生效
     store.update("withcookie", [{"name": "c", "value": "1", "domain": "x.com"}])
     assert store.discard_if_empty("withcookie") is False, "已有 cookie（无在途）也不可被回滚删除"
     assert "withcookie" in store.names()
-    store.ensure("racer")
-    store.ensure("racer")                     # 两个在途请求 join 同一空会话
+    _, _, tok1 = store.ensure_created("racer")
+    _, _, tok2 = store.ensure_created("racer")   # 两个在途请求 join 同一空会话（同实例同 token）
+    assert tok1 == tok2
     assert store.discard_if_empty("racer") is False, "有在途请求的空会话不可被回滚删"
-    store.release("racer")
+    store.release("racer", token=tok1)
     assert store.discard_if_empty("racer") is False, "还剩一个在途请求"
-    store.release("racer")
-    assert store.discard_if_empty("racer") is True
-    store.release("racer")                    # 多 release 无害
+    store.release("racer", token=tok2)
+    assert store.discard_if_empty("racer", token=tok1) is True
+    # 多余 release（会话已删）不污染后续同名新会话：旧 token 的操作在新实例上是 no-op
+    store.release("racer", token=tok1)
+    _, _, tok3 = store.ensure_created("racer")
+    assert tok3 != tok1, "同名重建 = 新实例（新 token）"
+    store.release("racer", token=tok1)        # 旧 token 的 release 不影响新实例
+    assert store.discard_if_empty("racer", token=tok1) is False, "旧 token 不能删新实例"
+    assert store.discard_if_empty("racer", token=tok3) is False, "新实例在途（旧 release 未清它的计数）"
+    store.release("racer", token=tok3)
+    assert store.discard_if_empty("racer", token=tok3) is True
+    # destroy 后在途请求的 update/release 是 no-op（不写进同名重建的新会话）
+    _, _, tok4 = store.ensure_created("dest")
+    assert store.destroy("dest") is True
+    _, _, tok5 = store.ensure_created("dest")     # 立即重建 = 新实例
+    store.update("dest", [{"name": "x", "value": "1", "domain": "x.com"}], token=tok4)
+    assert store.ensure("dest")["cookies"] == [], "旧实例的 update 不得写进新实例"
+    store.release("dest", token=tok4)             # 旧 token release 不动新实例的 active
+    assert store.discard_if_empty("dest", token=tok5) is False, "新实例仍在途"
+    store.release("dest", token=tok5)
+    assert store.discard_if_empty("dest", token=tok5) is True
     assert "m" in store.names()
 
 
@@ -130,8 +149,8 @@ def test_session_store_expired_reads_as_absent_everywhere():
     """TTL 过期后：create 视为新建（不再报 already exists），旧 proxy 不残留。"""
     store = FlareSessionStore()
     store.create("e", proxy="http://old:1")
-    store.ensure("e", ttl_minutes=0.0001)
-    store.release("e")                         # 请求收尾后（不在途）TTL 才能过期清理
+    _, _, tok_e = store.ensure_created("e", ttl_minutes=0.0001)
+    store.release("e", token=tok_e)            # 租约收尾（不在途）后 TTL 才能过期清理
     time.sleep(0.05)
     assert store.destroy("e") is False, "过期会话对 destroy 也不存在"
     store.create("e", proxy="http://new:1")
@@ -145,7 +164,7 @@ def test_session_store_caps_session_count():
     for i in range(fsc.MAX_SESSIONS):
         store.create(f"s{i}")
     # 满员后 create/ensure 淘汰最久未用会话（D-6 简单 LRU），不是报错
-    store.ensure("s0")                       # 摸一下 s0 → 它不再是最久未用
+    store.ensure("s0")                       # 摸一下 s0（不占租约）→ 刷新 last_used
     sid, created = store.create("one-more")
     assert sid == "one-more" and created
     names = store.names()
@@ -172,15 +191,30 @@ def test_session_store_caps_session_count():
         pstore.create("proxied-2")
     with pytest.raises(fsc.FlareError, match="Too many sessions"):
         pstore.ensure("proxy-implicit")
-    # 在途（ensure 未 release）的会话同样不淘汰：全是带 proxy/在途会话时回到 Too many sessions
+    # 在途（ensure_created 未 release）的会话同样不淘汰：全是带 proxy/在途会话时回到 Too many sessions
     astore = FlareSessionStore()
     for i in range(fsc.MAX_SESSIONS):
-        astore.ensure(f"a{i}")                 # active=1，不 release
+        astore.ensure_created(f"a{i}")         # active=1，不 release
     with pytest.raises(fsc.FlareError, match="Too many sessions"):
         astore.create("another")
     for i in range(fsc.MAX_SESSIONS):
         astore.release(f"a{i}")
     assert astore.create("another")[1] is True, "释放后即可淘汰"
+    # 已存凭证的会话不淘汰（淘汰=静默登出）；只有空会话可被 LRU 淘汰
+    cstore = FlareSessionStore()
+    cstore.create("cred")
+    cstore.update("cred", [{"name": "cf_clearance", "value": "v", "domain": "x.com"}])
+    for i in range(fsc.MAX_SESSIONS - 1):
+        cstore.create(f"e{i}")
+    cstore.create("evicts-empty")              # 满员 → 淘汰空会话 e0，cred 保留
+    assert "cred" in cstore.names() and "e0" not in cstore.names()
+    for name in [x for x in cstore.names() if x != "cred"]:
+        cstore.destroy(name)
+    for i in range(fsc.MAX_SESSIONS - 1):
+        cstore.create(f"c{i}")
+        cstore.update(f"c{i}", [{"name": "k", "value": "v", "domain": "x.com"}])
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        cstore.create("no-room")               # 全有凭证 → 无候选可淘汰
 
 
 def test_session_store_ensure_proxy_only_on_create():
@@ -302,6 +336,10 @@ def test_solution_cookies_are_camelcase():
     assert by["b"].get("delete") is True, "过期 Expires 的 Set-Cookie 是删除语义"
     assert "delete" not in by["a"] and "delete" not in by["sid"], "未过期的条目不带 delete 键"
     assert by["c"]["expires"] == -1, "Max-Age/Expires 都非法 → 会话 cookie"
+    # 非法 Max-Age 忽略、回落 Expires（RFC 6265 §5.2.2）：过期 Expires → 删除语义
+    fb = fsc.cookies_from_set_cookie(
+        ["e=5; Max-Age=oops; Expires=Wed, 21 Oct 2015 07:28:00 GMT"], "x.com", "/")
+    assert fb and fb[0].get("delete") is True, "Max-Age 解析失败必须回落 Expires"
     # 不匹配响应 host 的 Domain 被拒（浏览器同规则）→ 按 host-only；合法 Domain 保留为 domain cookie
     evil = fsc.cookies_from_set_cookie(["sid=evil; Domain=victim.com"], "attacker.example", "/")
     assert evil[0]["domain"] == "attacker.example" and evil[0]["host_only"] is True
@@ -585,8 +623,9 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
     assert len(seen) == n, "returnOnlyCookies=true 不应发起回放"
     assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
-    # 严格布尔：字符串 "false" 不是真（旧 bool() 把它当 true 静默跳过回放）；字符串 "true"
-    # （容忍大小写/空白）仍跳过；数字 1 等其它真值也不算
+    # 严格解析（P2-1）：JSON true / 数字 1 / 字符串 "true"|"1" 算真（数字 1 与 "1" 沿用旧
+    # 真值行为）；"false"/"0" 及其它形状一律假 —— 旧 bool() 会把字符串 "false" 当 true
+    # 静默跳过回放（本测试钉死两侧：真值仍跳过、假值仍回放）
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "returnOnlyCookies": "false"}, token="test-token")
     assert st == 200 and body["status"] == "ok"
@@ -601,9 +640,17 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     assert st == 200 and body["solution"]["response"] == "", "数字 1 沿用旧真值行为（跳过回放）"
     assert len(seen) == n + 2
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": "1"}, token="test-token")
+    assert st == 200 and body["solution"]["response"] == "", '字符串 "1" 同样算真'
+    assert len(seen) == n + 2
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "returnOnlyCookies": "0"}, token="test-token")
     assert st == 200 and "hello protected page" in body["solution"]["response"]
     assert len(seen) == n + 3, '"0" 字符串不算真（探测走缓存，只多 1 次回放）'
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": 0}, token="test-token")
+    assert st == 200 and "hello protected page" in body["solution"]["response"]
+    assert len(seen) == n + 4, "数字 0 不算真"
 
 
 def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_site, monkeypatch):
@@ -666,20 +713,17 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
     assert any(c.get("name") == "cf_clearance" for c in snap["cookies"]), \
         "超时信封不丢已解出的凭证（带 session 时已落会话）"
     # 重定向链逐跳复检 deadline：302 到达时预算已过 → 直接 TIMEOUT，不再发下一跳。
-    # 只替换服务内的时钟缝 service._mono（_flare_replay 里 deadline 与逐跳复检各调一次），
-    # 不碰全局 time.monotonic —— 无关线程（服务器/测试机制）不会推进计数。
+    # 假钟只替换服务内的时钟缝 service._mono；以「首跳是否已到达目标站」（seen 记了一笔）
+    # 作为过期开关，不对 _mono 的调用次数做任何假设。
     import types
-    state = {"n": 0}
+    _, seen = target_site
+    hop_before = len(seen)
     real_monotonic = time.monotonic
 
     def fake_monotonic():
-        state["n"] += 1
-        # 第 1 次调用是 _flare_replay 算 deadline（用真值）；之后的 deadline 复检视作已过期
-        return real_monotonic() + (0.0 if state["n"] == 1 else 10_000.0)
+        return real_monotonic() + (10_000.0 if len(seen) > hop_before else 0.0)
 
     monkeypatch.setattr(service, "_mono", fake_monotonic)
-    _, seen = target_site
-    hop_before = len(seen)
     t0 = time.perf_counter()
     hop = target + "/redirect-to?url=" + urllib.parse.quote(target + "/", safe="")
     with pytest.raises(service.SolveError) as ei:
