@@ -107,10 +107,20 @@ def test_session_store_update_merges_cookies():
         [{"name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/"}],
         fsc.cookies_from_set_cookie(["cf_clearance=; Max-Age=0"], "x.com", "/"),
     ) == [], "delete 的规范域键必须能删掉带前导点的旧条目"
-    # discard_if_empty / 租约：只删仍空、无在途请求、且是本实例的会话（失败回滚用）
-    store.create("fresh")
+    # discard_if_empty / 租约：只删仍空的隐式新建会话（无在途请求、无 proxy、且是本实例）
+    _, _, tok_f = store.ensure_created("fresh")
+    store.release("fresh", token=tok_f)
     assert store.discard_if_empty("fresh") is True and "fresh" not in store.names()
     assert store.discard_if_empty("fresh") is False, "不存在的会话返回 False"
+    store.create("explicit")                  # 显式 create 的空会话：失败请求不回滚它
+    assert store.discard_if_empty("explicit") is False, "显式 create 的会话不可被回滚删除"
+    assert "explicit" in store.names()
+    store.destroy("explicit")
+    _, _, tok_px = store.ensure_created("pxsess", proxy="http://px:1")
+    store.release("pxsess", token=tok_px)
+    assert store.discard_if_empty("pxsess") is False, "带 proxy 的隐式会话不删（出口粘性）"
+    assert store.ensure("pxsess")["proxy"] == "http://px:1" and "_implicit" not in store.ensure("pxsess")
+    store.destroy("pxsess")
     store.create("withcookie")                # 无在途但有 cookie → cookie 条件单独生效
     store.update("withcookie", [{"name": "c", "value": "1", "domain": "x.com"}])
     assert store.discard_if_empty("withcookie") is False, "已有 cookie（无在途）也不可被回滚删除"
@@ -844,6 +854,21 @@ def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server, monkeypatch
     assert solve_calls, "请求应走到 solve（不是提前在探测/校验处失败）"
     assert st == 500 and body["status"] == "error"
     assert "ghost2" not in solver.flare_sessions.names(), "失败请求不得残留隐式空会话"
+    # 显式 sessions.create 的空会话：请求失败也不回滚（那是客户端建的状态，不是隐式 ghost）
+    solver.flare_sessions.create("explicit")
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "explicit", "maxTimeout": 5000}, token="test-token")
+    assert st == 500
+    assert "explicit" in solver.flare_sessions.names(), "显式 create 的空会话不因失败请求被回滚"
+    solver.flare_sessions.destroy("explicit")
+    # 带 proxy 的隐式会话失败后保留：proxy 是出口粘性状态 —— 删了它，重试不带 proxy 会静默改走直连
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "pxghost", "proxy": "http://127.0.0.1:10809",
+                               "returnOnlyCookies": True}, token="test-token")
+    assert st == 500
+    assert solver.flare_sessions.ensure("pxghost")["proxy"] == "http://127.0.0.1:10809", \
+        "带 proxy 的隐式会话失败回滚必须保留（否则重试会静默改走直连）"
+    solver.flare_sessions.destroy("pxghost")
 
 
 def test_request_get_implicit_session_inherits_request_proxy(flare_server, monkeypatch):

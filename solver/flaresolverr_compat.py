@@ -277,10 +277,11 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
             expires = -1.0
             delete = False
             max_age = None
-            if morsel["max-age"]:
+            ma_raw = morsel["max-age"]
+            if ma_raw is not None and ma_raw != "":   # 判空不看 truthiness（0 也是合法值）
                 try:
-                    max_age = float(morsel["max-age"])
-                except ValueError:
+                    max_age = float(ma_raw)
+                except (TypeError, ValueError):
                     max_age = None             # 非法 Max-Age 忽略，回落 Expires（RFC 6265 §5.2.2）
             if max_age is not None:
                 expires = now + max_age
@@ -346,10 +347,12 @@ class FlareSessionStore:
         self._seq += 1
         s["last_used"] = self._seq
 
-    def _new_session_locked(self, proxy: str) -> dict:
+    def _new_session_locked(self, proxy: str, implicit: bool = False) -> dict:
+        # implicit = request.get/ensure 隐式新建（对齐上游 SESSIONS_STORAGE.get），失败可回滚；
+        # 显式 sessions.create 的会话不标 implicit（客户端建的空会话不因一次失败请求被删）
         self._tok += 1
         return {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0,
-                "_token": self._tok}
+                "_token": self._tok, "_implicit": implicit}
 
     def _evict_lru_locked(self) -> bool:
         """淘汰最久未用的**空**会话（无 cookie/UA、无代理、无在途请求）；没有候选返回 False。
@@ -401,15 +404,16 @@ class FlareSessionStore:
         return s
 
     def discard_if_empty(self, name: str, token=None) -> bool:
-        """只删除仍为空（无 cookie / 无 UA）、无在途请求、且是本实例的会话 —— 失败回滚用。
+        """只删除仍为空的**隐式新建**会话（失败回滚用），返回是否删除。
 
-        token 给了就必须与当前会话实例一致（防 destroy→重建 后旧请求误删新实例）；
-        并发下同名请求 join 了同一实例（active>0）或已填凭证，都不动它（返回 False）。
+        token 给了就必须与当前会话实例一致（防 destroy→重建 后旧请求误删新实例）。
+        显式 sessions.create 的会话不删；已有 cookie / UA、带 proxy（出口粘性）、
+        有在途请求（并发 join 了同一实例）的会话也都不动。
         """
         with self._lock:
             s = self._same_instance_locked(name, token)
-            if (s is None or s.get("cookies") or s.get("user_agent")
-                    or s.get("active", 0) > 0):
+            if (s is None or not s.get("_implicit") or s.get("cookies") or s.get("user_agent")
+                    or s.get("proxy") or s.get("active", 0) > 0):
                 return False
             del self._sessions[name]
             return True
@@ -434,9 +438,10 @@ class FlareSessionStore:
                        proxy: str = "") -> tuple[dict, bool, int]:
         """同 ensure，并在同一把锁内原子地给出 (快照, 是否本次新建, 会话实例 token)。
 
-        失败回滚/在途保护靠 (created, token)：created 用 names() 预判有 TOCTOU；
-        token 让 release/discard/update 只作用于自己那个实例（destroy 后同名重建的新
-        实例不会被旧请求的 finally 误伤）。租约计数 +1，结束必须配 release(name, token)。
+        租约计数 +1，结束必须配 release(name, token)。token 让 release/discard/update
+        只作用于自己那个实例（destroy 后同名重建的新实例不会被旧请求的 finally 误伤）；
+        隐式新建的会话带 `_implicit` 标记 —— 未拿到凭证就失败的请求用 discard_if_empty
+        回滚它（显式 create 的、带 proxy 的、并发 join 的都不删）。
         """
         return self._ensure_locked(name, ttl_minutes, proxy, lease=True)
 
@@ -450,7 +455,7 @@ class FlareSessionStore:
             if s is None:
                 if len(self._sessions) >= MAX_SESSIONS and not self._evict_lru_locked():
                     raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
-                s = self._new_session_locked(proxy)
+                s = self._new_session_locked(proxy, implicit=True)
                 self._sessions[name] = s
                 created = True
             self._touch_locked(s)
@@ -463,6 +468,7 @@ class FlareSessionStore:
             snap.pop("last_used", None)
             snap.pop("active", None)
             snap.pop("_token", None)
+            snap.pop("_implicit", None)
             return snap, created, token
 
     def release(self, name: str, token=None) -> None:

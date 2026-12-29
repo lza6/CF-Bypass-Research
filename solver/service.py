@@ -3391,12 +3391,12 @@ class Handler(BaseHTTPRequestHandler):
         _replay_needs_http(req_proxy)
         store = self.solver.flare_sessions
         # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）。
-        # ensure_created 在 store 锁内原子判定「是否本次新建」——不用 names() 预判（有 TOCTOU）
+        # ensure_created 在 store 锁内原子地建会话并返回实例 token（租约 +1，finally 里释放）
         if session_name:
-            sess, sess_was_new, sess_token = store.ensure_created(
+            sess, _created, sess_token = store.ensure_created(
                 session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
         else:
-            sess, sess_was_new, sess_token = None, False, None
+            sess, sess_token = None, None
         persisted = False
         try:
             proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
@@ -3494,10 +3494,11 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             if session_name:
                 store.release(session_name, token=sess_token)   # 与 ensure_created 的租约配对
-                if sess_was_new and not persisted:
-                    # 隐式新建的会话在拿到任何凭证之前失败 → 回滚，不留空壳 ghost session
-                    # （凭证已落会话后的失败不回滚——超时信封不丢已解出的凭证；只删仍空、
-                    # 无其他在途请求、且仍是本实例的会话——见 discard_if_empty 的 token 守卫）
+                if not persisted:
+                    # 没拿到任何凭证就失败 → 回滚本实例的空会话（discard_if_empty 只删
+                    # 「隐式新建 + 仍空 + 无 proxy + 无在途 + 本实例 token」的会话：
+                    # 显式 create 的、带 proxy 出口粘性的、并发 join 的、已存凭证的都不动；
+                    # 凭证已落会话后的失败不回滚 —— 超时信封不丢已解出的凭证）
                     store.discard_if_empty(session_name, token=sess_token)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,

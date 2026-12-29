@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -84,7 +85,7 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
                     "error": f"tlsab 超过 {timeout + 30}s 未返回", "exit_code": None}
         except OSError as e:
             return {"profile": profile, "ok": False, "error_kind": "spawn",
-                    "error": f"{type(e).__name__}: {e}", "exit_code": None}
+                    "error": scrub_credentials(f"{type(e).__name__}: {e}", proxy), "exit_code": None}
     finally:
         try:
             os.remove(cookie_path)
@@ -98,6 +99,8 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
     except Exception:
         out = {"profile": profile, "ok": False,
                "error": f"tlsab 输出无法解析 rc={p.returncode} stderr={p.stderr[:200]}"}
+    if isinstance(out.get("error"), str):     # tlsab 自己的 error / stderr 兜底里的代理凭据一律抹掉
+        out["error"] = scrub_credentials(out["error"], proxy)
     out["exit_code"] = p.returncode
     return out
 
@@ -113,6 +116,8 @@ def _proxy_identity(u: str) -> tuple[str, str]:
         host = (parts.hostname or "").lower()
         port = parts.port
     except ValueError:
+        return ("", "")
+    if not host:
         return ("", "")
     scheme = parts.scheme.lower() or "http"
     if port is None:
@@ -133,6 +138,24 @@ def mask_proxy(proxy: str) -> str:
     except ValueError:
         return "<invalid>"
     return f"{u.scheme}://{hostport}" if u.scheme else hostport
+
+
+def scrub_credentials(text: str, proxy: str = "") -> str:
+    """把错误文本里可能被回显的代理凭据抹掉（`scheme://user:pass@host` → `scheme://host`）。
+
+    子进程/net/http 的报错可能把代理 URL 原样带出来；error 字段进 evidence 前一律过这里。
+    另外若 --proxy 带了密码且其原文出现在文本里（协议栈有时只打 user:pass 片段），也替换掉。
+    """
+    out = re.sub(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@", r"\1", str(text or ""))
+    if proxy:
+        try:
+            u = urllib.parse.urlsplit(proxy if "://" in proxy else "//" + proxy)
+            secret = u.password or ""
+        except ValueError:
+            secret = ""
+        if secret:
+            out = out.replace(secret, "***")
+    return out
 
 
 def read_token(token_file: str) -> str:
@@ -225,11 +248,21 @@ def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
 
 
 def cookie_header_from(solution: dict) -> str:
-    """把 /solve 的 cookie_list 拼成 Cookie 头（两臂使用同一字符串）。"""
+    """把 /solve 的 cookie_list 拼成 Cookie 头（两臂使用同一字符串）。
+
+    与 clearance_len 同口径：cookie_list 里没有 cf_clearance 而顶层有 → 回落
+    `cf_clearance=<顶层值>`。拼不出任何 cookie 时返回 ""（调用方按无凭证处理，不匿名回放）。
+    """
     parts = []
+    has_clearance = False
     for c in solution.get("cookie_list") or []:
         if isinstance(c, dict) and c.get("name") and c.get("value") is not None:
             parts.append(f"{c['name']}={c['value']}")
+            if c["name"] == "cf_clearance":
+                has_clearance = True
+    top = solution.get("cf_clearance")
+    if not has_clearance and top:
+        parts.append(f"cf_clearance={top}")
     return "; ".join(parts)
 
 
@@ -290,6 +323,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
+    if args.gap < 0 or args.timeout <= 0:
+        print("参数非法：--gap 必须 >= 0 且 --timeout 必须 > 0", file=sys.stderr)
+        return 2
 
     out_path = Path(args.out) if args.out else None
     if out_path is not None:
@@ -361,12 +397,18 @@ def main(argv: list[str] | None = None) -> int:
                 ea = echo["arms"][0].get("extracted") or {}
                 eb = echo["arms"][1].get("extracted") or {}
                 ha, hb = ea.get("tls.ja3_hash"), eb.get("tls.ja3_hash")
+                qa, qb = ea.get("tls.ja4"), eb.get("tls.ja4")
                 if echo["arms"][0].get("ok") and echo["arms"][1].get("ok") and ha and hb:
                     echo["ja3_differs"] = ha != hb
                 else:
                     # 任一臂失败/没取到 ja3_hash ≠「指纹相同」：记 null + 原因，不谎报阴性
                     echo["ja3_differs"] = None
                     echo["ja3_reason"] = "echo 臂失败或未取到 tls.ja3_hash，无法比较"
+                if echo["arms"][0].get("ok") and echo["arms"][1].get("ok") and qa and qb:
+                    echo["ja4_differs"] = qa != qb
+                else:
+                    echo["ja4_differs"] = None
+                    echo["ja4_reason"] = "echo 臂失败或未取到 tls.ja4，无法比较"
                 evidence["echo"] = echo
 
             last_hit: dict[str, float] = {}   # 同 host 串行：跨条目的相邻请求也隔 --gap
@@ -399,6 +441,11 @@ def main(argv: list[str] | None = None) -> int:
                 cookie = cookie_header_from(sv)
                 entry["ua_len"] = len(ua)
                 entry["cookie_len"] = len(cookie)
+                if not cookie or clearance_len(sv) == 0:
+                    # 没有可回放的凭证：两臂会匿名打目标 → 落成假的 same/阴性结论，直接记失败
+                    entry["verdict"] = "solve-failed"
+                    entry["solve"]["note"] = "no-credential"
+                    continue
 
                 time.sleep(args.gap)
                 arm_a = run_arm(exe, site, ua, cookie, "default", args.proxy, timeout=60)
@@ -419,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
         evidence["status"] = "partial"
         evidence["error"] = crashed
     except Exception as e:  # noqa: BLE001 —— 已花掉的预算不能白烧：部分样本必须落盘
-        crashed = f"{type(e).__name__}: {e}"
+        crashed = scrub_credentials(f"{type(e).__name__}: {e}", args.proxy)
         evidence["status"] = "partial"
         evidence["error"] = crashed
     finally:
@@ -436,15 +483,19 @@ def main(argv: list[str] | None = None) -> int:
         evidence["trigger_sites"] = triggers
         if triggers:
             evidence["conclusion"] = "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过"
+        elif crashed is not None:
+            if paired == 0:
+                evidence["conclusion"] = (
+                    f"运行中断（{crashed}）：未取得任何配对样本 —— 中断导致的空结果，"
+                    "不是触发条件的阴性结论")
+            else:
+                evidence["conclusion"] = (
+                    f"运行中断（{crashed}）：仅取得 {paired} 站配对样本（verdict_histogram={hist}）"
+                    "—— 样本不完整，不构成完整结论")
         elif paired == 0:
-            if crashed is None:
-                evidence["status"] = "no-sample"
+            evidence["status"] = "no-sample"
             evidence["conclusion"] = ("无有效配对样本：没有站点取得可比较的两臂结果（求解失败/未完成）"
                                       "—— 这不是触发条件的阴性结论")
-        elif crashed is not None:
-            evidence["conclusion"] = (
-                f"运行中断（{crashed}）：仅取得 {paired} 站配对样本（verdict_histogram={hist}）"
-                "—— 样本不完整，不构成完整结论")
         else:
             evidence["conclusion"] = (
                 f"未观察到触发条件：{paired} 站取得配对样本（verdict_histogram={hist}）；"
