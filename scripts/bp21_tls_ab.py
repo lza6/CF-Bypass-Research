@@ -92,6 +92,9 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
             pass
     try:
         out = json.loads((p.stdout or "").strip().splitlines()[-1])
+        if not isinstance(out, dict):
+            out = {"profile": profile, "ok": False, "raw": str(out)[:120],
+                   "error": f"tlsab 输出不是 JSON 对象（{type(out).__name__}）"}
     except Exception:
         out = {"profile": profile, "ok": False,
                "error": f"tlsab 输出无法解析 rc={p.returncode} stderr={p.stderr[:200]}"}
@@ -99,13 +102,21 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
     return out
 
 
-def _host_port(u: str) -> str:
-    """scheme://[userinfo@]host:port → 小写 host:port（精确比较用，绝不做子串匹配）。"""
+def _proxy_identity(u: str) -> tuple[str, str]:
+    """(scheme, host:port) 精确身份：scheme 小写；默认端口规范化（http→80 / https→443）。
+
+    用 == 比较，绝不做子串匹配；scheme 也参与比较（socks5:// 与 http:// 不是同一条出口）。
+    """
     try:
         parts = urllib.parse.urlsplit(u if "://" in u else "//" + u)
-        return parts.netloc.rsplit("@", 1)[-1].lower()
+        host = (parts.hostname or "").lower()
+        port = parts.port
     except ValueError:
-        return ""
+        return ("", "")
+    scheme = parts.scheme.lower()
+    if port is None:
+        port = {"http": 80, "https": 443, "socks5": 1080, "socks5h": 1080}.get(scheme)
+    return (scheme, f"{host}:{port}" if port else host)
 
 
 def mask_proxy(proxy: str) -> str:
@@ -192,17 +203,17 @@ def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
     configured = [str(e.get("proxy") or "") for e in entries]
     masked = [mask_proxy(c) for c in configured]
     if proxy:
-        wanted = _host_port(proxy)
-        if not wanted:
+        wanted = _proxy_identity(proxy)
+        if not wanted[1]:
             return False, f"--proxy 缺 host:port：{mask_proxy(proxy)!r}"
         if len(configured) > 1:
             return False, (f"求解服务配置了 {len(configured)} 个代理 {masked}：/solve 按域一致性"
                            f"哈希选出口，不能保证与 --proxy 同出口 —— 请用单个 --proxy 启动 "
                            "service.py 后重跑")
-        if len(configured) == 1 and _host_port(configured[0]) == wanted:
-            return True, f"求解服务唯一代理 {masked} 与 --proxy 同出口"
-        return False, (f"求解服务未配置代理 {mask_proxy(proxy)}（proxies={masked}）—— "
-                       "请用同一 --proxy 启动 service.py 后重跑")
+        if len(configured) == 1 and _proxy_identity(configured[0]) == wanted:
+            return True, f"求解服务唯一代理 {masked} 与 --proxy 同出口（scheme 与 host:port 均一致）"
+        return False, (f"求解服务未配置同身份代理 {mask_proxy(proxy)}（proxies={masked}）—— "
+                       "scheme 与 host:port 必须完全一致；请用同一 --proxy 启动 service.py 后重跑")
     if configured:
         return False, f"未给 --proxy（要求直连）但求解服务配置了代理：{masked}"
     return True, "求解服务未配置代理池 + 回放直连：同为直连"
@@ -380,6 +391,11 @@ def main(argv: list[str] | None = None) -> int:
 
                 entry["verdict"] = classify(arm_a, arm_b)
                 evidence["sites"].append(entry)
+    except KeyboardInterrupt:
+        # Ctrl-C 也算「运行中断」：标 partial，finally 落盘后用退出码 3 收尾
+        crashed = "KeyboardInterrupt"
+        evidence["status"] = "partial"
+        evidence["error"] = crashed
     except Exception as e:  # noqa: BLE001 —— 已花掉的预算不能白烧：部分样本必须落盘
         crashed = f"{type(e).__name__}: {e}"
         evidence["status"] = "partial"
@@ -403,6 +419,10 @@ def main(argv: list[str] | None = None) -> int:
                 evidence["status"] = "no-sample"
             evidence["conclusion"] = ("无有效配对样本：没有站点取得可比较的两臂结果（求解失败/未完成）"
                                       "—— 这不是触发条件的阴性结论")
+        elif crashed is not None:
+            evidence["conclusion"] = (
+                f"运行中断（{crashed}）：仅取得 {paired} 站配对样本（verdict_histogram={hist}）"
+                "—— 样本不完整，不构成完整结论")
         else:
             evidence["conclusion"] = (
                 f"未观察到触发条件：{paired} 站取得配对样本（verdict_histogram={hist}）；"
@@ -411,7 +431,10 @@ def main(argv: list[str] | None = None) -> int:
         text = json.dumps(evidence, ensure_ascii=False, indent=2)
         if out_path is not None:
             try:
-                out_path.write_text(text + "\n", encoding="utf-8")
+                # 原子落盘：先写同目录临时文件再 replace —— 中途 OSError 不会截断旧 evidence
+                tmp = out_path.with_name(out_path.name + ".tmp")
+                tmp.write_text(text + "\n", encoding="utf-8")
+                os.replace(tmp, out_path)
                 print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
             except OSError as e:
                 write_failed = True
