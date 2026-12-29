@@ -441,7 +441,7 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **站点**：本地门禁全绿 → 导出 `3b3fb26` → gh-pages `a102727` → r10 的 P2 措辞修正 `2032e87` → 重新部署 gh-pages `abe0e0e` → live-e2e 14/39/axe 0、HTTP 矩阵 24/24 → r10 重跑 PASS（0 P0/P1/P2）→ `evidence/site-acceptance.json` 重签；`ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK`。
 - **CI/发布**：`ci` 52370211921 @3b3fb26、`ci` 52375833360 @2fc8372、`site-ci` 52375833372 @2fc8372 全 success；tag `v6.10.0` + GitHub Release（说明 `reports/release-6.10.0.md`），证据 `evidence/release-6.10.0.json`。
 - **遗留（P2 记录未改）**：`returnOnlyCookies` 非布尔真值、会话无 LRU 淘汰/隐式会话先建后败、cookie `expires` 未过滤、HTTPS 直连 TLS 握手后才对端校验、HTTPError 体内 read 超时文案、generic except 回显异常文案、redirect 链逐跳预算复检。B-P2-1 维持 BLOCKED。
-- **发布摘要与发布计划（2026-12-29 落盘，用户拍板）**：`计划书/v6.10.0发布摘要与发布计划.md`（发布摘要 + P0→全部完成任务表 T-04..T-13）。拍板：D-1 落盘 `计划书/`；D-2 P2-1/2/3 下一批立刻修（T-05/06/07）；D-3 P2-4 升级 P1 立即修（T-04）；D-4 `/v1` 压测基线本轮立刻补（T-08）。
+- **发布摘要与发布计划（2026-12-29 落盘，用户拍板）**：`计划书/v6.10.0发布摘要与发布计划.md`（发布摘要 + P0→全部完成任务表 T-04..T-13）。拍板：D-1 落盘 `计划书/`；D-2 P2-1/2/3 下一批立刻修（T-05/06/07）；D-3 P2-4 升级 P1 立即修（T-04）；D-4 `/v1` 压测基线本轮立刻补（T-08）；D-5 下一批全部 P2 一次修完（T-09/10/11/12）；D-6 T-06 做失败回滚 + 简单 LRU；D-7 复审基准 `v6.10.0`、发 `v6.10.1`；D-8 B-P2-1 立项先做（T-13）。
 
 ---
 
