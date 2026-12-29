@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-28T19:56:53.361Z",
+  "generatedAt": "2026-12-29T20:58:26.078Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.10.0",
+      "title": "版本记录 — CF Solver｜6.10.1",
       "h1": 1,
-      "description": "6.10.0：新增 FlareSolverr 服务端兼容层 POST /v1（sessions.* 与 request.get 一次回放），pydoll 导航超时改秒级，CI action 钉 SHA。",
+      "description": "6.10.1：FlareSolverr /v1 复审收口（TLS 握手前对端校验、会话回滚与 LRU、cookie 删除语义、统一 Internal error），新增 TLS 指纹回放选项与 /v1 压测基线。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.10.0",
+      "title": "Changelog — CF Solver | 6.10.1",
       "h1": 1,
-      "description": "6.10.0: FlareSolverr /v1 server-side compat layer (sessions.* + request.get one-shot replay), pydoll navigation timeout in seconds, CI actions pinned to SHA.",
+      "description": "6.10.1: FlareSolverr /v1 hardening (pre-TLS peer check, session rollback/LRU, cookie deletion, Internal error), opt-in TLS fingerprint replay, /v1 loadtest.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",
