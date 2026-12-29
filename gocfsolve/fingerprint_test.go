@@ -27,6 +27,11 @@ func TestFingerprintReplayClientOptionShape(t *testing.T) {
 	if def := defaultReplayClient(); def.Transport.(*http.Transport).TLSClientConfig != nil {
 		t.Fatal("默认回放客户端必须保持 Go 默认 TLS 形态（指纹只在选项里）")
 	}
+	// 每次调用返回全新 Client/Transport（tlsab 会原地改 CheckRedirect/Proxy，不能污染别处）
+	d1, d2 := defaultReplayClient(), defaultReplayClient()
+	if d1 == d2 || d1.Transport == d2.Transport {
+		t.Fatal("defaultReplayClient 每次应返回独立实例（非共享单例）")
+	}
 	// 未知 profile 报错，不静默回落到默认形态
 	if _, err := FingerprintReplayClient("no-such-profile"); err == nil {
 		t.Fatal("未知 profile 应返回 error")

@@ -73,8 +73,15 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
             cmd += ["-proxy", proxy]
         if extract:
             cmd += ["-extract", extract]
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
-                           encoding="utf-8", errors="replace")
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
+                               encoding="utf-8", errors="replace")
+        except subprocess.TimeoutExpired:
+            return {"profile": profile, "ok": False, "error_kind": "timeout",
+                    "error": f"tlsab 超过 {timeout + 30}s 未返回", "exit_code": None}
+        except OSError as e:
+            return {"profile": profile, "ok": False, "error_kind": "spawn",
+                    "error": f"{type(e).__name__}: {e}", "exit_code": None}
     finally:
         try:
             os.remove(cookie_path)
@@ -87,6 +94,27 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
                "error": f"tlsab 输出无法解析 rc={p.returncode} stderr={p.stderr[:200]}"}
     out["exit_code"] = p.returncode
     return out
+
+
+def _host_port(u: str) -> str:
+    """scheme://[userinfo@]host:port → 小写 host:port（精确比较用，绝不做子串匹配）。"""
+    try:
+        parts = urllib.parse.urlsplit(u if "://" in u else "//" + u)
+        return parts.netloc.rsplit("@", 1)[-1].lower()
+    except ValueError:
+        return ""
+
+
+def mask_proxy(proxy: str) -> str:
+    """scheme://[userinfo@]host:port → scheme://host:port（evidence/dry-run 不落代理凭据）。"""
+    if not proxy:
+        return ""
+    try:
+        u = urllib.parse.urlsplit(proxy)
+        hostport = u.netloc.rsplit("@", 1)[-1]
+    except ValueError:
+        return "<invalid>"
+    return f"{u.scheme}://{hostport}" if u.scheme else hostport
 
 
 def read_token(token_file: str) -> str:
@@ -146,12 +174,13 @@ def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
     entries = ((health.get("proxies") or {}).get("entries")) or []
     configured = [str(e.get("proxy") or "") for e in entries if isinstance(e, dict)]
     if proxy:
-        hostport = urllib.parse.urlsplit(proxy).netloc.rsplit("@", 1)[-1].lower()
-        if not hostport:
-            return False, f"--proxy 缺 host:port：{proxy!r}"
-        if any(hostport in c.lower() for c in configured):
-            return True, f"求解服务 proxies={configured} 含 {hostport}（与 --proxy 同出口）"
-        return False, (f"求解服务未配置代理 {hostport}（proxies={configured}）—— "
+        wanted = _host_port(proxy)
+        if not wanted:
+            return False, f"--proxy 缺 host:port：{mask_proxy(proxy)!r}"
+        # 精确 == 比较（不是子串）：127.0.0.1:1080 不能命中 127.0.0.1:10808
+        if any(_host_port(c) == wanted for c in configured):
+            return True, f"求解服务 proxies={configured} 含 {wanted}（与 --proxy 同出口）"
+        return False, (f"求解服务未配置代理 {wanted}（proxies={configured}）—— "
                        "请用同一 --proxy 启动 service.py 后重跑")
     if entries:
         return False, f"未给 --proxy（要求直连）但求解服务配置了代理：{configured}"
@@ -195,8 +224,9 @@ def classify(arm_a: dict, arm_b: dict) -> str:
     chal_a = bool(m_a.get("cf_chl") or m_a.get("challenge_platform"))
     chal_b = bool(m_b.get("cf_chl") or m_b.get("challenge_platform"))
     sa, sb = arm_a.get("status"), arm_b.get("status")
-    if sa == 403 and (chal_a or arm_a.get("cf_mitigated")) and sb == 200 and not chal_b:
-        return "TRIGGER"          # 默认 403、换指纹 200 —— 触发条件出现
+    if (sa == 403 and (chal_a or arm_a.get("cf_mitigated"))
+            and sb == 200 and not chal_b and not arm_b.get("cf_mitigated")):
+        return "TRIGGER"          # 默认 403、换指纹 200（且指纹臂不是缓解页）—— 触发条件出现
     if sa == sb and chal_a == chal_b:
         return "same"
     if sa == 200 and sb == 403:
@@ -241,8 +271,9 @@ def main(argv: list[str] | None = None) -> int:
     planned += 3 * len(args.site)
 
     if args.dry_run:
-        print(f"[dry-run] 同出口确认：读 {args.solver}/health 的 proxies 快照比对 --proxy={args.proxy or '直连'}")
-        print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={args.proxy or '直连'}）")
+        shown_proxy = mask_proxy(args.proxy) or "直连"
+        print(f"[dry-run] 同出口确认：读 {args.solver}/health 的 proxies 快照比对 --proxy={shown_proxy}")
+        print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={shown_proxy}）")
         for s in args.site:
             print(f"[dry-run] site: {s} → solve 1 + replay default 1 + replay firefox 1（同站间隔 {args.gap}s）")
         print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}；evidence → {args.out or '(stdout)'}")
@@ -265,95 +296,106 @@ def main(argv: list[str] | None = None) -> int:
         "status": "done",
         "method": "同 cookie+同 UA+同出口：arm A = Go 默认 Transport（defaultReplayClient 路径），"
                   "arm B = cfsolve.FingerprintReplayClient(\"firefox\")（经 WithReplayClient 注入）",
-        "proxy": args.proxy or "(direct)",
+        "proxy": mask_proxy(args.proxy) or "(direct)",
         "egress_check": egress_detail,
         "budget": {"approved": args.max_requests, "planned": planned, "used": 0},
         "echo": None,
         "sites": [],
     }
 
-    with tempfile.TemporaryDirectory(prefix="bp21-") as td:
-        exe = build_tlsab(Path(td))
+    crashed = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="bp21-") as td:
+            exe = build_tlsab(Path(td))
 
-        if args.echo_url:
-            echo = {"url": args.echo_url, "arms": []}
-            for prof in ("default", "firefox"):
-                arm = run_arm(exe, args.echo_url, PROBE_UA, args.echo_cookie, prof,
-                              args.proxy, timeout=60, extract=ECHO_EXTRACT)
+            if args.echo_url:
+                echo = {"url": args.echo_url, "arms": []}
+                for prof in ("default", "firefox"):
+                    arm = run_arm(exe, args.echo_url, PROBE_UA, args.echo_cookie, prof,
+                                  args.proxy, timeout=60, extract=ECHO_EXTRACT)
+                    used += 1
+                    echo["arms"].append(_arm_view(arm))
+                    if args.gap:
+                        time.sleep(min(args.gap, 5.0))
+                ea = echo["arms"][0].get("extracted") or {}
+                eb = echo["arms"][1].get("extracted") or {}
+                echo["ja3_differs"] = bool(ea.get("tls.ja3_hash") and eb.get("tls.ja3_hash")
+                                           and ea.get("tls.ja3_hash") != eb.get("tls.ja3_hash"))
+                evidence["echo"] = echo
+
+            for site in args.site:
+                entry: dict = {"url": site, "solve": None, "arm_default": None,
+                               "arm_firefox": None, "verdict": "inconclusive"}
+                sv = solve(args.solver, token, site, timeout=args.timeout)
                 used += 1
-                echo["arms"].append(_arm_view(arm))
-                if args.gap:
-                    time.sleep(min(args.gap, 5.0))
-            ea = echo["arms"][0].get("extracted") or {}
-            eb = echo["arms"][1].get("extracted") or {}
-            echo["ja3_differs"] = bool(ea.get("tls.ja3_hash") and eb.get("tls.ja3_hash")
-                                       and ea.get("tls.ja3_hash") != eb.get("tls.ja3_hash"))
-            evidence["echo"] = echo
+                ok = bool(sv.get("ok")) and bool(sv.get("solved"))
+                entry["solve"] = {
+                    "ok": ok,
+                    "status": sv.get("_status"),
+                    "error_code": sv.get("error_code", ""),
+                    "elapsed_s": sv.get("_elapsed_s"),
+                    "cf_clearance_len": clearance_len(sv),
+                    "cached": sv.get("cached"),
+                }
+                if not ok:
+                    entry["verdict"] = "solve-failed"
+                    evidence["sites"].append(entry)
+                    continue
+                ua = sv.get("user_agent") or ""
+                cookie = cookie_header_from(sv)
+                entry["ua_len"] = len(ua)
+                entry["cookie_len"] = len(cookie)
 
-        for site in args.site:
-            entry: dict = {"url": site, "solve": None, "arm_default": None,
-                           "arm_firefox": None, "verdict": "inconclusive"}
-            sv = solve(args.solver, token, site, timeout=args.timeout)
-            used += 1
-            ok = bool(sv.get("ok")) and bool(sv.get("solved"))
-            entry["solve"] = {
-                "ok": ok,
-                "status": sv.get("_status"),
-                "error_code": sv.get("error_code", ""),
-                "elapsed_s": sv.get("_elapsed_s"),
-                "cf_clearance_len": clearance_len(sv),
-                "cached": sv.get("cached"),
-            }
-            if not ok:
-                entry["verdict"] = "solve-failed"
+                time.sleep(args.gap)
+                arm_a = run_arm(exe, site, ua, cookie, "default", args.proxy, timeout=60)
+                used += 1
+                entry["arm_default"] = _arm_view(arm_a)
+
+                time.sleep(args.gap)
+                arm_b = run_arm(exe, site, ua, cookie, "firefox", args.proxy, timeout=60)
+                used += 1
+                entry["arm_firefox"] = _arm_view(arm_b)
+
+                entry["verdict"] = classify(arm_a, arm_b)
                 evidence["sites"].append(entry)
-                continue
-            ua = sv.get("user_agent") or ""
-            cookie = cookie_header_from(sv)
-            entry["ua_len"] = len(ua)
-            entry["cookie_len"] = len(cookie)
+    except Exception as e:  # noqa: BLE001 —— 已花掉的预算不能白烧：部分样本必须落盘
+        crashed = f"{type(e).__name__}: {e}"
+        evidence["status"] = "partial"
+        evidence["error"] = crashed
+    finally:
+        evidence["budget"]["used"] = used
+        verdicts = [s.get("verdict") for s in evidence["sites"]]
+        hist: dict[str, int] = {}
+        for v in verdicts:
+            hist[str(v)] = hist.get(str(v), 0) + 1
+        paired = sum(hist.get(k, 0) for k in ("same", "TRIGGER", "diff", "reverse"))
+        triggers = [s["url"] for s in evidence["sites"] if s.get("verdict") == "TRIGGER"]
+        evidence["verdict_histogram"] = hist
+        evidence["paired_samples"] = paired
+        evidence["trigger_observed"] = bool(triggers)
+        evidence["trigger_sites"] = triggers
+        if triggers:
+            evidence["conclusion"] = "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过"
+        elif paired == 0:
+            if crashed is None:
+                evidence["status"] = "no-sample"
+            evidence["conclusion"] = ("无有效配对样本：没有站点取得可比较的两臂结果（求解失败/未完成）"
+                                      "—— 这不是触发条件的阴性结论")
+        else:
+            evidence["conclusion"] = (
+                f"未观察到触发条件：{paired} 站取得配对样本（verdict_histogram={hist}）；"
+                "TLS 指纹回放选项保持选项式、不入默认路径")
 
-            time.sleep(args.gap)
-            arm_a = run_arm(exe, site, ua, cookie, "default", args.proxy, timeout=60)
-            used += 1
-            entry["arm_default"] = _arm_view(arm_a)
+        text = json.dumps(evidence, ensure_ascii=False, indent=2)
+        if out_path is not None:
+            out_path.write_text(text + "\n", encoding="utf-8")
+            print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
+        else:
+            print(text)
 
-            time.sleep(args.gap)
-            arm_b = run_arm(exe, site, ua, cookie, "firefox", args.proxy, timeout=60)
-            used += 1
-            entry["arm_firefox"] = _arm_view(arm_b)
-
-            entry["verdict"] = classify(arm_a, arm_b)
-            evidence["sites"].append(entry)
-
-    evidence["budget"]["used"] = used
-    verdicts = [s.get("verdict") for s in evidence["sites"]]
-    hist: dict[str, int] = {}
-    for v in verdicts:
-        hist[str(v)] = hist.get(str(v), 0) + 1
-    paired = sum(hist.get(k, 0) for k in ("same", "TRIGGER", "diff", "reverse"))
-    triggers = [s["url"] for s in evidence["sites"] if s.get("verdict") == "TRIGGER"]
-    evidence["verdict_histogram"] = hist
-    evidence["paired_samples"] = paired
-    evidence["trigger_observed"] = bool(triggers)
-    evidence["trigger_sites"] = triggers
-    if triggers:
-        evidence["conclusion"] = "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过"
-    elif paired == 0:
-        evidence["status"] = "no-sample"
-        evidence["conclusion"] = ("无有效配对样本：没有站点取得可比较的两臂结果（求解失败/未完成）"
-                                  "—— 这不是触发条件的阴性结论")
-    else:
-        evidence["conclusion"] = (
-            f"未观察到触发条件：{paired} 站取得配对样本（verdict_histogram={hist}）；"
-            "TLS 指纹回放选项保持选项式、不入默认路径")
-
-    text = json.dumps(evidence, ensure_ascii=False, indent=2)
-    if out_path is not None:
-        out_path.write_text(text + "\n", encoding="utf-8")
-        print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
-    else:
-        print(text)
+    if crashed is not None:
+        print(f"运行中断：{crashed}（已把部分样本落盘）", file=sys.stderr)
+        return 3
     if triggers:
         return 0
     return 0 if paired > 0 else 1

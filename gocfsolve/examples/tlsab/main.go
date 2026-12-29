@@ -154,13 +154,17 @@ func main() {
 		os.Exit(1)
 	}
 	defer resp.Body.Close()
-	body, rerr := io.ReadAll(io.LimitReader(resp.Body, bodyLimit))
+	body, rerr := io.ReadAll(io.LimitReader(resp.Body, bodyLimit+1))
+	truncated := len(body) > bodyLimit
+	if truncated {
+		body = body[:bodyLimit]
+	}
 
 	title := ""
 	if m := titleRe.FindSubmatch(body); len(m) == 2 {
 		title = strings.TrimSpace(strings.Join(strings.Fields(string(m[1])), " "))
-		if len(title) > 120 {
-			title = title[:120]
+		if runes := []rune(title); len(runes) > 120 {
+			title = string(runes[:120])
 		}
 	}
 	low := strings.ToLower(string(body))
@@ -169,7 +173,7 @@ func main() {
 		"ok":             true,
 		"status":         resp.StatusCode,
 		"body_len":       len(body),
-		"body_truncated": len(body) >= bodyLimit,
+		"body_truncated": truncated,
 		"title":          title,
 		"cf_mitigated":   resp.Header.Get("cf-mitigated"),
 		"markers": map[string]bool{
@@ -186,22 +190,35 @@ func main() {
 		out["error"] = rerr.Error()
 	}
 	if *extract != "" {
-		var doc any
 		extracted := map[string]any{}
-		parsed := json.Unmarshal(body, &doc) == nil
-		if parsed {
-			for _, path := range strings.Split(*extract, ",") {
-				path = strings.TrimSpace(path)
-				if path == "" {
-					continue
+		switch {
+		case truncated:
+			out["extracted"] = extracted
+			out["extracted_ok"] = false
+			out["extracted_reason"] = "body_truncated"
+		default:
+			var doc any
+			if json.Unmarshal(body, &doc) == nil {
+				for _, path := range strings.Split(*extract, ",") {
+					path = strings.TrimSpace(path)
+					if path == "" {
+						continue
+					}
+					if v, ok := jsonPath(doc, path); ok {
+						extracted[path] = v
+					}
 				}
-				if v, ok := jsonPath(doc, path); ok {
-					extracted[path] = v
-				}
+				out["extracted"] = extracted
+				out["extracted_ok"] = true
+			} else {
+				out["extracted"] = extracted
+				out["extracted_ok"] = false
+				out["extracted_reason"] = "not_json"
 			}
 		}
-		out["extracted"] = extracted
-		out["extracted_ok"] = parsed
 	}
 	emit(out)
+	if rerr != nil {
+		os.Exit(1) // 退出码契约：0=拿到完整响应；1=请求/读体失败；2=用法/配置错误
+	}
 }

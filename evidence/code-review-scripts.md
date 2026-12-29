@@ -1,25 +1,25 @@
 # 独立代码复审
 
-- generated_at: 2026-12-29T18:01:23
-- duration_sec: 146.4
-- diff_bytes: 21552
+- generated_at: 2026-12-29T19:12:37
+- duration_sec: 141.5
+- diff_bytes: 26851
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P1 | scripts/bp21_tls_ab.py:88 | `solve()` posts only `{"url", "timeout"}` and never forwards `--proxy` to `/solve`, yet the evidence records that single `proxy` as shared across solve and both replay arms | if the solver service was started with no proxy (or a different one) while `--proxy` is passed, `cf_clearance`/UA are minted on exit A and replayed on exit B, so a 403/200 split can be caused by exit mismatch rather than TLS fingerprint — a false TRIGGER (or false "same") with evidence that asserts same-exit | include the exit proxy in the `/solve` body (the router already accepts `proxy=`) or refuse to run / mark the entry invalid when the solver's exit cannot be confirmed.
+**Findings**
 
-P1 | scripts/bp21_tls_ab.py:250 | `conclusion` says "未观察到触发条件（两臂结果一致）" whenever `triggers` is empty, even when every site was `solve-failed`, `inconclusive`, `diff`, or `reverse` (and `status` is still hardcoded `"done"` at line 184) | a run where all solves fail (bad token, solver down) still emits a conclusion claiming both arms agreed, which an operator reads as a completed negative result for the T-13 hypothesis | compute the conclusion from the verdict histogram: only emit "两臂结果一致" when at least one site has verdict `same`/`diff`/`reverse` and report a distinct "无有效样本" status otherwise; return a non-zero exit code when no site produced a `same`/`TRIGGER` verdict.
+`P1 | scripts/bp21_tls_ab.py:152 | check_egress 用 `hostport in c.lower()` 子串匹配判定"同出口"，短 host:port 会命中更长/无关的已配置代理 | `--proxy http://127.0.0.1:1080`（或 `pool:1`）而 solver 实际配置 `http://127.0.0.1:10808`（`pool:10`）时预检返回 True，solve 与两臂实际走不同出口，403/200 差分被记成 `TRIGGER`，正好是该脚本要排除的伪信号 | 把每条 configured 解析出 (host, port)（去 scheme/凭据）做精确相等比较，只有全等才放行`
 
-P2 | scripts/bp21_tls_ab.py:257 | The evidence file is written only after all budgeted real requests have been spent, and the parent directory is never created or validated | `--out evidence/subdir/new.json` with a missing directory raises `FileNotFoundError` after solve+replay traffic has consumed exit-IP reputation and the whole budget, and nothing is persisted | `Path(args.out).parent.mkdir(parents=True, exist_ok=True)` and a writability probe before entering the budget-consuming loop (and surface it in `--dry-run`).
+`P1 | scripts/bp21_tls_ab.py:76 | run_arm 只处理 JSON 解析失败，`subprocess.run(..., timeout=timeout+30)` 抛出的 `TimeoutExpired`（以及 tlsab 被 kill 的情形）直接冒泡；main 对每次 run_arm 调用（261/297/302 行）均无 try/except，且 evidence 只在全部循环结束后写盘 | tlsab 因代理黑洞/DNS 卡住触发超时：进程带 traceback 退出、退出码 1（与"无有效配对样本"同码）、已消耗的 solve+前序 arm 请求无任何 evidence 落盘，操作者按退出码会误判为阴性样本而重跑、再次烧出口信誉 | run_arm 捕获 `TimeoutExpired`/`OSError` 返回结构化 `{ok: False, error_kind: "timeout"}`；site/echo 循环包 try/except，evidence 在 `finally` 中写盘`
 
-P2 | scripts/bp21_tls_ab.py:78 | `read_token` returns the raw value of a `CF_SOLVE_TOKEN=` line: quoted `.env` values (`CF_SOLVE_TOKEN="abc"`) are sent as `Bearer "abc"`, and an empty `CF_SOLVE_TOKEN=` line returns `""` and suppresses the `os.environ` fallback | every `/solve` returns 401 and the run produces "solve-failed" evidence that looks like a solver outage | strip surrounding quotes and only return the line value when non-empty, otherwise fall through to `os.environ`.
+`P1 | scripts/bp21_tls_ab.py:248 | `evidence["proxy"] = args.proxy or "(direct)"` 原样落盘（dry-run 的 print 同样），`--proxy http://user:pass@host:port` 会把代理凭据写进 `evidence/*.json` 这类会入库/共享的产物；同文件 149 行自己用 `rsplit("@", 1)[-1]` 脱敏过，前后不一致 | 使用带认证的住宅/机房代理跑实验后，凭据随 evidence 提交进仓库 | 统一用 `urllib.parse.urlsplit(proxy)` 输出 `scheme://host:port`（去 userinfo），dry-run 输出同样脱敏`
 
-P2 | scripts/bp21_tls_ab.py:57 | The full `Cookie` header (including `cf_clearance`) is passed to `tlsab` as an argv element | on a shared host the live clearance is readable from `ps`/`/proc/*/cmdline` and shell/process auditing for the duration of both replay arms | pass the cookie via stdin or an environment variable / temp file that `tlsab` reads, keeping it out of argv.
+`P2 | scripts/bp21_tls_ab.py:178 | TRIGGER 判据只排除 `chal_b` 两个 marker，未排除 `arm_b.get("cf_mitigated")` | 指纹臂返回 200 但仍是 CF 缓解页（未命中 `cf_chl`/`challenge_platform` 键而 `cf_mitigated=true`）时被判为 TRIGGER，可能把"换指纹仍被拦"误报成触发条件 | 条件改为 `sb == 200 and not chal_b and not arm_b.get("cf_mitigated")``
 
-P2 | scripts/loadtest.py:409 | `run_flare` mutates `service.Handler.solver/token/router/flaresolverr_token/_log` and `CF_BROWSER_DISABLED` before the `try/finally` is entered (the `try` starts only after `service.Server(...)` and thread start) | if `service.Server(("127.0.0.1", 0), ...)` raises (e.g. socket/bind failure), the handler class keeps `token="loadtest-token"` and the no-op `_log`, and the env var stays set, poisoning any later in-process use of `service` (tests, second invocation) | open the `try` before the first mutation, or guard the mutation+server setup with an inner try that restores state on setup failure.
+`P2 | scripts/loadtest.py:407 | 先设置 `os.environ["CF_BROWSER_DISABLED"]="1"` 再 `import service`，这两步在 try/finally 之外；若 `import service` 抛 ImportError/系统异常，环境变量不会被还原 | 同一进程内后续导入或复用 service 时浏览器 worker 被静默禁用，且异常路径下残留全局状态 | 把 env 设置与 import 一起放进 try 块，还原逻辑保持在 finally 中`
 
-P2 | scripts/bp21_tls_ab.py:221 | `cf_clearance_len` is recorded only from `sv.get("cf_clearance")`, while the cookie actually replayed is assembled from `sv.get("cookie_list")` | if `/solve` returns the clearance only inside `cookie_list`, the evidence reports `cf_clearance_len: 0` for a perfectly valid solve, misleading readers about whether a clearance was obtained | derive the length from the `cf_clearance` entry in `cookie_list` as a fallback (or from the same helper that builds the header).
+`P2 | scripts/loadtest.py:420 | `stop_at` 在构造 Solver、起服务器、编译请求体之前就按 `args.duration` 计算，实际压测窗口被启动耗时吃掉 | 短 duration（如 `--duration 1`）下实际请求窗口显著小于标称值，flare QPS 基线不可复现/偏低 | 在服务器就绪、线程即将启动处再计算 `stop_at`，或直接把 `duration_sec` 记入结果并断言与 `--duration` 的偏差`
 
 VERDICT: FAIL

@@ -61,7 +61,9 @@ def test_session_store_ttl_expires_on_read():
     store.create("ttl")
     store.ensure("ttl", ttl_minutes=0.0001)   # 6ms 后过期
     time.sleep(0.05)
-    assert store.names() == [], "过期会话不应列出"
+    assert store.names() == ["ttl"], "在途（ensure 未 release）的会话不 purge —— TTL 等它收尾"
+    store.release("ttl")
+    assert store.names() == [], "过期且空闲 → 读时清掉"
     sess = store.ensure("ttl")                 # 过期后再 ensure → 新会话（空）
     assert sess["cookies"] == []
 
@@ -109,7 +111,10 @@ def test_session_store_update_merges_cookies():
     store.create("fresh")
     assert store.discard_if_empty("fresh") is True and "fresh" not in store.names()
     assert store.discard_if_empty("fresh") is False, "不存在的会话返回 False"
-    assert store.discard_if_empty("m") is False, "已有 cookie 的会话不可被回滚删除"
+    store.create("withcookie")                # active=0 但有 cookie → cookie 条件单独生效
+    store.update("withcookie", [{"name": "c", "value": "1", "domain": "x.com"}])
+    assert store.discard_if_empty("withcookie") is False, "已有 cookie（无在途）也不可被回滚删除"
+    assert "withcookie" in store.names()
     store.ensure("racer")
     store.ensure("racer")                     # 两个在途请求 join 同一空会话
     assert store.discard_if_empty("racer") is False, "有在途请求的空会话不可被回滚删"
@@ -126,6 +131,7 @@ def test_session_store_expired_reads_as_absent_everywhere():
     store = FlareSessionStore()
     store.create("e", proxy="http://old:1")
     store.ensure("e", ttl_minutes=0.0001)
+    store.release("e")                         # 请求收尾后（不在途）TTL 才能过期清理
     time.sleep(0.05)
     assert store.destroy("e") is False, "过期会话对 destroy 也不存在"
     store.create("e", proxy="http://new:1")
@@ -592,8 +598,12 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     assert len(seen) == n + 2, '"true" 字符串跳过探测与回放'
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "returnOnlyCookies": 1}, token="test-token")
+    assert st == 200 and body["solution"]["response"] == "", "数字 1 沿用旧真值行为（跳过回放）"
+    assert len(seen) == n + 2
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": "0"}, token="test-token")
     assert st == 200 and "hello protected page" in body["solution"]["response"]
-    assert len(seen) == n + 3, "非 bool / 非字符串真值（1）不算 returnOnlyCookies（探测走缓存，只多 1 次回放）"
+    assert len(seen) == n + 3, '"0" 字符串不算真（探测走缓存，只多 1 次回放）'
 
 
 def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_site, monkeypatch):
@@ -655,7 +665,9 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
     snap = solver.flare_sessions.ensure("exhausted")
     assert any(c.get("name") == "cf_clearance" for c in snap["cookies"]), \
         "超时信封不丢已解出的凭证（带 session 时已落会话）"
-    # 重定向链逐跳复检 deadline：302 到达时预算已过 → 直接 TIMEOUT，不再发下一跳
+    # 重定向链逐跳复检 deadline：302 到达时预算已过 → 直接 TIMEOUT，不再发下一跳。
+    # 只替换服务内的时钟缝 service._mono（_flare_replay 里 deadline 与逐跳复检各调一次），
+    # 不碰全局 time.monotonic —— 无关线程（服务器/测试机制）不会推进计数。
     import types
     state = {"n": 0}
     real_monotonic = time.monotonic
@@ -665,7 +677,7 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
         # 第 1 次调用是 _flare_replay 算 deadline（用真值）；之后的 deadline 复检视作已过期
         return real_monotonic() + (0.0 if state["n"] == 1 else 10_000.0)
 
-    monkeypatch.setattr(service.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(service, "_mono", fake_monotonic)
     _, seen = target_site
     hop_before = len(seen)
     t0 = time.perf_counter()
@@ -775,12 +787,17 @@ def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server, monkeypatch
     assert st == 500 and body["status"] == "error"
     assert "ghost" not in solver.flare_sessions.names(), "非法 proxy 不应留下空会话"
     # 隐式新建的会话在拿到任何凭证之前失败（求解抛错）→ 回滚，不留空壳 ghost session
+    solve_calls: list[int] = []
+
     def boom(*a, **k):
+        solve_calls.append(1)
         raise service.SolveError(service.ErrorCode.TIMEOUT, "求解超时", stage="solve")
 
     monkeypatch.setattr(solver, "solve", boom)
+    monkeypatch.setattr(service.Handler, "_probe_for_route", lambda self, url, timeout: None)
     st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
                                "session": "ghost2", "maxTimeout": 5000}, token="test-token")
+    assert solve_calls, "请求应走到 solve（不是提前在探测/校验处失败）"
     assert st == 500 and body["status"] == "error"
     assert "ghost2" not in solver.flare_sessions.names(), "失败请求不得残留隐式空会话"
 
@@ -831,15 +848,14 @@ def test_request_get_replay_peer_must_be_public_when_direct(flare_server, target
         assert st == 500 and body["status"] == "error"
         assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
         conn, _ = lsock.accept()
-        conn.settimeout(1.0)
+        conn.settimeout(5.0)
         try:
-            try:
-                got = conn.recv(4096)
-            except _socket.timeout:
-                got = b""
+            # 对端校验失败 → urllib do_open 会 h.close() 关连接 → EOF（b""）；
+            # 若实现退化到握手后再校验，这里会先收到 ClientHello 字节（或超时）
+            got = conn.recv(4096)
         finally:
             conn.close()
-        assert got == b"", "对端校验必须在 TLS 握手前完成：监听端不应收到 ClientHello"
+        assert got == b"", "对端校验必须在 TLS 握手前完成：连接直接关闭（EOF），收不到 ClientHello"
     finally:
         lsock.close()
 
@@ -871,7 +887,10 @@ def test_request_get_http_error_is_valid_solution(flare_server, target_site, mon
     real_read = service._read_bounded
 
     def timeout_on_http_error(obj, *a, **k):
-        if isinstance(obj, urllib.error.HTTPError):
+        # 只对「回放 404 响应」的 HTTPError 抛超时（URL 精确匹配）：把注入点钉在
+        # HTTPError 分支的体内 read 上，而不是任何 HTTPError
+        if (isinstance(obj, urllib.error.HTTPError)
+                and getattr(obj, "url", "") == target + "/status-404"):
             raise TimeoutError("timed out")
         return real_read(obj, *a, **k)
 

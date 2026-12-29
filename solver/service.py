@@ -450,6 +450,15 @@ def _now() -> float:
     return time.time()
 
 
+def _mono() -> float:
+    """回放路径的单调时钟缝（deadline / 逐跳复检用）。
+
+    单独成函数 = 测试可以注入假钟（monkeypatch service._mono），不碰进程级的
+    `time.monotonic`（那会影响同进程里的服务器线程，测试不确定）。
+    """
+    return time.monotonic()
+
+
 #: 把消息里的绝对路径收敛成 `<path>`。为什么需要：`/logs` 是**对外可读**的端点，
 #: 而异常消息里经常带绝对路径（`FileNotFoundError: ... /app/solver/xxx`）或内部 URL。
 #: 完整原文仍然进 stderr 的 traceback，按 req_id 对得上。
@@ -3358,11 +3367,16 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             ttl_minutes = 0.0
         raw_only = payload.get("returnOnlyCookies")
-        # 严格解析：只有 JSON true 或字符串 "true" 算真（"false"/1 等真值不算——调用方写字符串
-        # 是 FlareSolverr 生态的常见形态，旧 bool() 会把 "false" 当 true 静默跳过回放）
-        only_cookies = raw_only is True or (
-            isinstance(raw_only, str) and raw_only.strip().lower() == "true"
-        )
+        # 严格解析（P2-1）：JSON true / 数字 1 / 字符串 "true"|"1" 算真；其余（含 "false"、"0"
+        # 字符串）一律假。旧 bool() 会把 "false" 当 true 静默跳过回放；数字 1 沿用旧真值行为
+        if isinstance(raw_only, bool):
+            only_cookies = raw_only
+        elif isinstance(raw_only, (int, float)):
+            only_cookies = raw_only == 1
+        elif isinstance(raw_only, str):
+            only_cookies = raw_only.strip().lower() in ("true", "1")
+        else:
+            only_cookies = False
 
         def _replay_needs_http(px: str) -> None:
             # 回放（urllib）只认 http:// 代理：socks5/https 代理只用于求解。放在求解前拒绝，不白解一次。
@@ -3376,10 +3390,13 @@ class Handler(BaseHTTPRequestHandler):
         req_proxy = validate_request_proxy(proxy_to_str(payload.get("proxy")))
         _replay_needs_http(req_proxy)
         store = self.solver.flare_sessions
-        sess_was_new = bool(session_name) and session_name not in store.names()
-        # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）
-        sess = (store.ensure(session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
-                if session_name else None)
+        # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）。
+        # ensure_created 在 store 锁内原子判定「是否本次新建」——不用 names() 预判（有 TOCTOU）
+        if session_name:
+            sess, sess_was_new = store.ensure_created(
+                session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
+        else:
+            sess, sess_was_new = None, False
         persisted = False
         try:
             proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
@@ -3431,7 +3448,9 @@ class Handler(BaseHTTPRequestHandler):
             cookie_list = bind_cookie_domains(cookie_list, host)
             if session_name:
                 store.update(session_name, cookie_list, ua)
-                persisted = True
+                # 只有真的写进了内容才算「已持久化」：空 cookie + 空 UA 的空壳会话
+                # 仍应参与失败回滚（否则它会白占一个会话位直到 LRU 淘汰）
+                persisted = bool(cookie_list) or bool(ua)
 
             solution = {
                 "url": url,
@@ -3501,7 +3520,7 @@ class Handler(BaseHTTPRequestHandler):
         import urllib.error
         import urllib.request
 
-        deadline = time.monotonic() + max(0.0, float(timeout))
+        deadline = _mono() + max(0.0, float(timeout))
         host = host_of(url)
         extra_header = ""
         if extra_cookies:
@@ -3583,7 +3602,7 @@ class Handler(BaseHTTPRequestHandler):
         class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 solver.guard_hop(newurl)
-                remaining = deadline - time.monotonic()
+                remaining = deadline - _mono()
                 if remaining <= 0:
                     # 逐跳复检总预算：302 到达时预算已尽 → 不再发下一跳（同回放超时口径）
                     raise SolveError(ErrorCode.TIMEOUT, "回放超时", stage="solve")

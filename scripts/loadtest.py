@@ -405,11 +405,8 @@ def run_flare(args) -> dict:
     import os
 
     old_disabled = os.environ.get("CF_BROWSER_DISABLED")
-    os.environ["CF_BROWSER_DISABLED"] = "1"     # 纯协议部署形态：不起浏览器 worker / 看门狗
-    import service
-
-    saved = {k: getattr(service.Handler, k, "<unset>") for k in
-             ("solver", "token", "router", "flaresolverr_token", "_log")}
+    service = None
+    saved = None
     solver = None
     srv = None
     latencies: list[float] = []
@@ -417,7 +414,7 @@ def run_flare(args) -> dict:
     by_status: dict[int, int] = {}
     by_error: dict[str, int] = {}
     lock = threading.Lock()
-    stop_at = time.monotonic() + args.duration
+    stop_at = 0.0                  # 起线程前才定窗（setup 耗时不计入压测窗口）
     bodies: list[bytes] = []
 
     def worker(idx: int) -> None:
@@ -461,6 +458,11 @@ def run_flare(args) -> dict:
                 by_error[k] = by_error.get(k, 0) + v
 
     try:
+        os.environ["CF_BROWSER_DISABLED"] = "1"     # 纯协议部署形态：不起浏览器 worker / 看门狗
+        import service
+
+        saved = {k: getattr(service.Handler, k, "<unset>") for k in
+                 ("solver", "token", "router", "flaresolverr_token", "_log")}
         solver = service.Solver(allow_private_hosts=True)
         service.Handler.solver = solver
         service.Handler.token = "loadtest-token"
@@ -475,6 +477,7 @@ def run_flare(args) -> dict:
                         "returnOnlyCookies": True}).encode(),
             json.dumps({"cmd": "sessions.list"}).encode(),
         ]
+        stop_at = time.monotonic() + args.duration
         threads = [threading.Thread(target=worker, args=(i,)) for i in range(args.workers)]
         started = time.monotonic()
         for t in threads:
@@ -488,14 +491,15 @@ def run_flare(args) -> dict:
             srv.server_close()
         if solver is not None:
             solver.close()
-        for k, v in saved.items():
-            if v == "<unset>":
-                try:
-                    delattr(service.Handler, k)
-                except AttributeError:
-                    pass
-            else:
-                setattr(service.Handler, k, v)
+        if saved is not None:                    # import service 失败时没有任何被改过的 Handler 属性
+            for k, v in saved.items():
+                if v == "<unset>":
+                    try:
+                        delattr(service.Handler, k)
+                    except AttributeError:
+                        pass
+                else:
+                    setattr(service.Handler, k, v)
         if old_disabled is None:
             os.environ.pop("CF_BROWSER_DISABLED", None)
         else:

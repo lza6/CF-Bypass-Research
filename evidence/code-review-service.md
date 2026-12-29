@@ -1,16 +1,23 @@
 # 独立代码复审
 
-- generated_at: 2026-12-29T17:56:47
-- duration_sec: 259.4
-- diff_bytes: 29127
+- generated_at: 2026-12-29T19:07:57
+- duration_sec: 258.4
+- diff_bytes: 32551
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
 P0: none
-P1 | solver/service.py:3468 | `cookie_list` has already had `delete` markers consumed by `merge_cookie_lists(cookie_list, add_cookies)` before it is passed to `store.update`, and `store.update` merges the existing session cookies with this marker-less list, so deleted cookies are never removed from the session | server dequeues a session cookie via `Set-Cookie: sid=; Max-Age=0` during replay: the response `solution.cookies` omits `sid`, but `FlareSessionStore` still holds the old `sid`, so the next `request.get` on that session merges it back into `cookie_list` and sends it again | persist the raw `add_cookies` (including `delete` entries, preserving them through hop aggregation) into the session store, or extend `store.update` to apply delete markers, after building the local merged list
-P1 | solver/flaresolverr_compat.py:325 | LRU eviction removes an in-use/idle session with no check for active requests or proxy binding; the next `ensure` for that name silently creates a fresh session with `proxy=req_proxy` (usually empty), and an in-flight request's later `store.update` finds no session entry | client creates session S with a proxy (or first `request.get` supplies one), another client fills the store to `MAX_SESSIONS` and evicts S; the next `request.get(session=S)` without `proxy` probes/solves/replays directly from the server IP, and a request still running on S loses its cookies because the session entry vanished | do not evict proxy-bound or in-use sessions (or re-create preserving the old proxy binding / return an explicit session-evicted error rather than silently falling back to a direct connection)
-P2 | solver/service.py:3376 | `sess_was_new` is computed via `names()` before `ensure`, and `discard_if_empty` later deletes purely by name while only checking emptiness; it cannot distinguish this request's untouched session from a concurrent request that joined the same still-empty session and is mid-solve | request A starts implicit session S, request B joins S and is solving, A fails fast (probe `ROUTE_REJECT` or proxy validation) and `discard_if_empty("S")` deletes S because no cookies are written yet; B finishes and `store.update` no-ops on the missing session, so B returns 200 but its cookies/UA are never stored | have `ensure` return a created flag/generation token and only roll back the exact instance created by this request (or mark sessions as in-use while a request holds them)
-P2 | solver/flaresolverr_compat.py:223 | deletion matching uses exact `(name, domain, path)`, but `cookies_from_set_cookie` turns a missing `Domain` into host-only and a missing `Path` into `/`, so RFC 6265 deletion targets (default-path, domain-match on a parent domain) usually do not match the stored key | existing cookie stored as `(foo, example.com, /foo)`; a logout response on `www.example.com` sends `Set-Cookie: foo=; Max-Age=0` (no Domain/Path), producing key `(foo, www.example.com, /)`, so the old cookie is not removed and is still sent | implement domain-match and default-path semantics when processing `delete` entries (or at minimum search matching name with compatible domain/path) instead of exact-key pop
-VERDICT: FAIL
+
+P1: none
+
+P2 | solver/flaresolverr_compat.py:333 | `_purge_locked` still deletes TTL-expired sessions while `active > 0`, contradicting the new "在途请求不淘汰" invariant that `_evict_lru_locked` enforces | A session created with `session_ttl_minutes=1` serves a request that legitimately runs 90s (maxTimeout allows up to 120s); another request on the same name calls `ensure` at t=61s, purges the in-flight session and recreates it with that request's proxy, so the first request's credentials and final `store.update` land on the wrong/nonexistent session | Skip `active > 0` entries in `_purge_locked` (or refresh `expires_at` in `release`), matching the eviction rule.
+
+P2 | solver/service.py:3379 | `sess_was_new` is a non-atomic check (`names()`) taken before `ensure`; ownership is not tracked under the store lock | (a) `sessions.create("s", proxy=...)` racing with a failing `request.get("s")` → this request still thinks it owns "s" and `discard_if_empty` deletes the explicitly-created session; the next `request.get("s")` recreates it with `proxy=""`, silently switching egress to direct. (b) Two requests both create/join new "s" and both fail: creator's discard is skipped because joiner is active, joiner's `sess_was_new` may be False → empty ghost session remains | Have `ensure` return `(snapshot, created)` atomically under `self._lock`, and only `discard_if_empty` when this request is the actual creator.
+
+P2 | solver/service.py:3428 | `persisted = True` is set unconditionally after `store.update(session_name, cookie_list, ua)`, even when both are empty, so the "empty ghost session" rollback never fires | `no_challenge` path where `probe_user_agent()` returns `""` leaves an implicitly created session with no cookies/UA occupying a `MAX_SESSIONS` slot until LRU eviction | Set `persisted = bool(cookie_list or ua)`.
+
+P2 | solver/service.py:3360 | Strict `returnOnlyCookies` parsing silently treats any non-`true`/`"true"` value (including the previously truthy `1` / `"1"`) as false | A client that sent `returnOnlyCookies: 1` (which worked under `bool()`) now gets full replay: an extra outbound HTTP request to the target and up to the entire maxTimeout, instead of the cookie-only response | Either reject non-boolean values with a 400 (misleading callers get a clear error) or explicitly accept numeric `1` as true.
+
+VERDICT: PASS

@@ -329,7 +329,10 @@ class FlareSessionStore:
         self._seq = 0                      # 单调递增的 LRU 时钟（不依赖墙上时间，无并列）
 
     def _purge_locked(self, now: float) -> None:
-        dead = [n for n, s in self._sessions.items() if s["expires_at"] and now > s["expires_at"]]
+        # 在途（active>0）的会话不 purge：请求可能跑得比 TTL 长（maxTimeout 最长 120s，
+        # ttl 可设 1 分钟），过期判定等它 release 之后再做 —— 与 _evict_lru_locked 同一不变量
+        dead = [n for n, s in self._sessions.items()
+                if s["expires_at"] and now > s["expires_at"] and not s.get("active", 0)]
         for n in dead:
             del self._sessions[n]
 
@@ -401,15 +404,27 @@ class FlareSessionStore:
         满员时淘汰最久未用的无代理会话；无可淘汰 → FlareError。
         每次调用把会话的在途计数 +1，请求结束必须配 `release(name)`。
         """
+        snap, _created = self.ensure_created(name, ttl_minutes=ttl_minutes, proxy=proxy)
+        return snap
+
+    def ensure_created(self, name: str, ttl_minutes: float = 0.0,
+                       proxy: str = "") -> tuple[dict, bool]:
+        """同 ensure，并在同一把锁内原子地返回「本次调用是否新建了会话」。
+
+        失败回滚要判断「是不是我建的这个会话」——用 names() 预判 + ensure 有 TOCTOU
+        （并发 sessions.create / 同名 join 会误判），所以在锁内直接给出 created 旗。
+        """
         with self._lock:
             now = time.time()
             self._purge_locked(now)
             s = self._sessions.get(name)
+            created = False
             if s is None:
                 if len(self._sessions) >= MAX_SESSIONS and not self._evict_lru_locked():
                     raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
                 s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
                 self._sessions[name] = s
+                created = True
             self._touch_locked(s)
             s["active"] = s.get("active", 0) + 1
             if ttl_minutes and ttl_minutes > 0:
@@ -417,7 +432,7 @@ class FlareSessionStore:
             snap = dict(s)
             snap.pop("last_used", None)
             snap.pop("active", None)
-            return snap
+            return snap, created
 
     def release(self, name: str) -> None:
         """与 ensure 配对：在途请求结束（成功或失败）后释放一次计数。"""
