@@ -1,0 +1,200 @@
+{
+  "task_id": "bp21-tls-fingerprint-ab",
+  "date": "2026-12-29",
+  "status": "done",
+  "method": "同 cookie+同 UA+同出口：arm A = Go 默认 Transport（defaultReplayClient 路径），arm B = cfsolve.FingerprintReplayClient(\"firefox\")（经 WithReplayClient 注入）",
+  "proxy": "http://127.0.0.1:10808",
+  "budget": {
+    "approved": 12,
+    "used": 8,
+    "ledger_before": 69,
+    "ledger_after": 77,
+    "ledger_limit": 100,
+    "failures_before_batch": "2/5",
+    "failures_after_batch": "5/5",
+    "breakdown": "echo 2 + udemy headless 求解 1 + glassdoor headless 求解 1 + udemy headed 求解 1 + udemy 双臂 2 + glassdoor headed 求解 1 = 8",
+    "stopped": "累计失败 5/5 → policy.md §2 立即全停，余量 4 次未使用"
+  },
+  "echo": {
+    "url": "https://tls.peet.ws/api/all",
+    "arms": [
+      {
+        "profile": "default",
+        "ok": true,
+        "status": 200,
+        "body_len": 6816,
+        "title": "",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 1926,
+        "extracted": {
+          "tls.ja3_hash": "d113e8b9d55b97b77077806180483c96",
+          "tls.ja4": "t13d1912h2_9dc949149365_e5728521abd4"
+        },
+        "exit_code": 0
+      },
+      {
+        "profile": "firefox",
+        "ok": true,
+        "status": 200,
+        "body_len": 6501,
+        "title": "",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 2190,
+        "extracted": {
+          "tls.ja3_hash": "95b6f6d62c2c0f5258859e829e0055f5",
+          "tls.ja4": "t13d1312h2_f57a46bbacb6_e5728521abd4"
+        },
+        "exit_code": 0
+      }
+    ],
+    "ja3_differs": true
+  },
+  "attempts": [
+    {
+      "phase": "headless",
+      "url": "https://www.udemy.com/",
+      "solve": {
+        "ok": false,
+        "status": 200,
+        "error_code": "unsolved",
+        "elapsed_s": 120.08,
+        "cf_clearance_len": 0,
+        "cached": null
+      },
+      "verdict": "solve-failed"
+    },
+    {
+      "phase": "headless",
+      "url": "https://www.glassdoor.co.uk/",
+      "solve": {
+        "ok": false,
+        "status": 200,
+        "error_code": "unsolved",
+        "elapsed_s": 120.15,
+        "cf_clearance_len": 0,
+        "cached": null
+      },
+      "verdict": "solve-failed"
+    },
+    {
+      "phase": "headed",
+      "url": "https://www.udemy.com/",
+      "solve": {
+        "ok": true,
+        "status": 200,
+        "error_code": "",
+        "elapsed_s": 38.63,
+        "cf_clearance_len": 1039,
+        "cached": false
+      },
+      "verdict": "same",
+      "arm_default": {
+        "profile": "default",
+        "ok": true,
+        "status": 200,
+        "body_len": 226873,
+        "title": "Online Courses - Learn Anything, On Your Schedule | Udemy",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 1858,
+        "exit_code": 0
+      },
+      "arm_firefox": {
+        "profile": "firefox",
+        "ok": true,
+        "status": 200,
+        "body_len": 226873,
+        "title": "Online Courses - Learn Anything, On Your Schedule | Udemy",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 2972,
+        "exit_code": 0
+      },
+      "ua_len": 80,
+      "cookie_len": 2325
+    },
+    {
+      "phase": "headed",
+      "url": "https://www.glassdoor.co.uk/",
+      "solve": {
+        "ok": false,
+        "status": 502,
+        "error_code": "transport",
+        "elapsed_s": 121.25,
+        "cf_clearance_len": 0,
+        "cached": null
+      },
+      "verdict": "solve-failed"
+    }
+  ],
+  "paired_ab": [
+    {
+      "url": "https://www.udemy.com/",
+      "same_cookie": true,
+      "same_ua": true,
+      "same_egress": true,
+      "solve": {
+        "ok": true,
+        "status": 200,
+        "error_code": "",
+        "elapsed_s": 38.63,
+        "cf_clearance_len": 1039,
+        "cached": false
+      },
+      "arm_default": {
+        "profile": "default",
+        "status": 200,
+        "body_len": 226873,
+        "title": "Online Courses - Learn Anything, On Your Schedule | Udemy",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 1858
+      },
+      "arm_firefox": {
+        "profile": "firefox",
+        "status": 200,
+        "body_len": 226873,
+        "title": "Online Courses - Learn Anything, On Your Schedule | Udemy",
+        "cf_mitigated": "",
+        "markers": {
+          "cf_chl": false,
+          "challenge_platform": false,
+          "just_a_moment": false
+        },
+        "elapsed_ms": 2972
+      },
+      "verdict": "same"
+    }
+  ],
+  "trigger_observed": false,
+  "trigger_sites": [],
+  "conclusion": "未观察到触发条件：唯一取得配对样本的站（udemy.com，headed 求解 38.63s/clearance 1039B）在 同 cookie+同 UA+同出口 下，默认 Transport 与 firefox 指纹客户端两臂均为 200、正文同长 226873、无挑战标记。指纹选项确实改变了可观测 TLS 指纹（echo：JA3 d113…→95b6…，JA4 t13d1912h2→t13d1312h2）。TLS 指纹回放客户端保持选项式（WithReplayClient 注入才生效），不入默认路径。",
+  "limitations": [
+    "配对样本只有 1 站（udemy.com）；glassdoor.co.uk 两次求解失败（headless unsolved 120s；headed transport 121.25s）未取得配对",
+    "headless 对 managed challenge 求解失败与 2026-11-13 记录一致（--headed 后才解出）；非本批缺陷",
+    "累计失败 5/5 触停：余量 4 次未使用，未再换站",
+    "echo 端点 tls.peet.ws 为指纹回显站，不参与 403/200 判定"
+  ]
+}

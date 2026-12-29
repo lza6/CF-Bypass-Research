@@ -1,0 +1,268 @@
+"""B-P2-1 / v6.10.1 T-13：gocfsolve TLS 指纹回放 A/B 真机实测（可 dry-run、硬预算）。
+
+问题（触发条件）：同一 cookie + 同一 UA + 同一出口下，默认 Transport 回放 403、
+换 TLS 指纹客户端后 200 —— 这样的样本是否存在？
+
+实验（每次运行 = 一份 evidence）：
+  1. echo（指路）：指纹回显端点（默认 tls.peet.ws/api/all）双臂各 1 次，对比 JA3/JA4
+     是否真的不同 —— 证明「指纹选项」改变了可观测 TLS 形态；
+  2. site（触发条件本体）：对每个目标站
+       a) POST /solve 取 cf_clearance + UA（求解服务，经同一代理出口）；
+       b) 同 UA + 同 cookie + 同出口回放 arm A（default Transport 1 次）；
+       c) 同 UA + 同 cookie + 同出口回放 arm B（firefox 指纹客户端 1 次）。
+     比较两臂 status / body_len / challenge markers。
+
+纪律（policy.md §2）：
+  · 先 --dry-run 看计划；--max-requests 硬上限（默认 12，D-9 批准）；
+  · 同站串行：相邻两次打同一站之间 sleep --gap（默认 30s）；
+  · 求解失败记失败并继续下一个站，同站不重试；
+  · evidence 不落 cookie 值：cf_clearance 只记长度。
+
+用法：
+  python scripts/bp21_tls_ab.py --dry-run
+  python scripts/bp21_tls_ab.py --solver http://127.0.0.1:8895 \
+      --proxy http://127.0.0.1:10808 \
+      --site https://www.udemy.com/ --site https://www.glassdoor.co.uk/ \
+      --out evidence/bp21-tls-fingerprint-ab.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GO_DIR = ROOT / "gocfsolve"
+PROBE_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0")
+DEFAULT_ECHO = "https://tls.peet.ws/api/all"
+ECHO_EXTRACT = "tls.ja3_hash,tls.ja4,tls.ja3_text"
+
+
+def build_tlsab(out_dir: Path) -> Path:
+    exe = out_dir / ("tlsab.exe" if os.name == "nt" else "tlsab")
+    subprocess.run(["go", "build", "-o", str(exe), "./examples/tlsab"],
+                   cwd=str(GO_DIR), check=True)
+    return exe
+
+
+def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
+            proxy: str, timeout: int = 60, extract: str = "") -> dict:
+    """跑 tlsab 一臂（恰好 1 个真实请求），解析其单行 JSON 输出。"""
+    cmd = [str(exe), "-url", url, "-ua", ua, "-cookie", cookie,
+           "-profile", profile, "-timeout", f"{timeout}s"]
+    if proxy:
+        cmd += ["-proxy", proxy]
+    if extract:
+        cmd += ["-extract", extract]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
+                       encoding="utf-8", errors="replace")
+    try:
+        out = json.loads((p.stdout or "").strip().splitlines()[-1])
+    except Exception:
+        out = {"profile": profile, "ok": False,
+               "error": f"tlsab 输出无法解析 rc={p.returncode} stderr={p.stderr[:200]}"}
+    out["exit_code"] = p.returncode
+    return out
+
+
+def read_token(token_file: str) -> str:
+    """从 .env 读 CF_SOLVE_TOKEN（只取 token 行，不外泄）。"""
+    try:
+        for line in Path(token_file).read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("CF_SOLVE_TOKEN="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return os.environ.get("CF_SOLVE_TOKEN", "")
+
+
+def solve(solver_base: str, token: str, url: str, timeout: int = 120) -> dict:
+    """POST /solve（本地服务；不经过环境代理）。返回响应 JSON + 耗时。"""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    data = json.dumps({"url": url, "timeout": timeout}).encode()
+    req = urllib.request.Request(
+        f"{solver_base}/solve", data=data, method="POST",
+        headers={"Content-Type": "application/json",
+                 "Authorization": f"Bearer {token}"})
+    t0 = time.monotonic()
+    try:
+        with opener.open(req, timeout=timeout + 60) as r:
+            body = json.loads(r.read().decode("utf-8", "replace") or "{}")
+            body["_status"] = r.status
+    except urllib.error.HTTPError as e:
+        try:
+            body = json.loads(e.read().decode("utf-8", "replace") or "{}")
+        except Exception:
+            body = {}
+        body["_status"] = e.code
+    except Exception as e:  # noqa: BLE001
+        body = {"ok": False, "error_code": "client-error", "error": f"{type(e).__name__}: {e}"}
+        body["_status"] = 0
+    body["_elapsed_s"] = round(time.monotonic() - t0, 2)
+    return body
+
+
+def cookie_header_from(solution: dict) -> str:
+    """把 /solve 的 cookie_list 拼成 Cookie 头（两臂使用同一字符串）。"""
+    parts = []
+    for c in solution.get("cookie_list") or []:
+        if isinstance(c, dict) and c.get("name") and c.get("value") is not None:
+            parts.append(f"{c['name']}={c['value']}")
+    return "; ".join(parts)
+
+
+def _arm_view(arm: dict) -> dict:
+    """evidence 只留安全字段（无 cookie）。"""
+    keep = ("profile", "ok", "status", "body_len", "title", "cf_mitigated",
+            "markers", "elapsed_ms", "error_kind", "error", "extracted", "exit_code")
+    return {k: arm.get(k) for k in keep if k in arm}
+
+
+def classify(arm_a: dict, arm_b: dict) -> str:
+    """单站两臂判定。"""
+    if not arm_a.get("ok") or not arm_b.get("ok"):
+        return "inconclusive"
+    m_a = arm_a.get("markers") or {}
+    m_b = arm_b.get("markers") or {}
+    chal_a = bool(m_a.get("cf_chl") or m_a.get("challenge_platform"))
+    chal_b = bool(m_b.get("cf_chl") or m_b.get("challenge_platform"))
+    sa, sb = arm_a.get("status"), arm_b.get("status")
+    if sa == 403 and (chal_a or arm_a.get("cf_mitigated")) and sb == 200 and not chal_b:
+        return "TRIGGER"          # 默认 403、换指纹 200 —— 触发条件出现
+    if sa == sb and chal_a == chal_b:
+        return "same"
+    if sa == 200 and sb == 403:
+        return "reverse"
+    return "diff"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="B-P2-1 TLS 指纹回放 A/B（真机，预算内）")
+    ap.add_argument("--solver", default="http://127.0.0.1:8895", help="本地求解服务地址")
+    ap.add_argument("--token-file", default=str(ROOT / ".env"))
+    ap.add_argument("--proxy", default="", help="求解与两臂共用的 http:// 代理（同一出口）")
+    ap.add_argument("--site", action="append", default=[], help="目标站 URL，可重复")
+    ap.add_argument("--echo-url", default=DEFAULT_ECHO, help="指纹回显端点（空 = 跳过 echo 段）")
+    ap.add_argument("--echo-cookie", default="bp21=probe", help="echo 段的占位 Cookie")
+    ap.add_argument("--gap", type=float, default=30.0, help="同站相邻两次请求的间隔秒数")
+    ap.add_argument("--timeout", type=int, default=120, help="/solve 的 timeout 秒")
+    ap.add_argument("--max-requests", type=int, default=12, help="本次运行的硬预算（D-9 批准 12）")
+    ap.add_argument("--out", default="", help="evidence JSON 输出路径")
+    ap.add_argument("--dry-run", action="store_true", help="只打印计划，不发任何请求")
+    args = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
+
+    planned = 0
+    if args.echo_url:
+        planned += 2
+    planned += 3 * len(args.site)
+
+    if args.dry_run:
+        print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={args.proxy or '直连'}）")
+        for s in args.site:
+            print(f"[dry-run] site: {s} → solve 1 + replay default 1 + replay firefox 1（同站间隔 {args.gap}s）")
+        print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}")
+        return 0
+    if planned > args.max_requests:
+        print(f"计划请求数 {planned} 超过预算 {args.max_requests}，拒绝执行", file=sys.stderr)
+        return 2
+
+    token = read_token(args.token_file)
+    used = 0
+    evidence: dict = {
+        "task_id": "bp21-tls-fingerprint-ab",
+        "date": time.strftime("%Y-%m-%d"),
+        "status": "done",
+        "method": "同 cookie+同 UA+同出口：arm A = Go 默认 Transport（defaultReplayClient 路径），"
+                  "arm B = cfsolve.FingerprintReplayClient(\"firefox\")（经 WithReplayClient 注入）",
+        "proxy": args.proxy or "(direct)",
+        "budget": {"approved": args.max_requests, "planned": planned, "used": 0},
+        "echo": None,
+        "sites": [],
+    }
+
+    with tempfile.TemporaryDirectory(prefix="bp21-") as td:
+        exe = build_tlsab(Path(td))
+
+        if args.echo_url:
+            echo = {"url": args.echo_url, "arms": []}
+            for prof in ("default", "firefox"):
+                arm = run_arm(exe, args.echo_url, PROBE_UA, args.echo_cookie, prof,
+                              args.proxy, timeout=60, extract=ECHO_EXTRACT)
+                used += 1
+                echo["arms"].append(_arm_view(arm))
+                if args.gap:
+                    time.sleep(min(args.gap, 5.0))
+            ea = echo["arms"][0].get("extracted") or {}
+            eb = echo["arms"][1].get("extracted") or {}
+            echo["ja3_differs"] = bool(ea.get("tls.ja3_hash") and eb.get("tls.ja3_hash")
+                                       and ea.get("tls.ja3_hash") != eb.get("tls.ja3_hash"))
+            evidence["echo"] = echo
+
+        for site in args.site:
+            entry: dict = {"url": site, "solve": None, "arm_default": None,
+                           "arm_firefox": None, "verdict": "inconclusive"}
+            sv = solve(args.solver, token, site, timeout=args.timeout)
+            used += 1
+            ok = bool(sv.get("ok")) and bool(sv.get("solved"))
+            entry["solve"] = {
+                "ok": ok,
+                "status": sv.get("_status"),
+                "error_code": sv.get("error_code", ""),
+                "elapsed_s": sv.get("_elapsed_s"),
+                "cf_clearance_len": len(sv.get("cf_clearance") or ""),
+                "cached": sv.get("cached"),
+            }
+            if not ok:
+                entry["verdict"] = "solve-failed"
+                evidence["sites"].append(entry)
+                continue
+            ua = sv.get("user_agent") or ""
+            cookie = cookie_header_from(sv)
+            entry["ua_len"] = len(ua)
+            entry["cookie_len"] = len(cookie)
+
+            time.sleep(args.gap)
+            arm_a = run_arm(exe, site, ua, cookie, "default", args.proxy, timeout=60)
+            used += 1
+            entry["arm_default"] = _arm_view(arm_a)
+
+            time.sleep(args.gap)
+            arm_b = run_arm(exe, site, ua, cookie, "firefox", args.proxy, timeout=60)
+            used += 1
+            entry["arm_firefox"] = _arm_view(arm_b)
+
+            entry["verdict"] = classify(arm_a, arm_b)
+            evidence["sites"].append(entry)
+
+    evidence["budget"]["used"] = used
+    triggers = [s["url"] for s in evidence["sites"] if s.get("verdict") == "TRIGGER"]
+    evidence["trigger_observed"] = bool(triggers)
+    evidence["trigger_sites"] = triggers
+    evidence["conclusion"] = (
+        "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过" if triggers
+        else "未观察到触发条件（两臂结果一致）：TLS 指纹回放选项保持选项式、不入默认路径"
+    )
+
+    text = json.dumps(evidence, ensure_ascii=False, indent=2)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        print(f"evidence → {args.out}（used {used}/{args.max_requests}）")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

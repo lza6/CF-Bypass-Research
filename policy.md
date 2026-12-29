@@ -62,6 +62,10 @@
   **2026-12-17 WP-03 A/B 台账**（用户全量授权）：目标 `www.scrapingcourse.com/cloudflare-challenge`，同站串行 ≥30s，用 **5 次**
   （臂 A1 基线 36.11s 失败 + 臂 B1 补丁 30.1s 失败 + 1 次时间戳诊断成功 + 臂 A2 修复后 18.37s 成功 + 臂 B2 修复后 31.4s 成功）。
   累计 **69 / 100**；失败计数从 0 起记 **2 / 5**（A1/B1 均因后端立即读 cookie，已修）。证据：`evidence/wp-03-pydoll-ab-20261217.json`。
+  **2026-12-29 T-13 TLS 指纹回放 A/B 台账**（D-9 批 12 次）：用 **8 次**（echo tls.peet.ws 双臂 2 + udemy/glassdoor 无头求解各 1
+  （均 120s unsolved，失败）+ udemy headed 求解 1（38.63s 成功）+ udemy 双臂回放 2（均 200，正文同长）+ glassdoor headed 求解 1
+  （transport 121s，失败））。累计 **77 / 100**；失败计数 **2/5 → 5/5，按本纪律立即全停**（余量 4 次未使用）。
+  证据：`evidence/bp21-tls-fingerprint-ab.json`。headless 对 managed challenge 解不出与本台账 2026-11-13 记录一致（`--headed` 后才解出）。
   **2026-11-04 用户明确授权**：真机 E2E 验证可以做（含求解 + 回放），发版也可以做。
   授权范围仍受上面台账约束（累计上限 80）；**"授权可以花"不等于"可以乱花"**——
   每批照样先报计划、失败照样即停、同站照样串行 ≥30s。
