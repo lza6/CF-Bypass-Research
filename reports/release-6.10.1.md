@@ -32,7 +32,7 @@
 - 四类验收（accept #4）：UI 70/70（17 张，axe 0）/ 真实调用 46/46 / 真进程 E2E 40/40 / 独立复审聚合 PASS；`evidence/acceptance.json` overall=passed。
 - `python run.py verify --skip-research-doctor`：pytest 1510 项（1502 passed / 8 skipped）/ solver 覆盖率 91.48%（70 模块门禁全过）/ validate-docs 13 处一致 / openapi 15 操作 / gates 26/26 / ruff E,F / Go vet+test 60 / findings 54 / e2e 40/40 / smoke / 卫生 / service-report 全过。
 - 站点：本地门禁（content 24/24、build+CSP 17 HTML/18 hash、bundle 最大路由 144,249/155,000 B、tokens/contrast/SEO、verify:site axe 0、Playwright 55/55、matrix 6 控件 0 失败、basepath 14 页 29 链 0 失败、ui-shots 132 张）→ 导出 `964911a` 部署 gh-pages `50ef8c5`；复审 r11 指出 2 条 P2（changelog 正文嵌压测数字、tests.go conditions 过简）→ `964911a` 修正 → 重新导出部署 → 线上 live-e2e 14 路由 / 39 视口 / axe 0 / failures=0、HTTP 矩阵 24/24 → 复审 r12 PASS（0 P0/P1/P2）→ `evidence/site-acceptance.json` 重签（code_sha `964911a` / gh-pages `50ef8c5`）。
-- CI：`INSERT_CI_LINES`
+- CI：`ci` 52610992347 @ `964911a` success、`ci` 52614085221 @ `487683d` success、`ci` 52617352772 @ `b56a1d2`（closeout）success、`site-ci` 52617522564（tag `v6.10.1`，workflow_dispatch @ `b56a1d2`）success；`site-ci` 52610992294 @ `964911a` 判红属预期（当时 `site-acceptance.json` 尚未重签）。Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.10.1
 
 ## 回滚
 
