@@ -1,0 +1,17 @@
+{
+  "mode": "flare",
+  "workers": 8,
+  "duration_sec": 10.0,
+  "requests": 31206,
+  "errors": 0,
+  "by_status": {},
+  "by_error": {},
+  "qps": 3119.5,
+  "p50_ms": 2.46,
+  "p90_ms": 3.68,
+  "p99_ms": 4.99,
+  "error_ratio": 0.0,
+  "verdict": "PASS",
+  "acceptance": "FlareSolverr /v1 兼容层 ≥50 QPS（离线假后端，D-4）",
+  "verdict_reasons": []
+}

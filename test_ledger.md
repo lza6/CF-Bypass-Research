@@ -9,14 +9,14 @@
 |---|---|---|---|
 | Python 用例 | **1503** | `python -m pytest tests/ -q` | 1495 passed + 8 skipped（2026-12-28 复跑；v6.10.0，.venv Python 3.13.12） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 90.99%（2026-12-28 复跑） |
-| Go 用例 | **59 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-11-18 复跑） |
+| Go 用例 | **60 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-12-29 复跑，含 fingerprint 选项用例） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |
 | E2E 冒烟 | 3 个断言 | `.\run.ps1 smoke` | ✅ |
 | **E2E 真进程** | **40 项断言** | `.\run.ps1 e2e`（= `python scripts/e2e_local.py`） | **40/40**（21.5s，2026-12-16 复跑），落盘 `evidence/e2e-local.json` |
 | **热更新/滚动重启演练** | **17 项断言** | `python scripts/hot_update_drill.py` | **17/17**（52.7s，2026-11-11 复跑），落盘 `evidence/hot-update-20261111.json` |
 | 容器 E2E | 3 worker + 6 端点 + 滚动 | `docker compose up -d` | 见 `evidence/v47-container.md` |
-| 离线压测 | 3 模式 | `python scripts/loadtest.py` | hot **4929 QPS** / p99 3.43ms / cold 8/8 零拒绝 / share 每轮 1 solve（2026-11-11 复跑） |
+| 离线压测 | 4 模式 | `python scripts/loadtest.py` | hot **4929 QPS** / p99 3.43ms / cold 8/8 零拒绝 / share 每轮 1 solve（2026-11-11 复跑）；**flare 3119.5 QPS / p99 4.99ms / 0 错误**（2026-12-29，`evidence/loadtest-6.10.0-flare.json`，`--mode flare --workers 8 --duration 10 --json`，验收线 ≥50 QPS） |
 
 ## 1.5 公开站（site/）台账（2026-12-16）
 

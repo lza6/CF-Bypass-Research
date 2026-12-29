@@ -14,6 +14,11 @@
             起 M 个子进程，每个都是独立进程、共用同一个 cache 目录（SQLite/WAL），
             每个都尝试"取一次凭证"。正确结果是**只有 1 个进程真的求解**，其余命中。
 
+  flare  —— FlareSolverr /v1 兼容层吞吐（D-4 基线，离线）
+            起真实 service.Handler（鉴权 / 路由 / 信封 / 会话表全走生产代码）+ 假求解
+            router（不碰浏览器）；workers 交替打 request.get(returnOnlyCookies=true)
+            与 sessions.list，量 /v1 在并发下的 QPS 与 p50/p90/p99。
+
 为什么用假服务而不是打真站：
   · 真站会消耗出口 IP 信誉（本项目最贵的资源），一次压测能把它打成"提分"；
   · 真站延迟不可控，测出来的是"CF 今天的心情"，不是本系统的能力；
@@ -23,6 +28,7 @@
     python scripts/loadtest.py --mode hot   --workers 8 --duration 10
     python scripts/loadtest.py --mode cold  --workers 32 --solve-delay 0.2
     python scripts/loadtest.py --mode share --processes 4 --iterations 5
+    python scripts/loadtest.py --mode flare --workers 8 --duration 10
     python scripts/loadtest.py --mode hot --dry-run        # 只看计划，不发请求
     python scripts/loadtest.py --mode hot --json           # 给 evidence/ 用
 
@@ -52,6 +58,7 @@ TARGETS = {
     "hot": {"qps": 50.0, "field": "qps", "desc": "稳态回放 ≥50 QPS（E2）"},
     "cold": {"accepted_ratio": 1.0, "field": "accepted_ratio", "desc": "冷路径不被拒（E1 机制）"},
     "share": {"solves": 1, "field": "solves", "desc": "多进程同域只解一次（G2/A3）"},
+    "flare": {"qps": 50.0, "field": "qps", "desc": "FlareSolverr /v1 兼容层 ≥50 QPS（离线假后端，D-4）"},
 }
 
 
@@ -375,6 +382,134 @@ def run_share(args) -> dict:
     }
 
 
+# ── flare：FlareSolverr /v1 兼容层吞吐 ───────────────
+class _FlareRouter:
+    """假求解后端（flare 模式）：不碰浏览器，立刻返回固定 UA + cookie。"""
+
+    def solve(self, url, timeout=None, force=False, want="", proxy=""):
+        return {"user_agent": UA, "cookie_list": [
+            {"name": "cf_clearance", "value": "LOADTEST-CLEARANCE",
+             "domain": "127.0.0.1", "path": "/", "expires": -1,
+             "http_only": True, "secure": False, "same_site": "None"},
+        ]}
+
+
+def run_flare(args) -> dict:
+    """FlareSolverr /v1 兼容层吞吐：本地 service.Handler + 假求解 router（离线）。
+
+    /v1 的鉴权、路由、JSON 信封、会话表全走生产 Handler 代码；求解由 _FlareRouter
+    立即返回（不碰浏览器）。workers 交替打 request.get(returnOnlyCookies=true) 与
+    sessions.list，量的是兼容层入口路径在并发下的 QPS 与延迟。
+    """
+    import http.client
+    import os
+
+    old_disabled = os.environ.get("CF_BROWSER_DISABLED")
+    os.environ["CF_BROWSER_DISABLED"] = "1"     # 纯协议部署形态：不起浏览器 worker / 看门狗
+    import service
+
+    solver = service.Solver(allow_private_hosts=True)
+    saved = {k: getattr(service.Handler, k, "<unset>") for k in
+             ("solver", "token", "router", "flaresolverr_token", "_log")}
+    service.Handler.solver = solver
+    service.Handler.token = "loadtest-token"
+    service.Handler.router = _FlareRouter()
+    service.Handler.flaresolverr_token = ""
+    service.Handler._log = lambda self, **fields: None   # 压测不打 JSONL 行（防 stdout 被日志淹没）
+    srv = service.Server(("127.0.0.1", 0), service.Handler)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    host, port = srv.server_address[0], srv.server_address[1]
+
+    latencies: list[float] = []
+    errors = 0
+    by_status: dict[int, int] = {}
+    by_error: dict[str, int] = {}
+    lock = threading.Lock()
+    stop_at = time.monotonic() + args.duration
+    bodies = [
+        json.dumps({"cmd": "request.get", "url": f"http://127.0.0.1:{port}/",
+                    "returnOnlyCookies": True}).encode(),
+        json.dumps({"cmd": "sessions.list"}).encode(),
+    ]
+
+    def worker(idx: int) -> None:
+        nonlocal errors
+        conn = http.client.HTTPConnection(host, port, timeout=10)
+        local: list[float] = []
+        local_err = 0
+        local_status: dict[int, int] = {}
+        local_error: dict[str, int] = {}
+        i = idx
+        while time.monotonic() < stop_at:
+            body = bodies[i % 2]
+            i += 1
+            t0 = time.perf_counter()
+            try:
+                conn.request("POST", "/v1", body=body, headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer loadtest-token",
+                })
+                resp = conn.getresponse()
+                raw = resp.read()
+                if resp.status != 200 or json.loads(raw).get("status") != "ok":
+                    local_err += 1
+                    local_status[resp.status] = local_status.get(resp.status, 0) + 1
+            except Exception as e:  # noqa: BLE001
+                local_err += 1
+                local_error[type(e).__name__] = local_error.get(type(e).__name__, 0) + 1
+                try:
+                    conn.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                conn = http.client.HTTPConnection(host, port, timeout=10)
+            local.append((time.perf_counter() - t0) * 1000)
+        conn.close()
+        with lock:
+            latencies.extend(local)
+            errors += local_err
+            for k, v in local_status.items():
+                by_status[k] = by_status.get(k, 0) + v
+            for k, v in local_error.items():
+                by_error[k] = by_error.get(k, 0) + v
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(args.workers)]
+    started = time.monotonic()
+    try:
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        elapsed = time.monotonic() - started
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        solver.close()
+        for k, v in saved.items():
+            if v == "<unset>":
+                try:
+                    delattr(service.Handler, k)
+                except AttributeError:
+                    pass
+            else:
+                setattr(service.Handler, k, v)
+        if old_disabled is None:
+            os.environ.pop("CF_BROWSER_DISABLED", None)
+        else:
+            os.environ["CF_BROWSER_DISABLED"] = old_disabled
+
+    qps = len(latencies) / elapsed if elapsed > 0 else 0.0
+    return {
+        "mode": "flare", "workers": args.workers, "duration_sec": round(elapsed, 2),
+        "requests": len(latencies), "errors": errors,
+        "by_status": dict(sorted(by_status.items())),
+        "by_error": dict(sorted(by_error.items())),
+        "qps": round(qps, 1),
+        "p50_ms": round(statistics.median(latencies), 2) if latencies else 0,
+        "p90_ms": round(pct(latencies, 0.90), 2),
+        "p99_ms": round(pct(latencies, 0.99), 2),
+    }
+
+
 # ── 入口 ─────────────────────────────────────────────
 def judge(mode: str, result: dict) -> tuple[bool, list[str]]:
     """验收口径：指标达标**且**错误率不超过 1%。
@@ -414,7 +549,7 @@ def judge(mode: str, result: dict) -> tuple[bool, list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="CF-Bypass-Research 压测/演练（默认离线）")
-    ap.add_argument("--mode", choices=["hot", "cold", "share"], default="hot")
+    ap.add_argument("--mode", choices=["hot", "cold", "share", "flare"], default="hot")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--duration", type=float, default=10.0, help="hot 模式持续秒数")
     ap.add_argument("--solve-delay", type=float, default=0.2, help="cold 模式假求解延迟")
@@ -434,13 +569,14 @@ def main(argv: list[str] | None = None) -> int:
         "hot": f"本地假目标站，{args.workers} 线程 × {args.duration}s，测回放 QPS",
         "cold": f"本地假 /solve（延迟 {args.solve_delay}s），{args.workers} 并发打同一冷域",
         "share": f"{args.processes} 个独立进程 × {args.iterations} 轮，共用同一 cache 目录",
+        "flare": f"本地 /v1 兼容层（真实 Handler + 假求解 router），{args.workers} 线程 × {args.duration}s",
     }[args.mode]
     if args.dry_run:
         print(f"[dry-run] mode={args.mode}：{plan}")
         print(f"[dry-run] 验收线：{TARGETS[args.mode]['desc']}")
         return 0
 
-    runner = {"hot": run_hot, "cold": run_cold, "share": run_share}[args.mode]
+    runner = {"hot": run_hot, "cold": run_cold, "share": run_share, "flare": run_flare}[args.mode]
     try:
         result = runner(args)
     except KeyboardInterrupt:
