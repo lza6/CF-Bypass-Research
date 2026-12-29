@@ -290,7 +290,7 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
                 try:
                     expires = parsedate_to_datetime(morsel["expires"]).timestamp()
                     delete = expires <= now
-                except (TypeError, ValueError, OverflowError):
+                except (TypeError, ValueError, OverflowError, OSError):
                     expires = -1.0
             # Domain 必须 domain-match 响应 host（浏览器同规则）：不匹配/缺省 → host-only。
             dom = (morsel["domain"] or "").lstrip(".").lower()

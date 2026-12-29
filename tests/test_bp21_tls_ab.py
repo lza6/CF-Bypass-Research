@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +16,7 @@ def _load():
     spec = importlib.util.spec_from_file_location("bp21_tls_ab_mod", path)
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
+    sys.modules["bp21_tls_ab_mod"] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -78,6 +81,12 @@ def test_scrub_credentials_redacts_userinfo_and_password():
     assert m.scrub_credentials("proxyconnect tcp: dial tcp 127.0.0.1:10808: refused") == \
         "proxyconnect tcp: dial tcp 127.0.0.1:10808: refused"
     assert m.scrub_credentials("") == ""
+    assert (m.scrub_credentials("dial http://u:p@ss@h:1 failed", proxy="http://u:p@ss@h:1")
+            == "dial http://h:1 failed"), "口令里带 @：尾部 userinfo 整个剥掉"
+    assert m.scrub_credentials("bad p@ss token", proxy="http://u:p%40ss@h:1") == "bad *** token", \
+        "百分号编码口令的解码形态同样抹掉"
+    assert m.scrub_credentials("boom", proxy="http://user@h:1") == "boom", "无口令不动文本"
+    assert m.mask_proxy("http://u:p@ss@h:1") == "http://h:1"
 
 
 def test_main_dry_run_masks_proxy_and_rejects_bad_numbers(capsys):
@@ -91,6 +100,36 @@ def test_main_dry_run_masks_proxy_and_rejects_bad_numbers(capsys):
     assert m.main(["--gap", "-5"]) == 2
     assert m.main(["--timeout", "0"]) == 2
     assert "参数非法" in capsys.readouterr().err
+
+
+def test_run_arm_direct_mode_strips_ambient_proxy_env(monkeypatch):
+    m = _load()
+    captured = {}
+
+    def fake_run(cmd, **kw):
+        captured["cmd"] = cmd
+        captured["env"] = kw.get("env")
+        return subprocess.CompletedProcess(cmd, 0, stdout='{"ok": true, "status": 200}\n', stderr="")
+
+    monkeypatch.setattr(m.subprocess, "run", fake_run)
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:10808")
+    monkeypatch.setenv("https_proxy", "http://127.0.0.1:10808")
+    monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:10808")
+    monkeypatch.setenv("BP21_PROXY", "http://stale:1")
+    arm = m.run_arm(Path("tlsab-fake"), "https://example.com/", "UA", "a=1", "default", "")
+    assert arm["ok"] is True
+    env = captured["env"]
+    assert env is not None
+    low = {k.lower() for k in env}
+    assert not ({"http_proxy", "https_proxy", "all_proxy", "bp21_proxy"} & low), \
+        "直连模式子进程不得继承环境代理（否则求解直连、回放走环境代理）"
+    assert any(k.lower() == "path" for k in env), "其它环境变量保留"
+    # 有 --proxy：BP21_PROXY 传代理值（不进 argv），其余环境变量原样保留
+    m.run_arm(Path("tlsab-fake"), "https://example.com/", "UA", "a=1", "default",
+              "http://127.0.0.1:10808")
+    assert captured["env"]["BP21_PROXY"] == "http://127.0.0.1:10808"
+    assert captured["env"]["HTTP_PROXY"] == "http://127.0.0.1:10808"
+    assert "http://127.0.0.1:10808" not in captured["cmd"], "代理值不进 argv"
 
 
 def test_main_crashed_conclusion_precedes_no_sample_and_scrubs_error(tmp_path, monkeypatch):

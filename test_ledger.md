@@ -7,7 +7,7 @@
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1509** | `python -m pytest tests/ -q` | 1501 passed + 8 skipped（2026-12-30 复跑；v6.10.1，.venv Python 3.13.12） |
+| Python 用例 | **1510** | `python -m pytest tests/ -q` | 1502 passed + 8 skipped（2026-12-30 复跑；v6.10.1，.venv Python 3.13.12） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.50%（2026-12-30 复跑） |
 | Go 用例 | **60 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-12-29 复跑，含 fingerprint 选项用例） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
@@ -28,7 +28,7 @@
 | 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-28；站点 CI 52375833372 @ `2fc8372`） |
 | 构建 | `NODE_ENV=production NEXT_PUBLIC_SITE_URL=... npm run build` | 全站 | 通过，12 可索引 + 2 noindex + 404，OG 冻结 |
 | CSP | `npm run csp && npm run verify:csp` | 17 HTML | 通过，18 hash |
-| 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1509 对齐） |
+| 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1510 对齐） |
 | 设计 token | `npm run test:tokens` | 39 文件 | 0 硬编码色 |
 | 对比度 | `npm run test:contrast` | 双主题 | 文本 ≥4.5、focus ≥3 |
 | SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 18 行、未来日期双向拒绝 |

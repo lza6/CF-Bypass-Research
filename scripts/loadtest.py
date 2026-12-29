@@ -409,6 +409,7 @@ def run_flare(args) -> dict:
     saved = None
     solver = None
     srv = None
+    srv_started = False
     latencies: list[float] = []
     errors = 0
     by_status: dict[int, int] = {}
@@ -471,6 +472,7 @@ def run_flare(args) -> dict:
         service.Handler._log = lambda self, **fields: None   # 压测不打 JSONL 行（防 stdout 被日志淹没）
         srv = service.Server(("127.0.0.1", 0), service.Handler)
         threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        srv_started = True
         host, port = srv.server_address[0], srv.server_address[1]
         bodies += [
             json.dumps({"cmd": "request.get", "url": f"http://127.0.0.1:{port}/",
@@ -489,7 +491,8 @@ def run_flare(args) -> dict:
         # 每步独立兜底：shutdown/close 抛错不能跳过后面的全局态还原（Handler 属性 + env）
         try:
             if srv is not None:
-                srv.shutdown()
+                if srv_started:              # serve_forever 没起来时 shutdown() 会永久等 __is_shut_down
+                    srv.shutdown()
                 srv.server_close()
         except Exception:  # noqa: BLE001
             pass

@@ -75,8 +75,14 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
                "-profile", profile, "-timeout", f"{timeout}s"]
         if extract:
             cmd += ["-extract", extract]
-        # 代理 URL 可能带 user:pass —— 走环境变量 BP21_PROXY（tlsab 读取），不进 argv
-        env = {**os.environ, "BP21_PROXY": proxy} if proxy else None
+        if proxy:
+            # 代理 URL 可能带 user:pass —— 走环境变量 BP21_PROXY（tlsab 读取），不进 argv
+            env = {**os.environ, "BP21_PROXY": proxy}
+        else:
+            # 直连模式：父进程 /health、/solve 都是 ProxyHandler({}) 直连，而子进程的 Go Transport
+            # 默认 http.ProxyFromEnvironment —— 不剥掉环境代理变量就会「求解直连、回放走环境代理」
+            env = {k: v for k, v in os.environ.items()
+                   if k.lower() not in ("http_proxy", "https_proxy", "all_proxy", "bp21_proxy")}
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
                                encoding="utf-8", errors="replace", env=env)
@@ -146,7 +152,7 @@ def scrub_credentials(text: str, proxy: str = "") -> str:
     子进程/net/http 的报错可能把代理 URL 原样带出来；error 字段进 evidence 前一律过这里。
     另外若 --proxy 带了密码且其原文出现在文本里（协议栈有时只打 user:pass 片段），也替换掉。
     """
-    out = re.sub(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@", r"\1", str(text or ""))
+    out = re.sub(r"([A-Za-z][A-Za-z0-9+.-]*://)[^\s/]+@", r"\1", str(text or ""))
     if proxy:
         try:
             u = urllib.parse.urlsplit(proxy if "://" in proxy else "//" + proxy)
@@ -154,7 +160,10 @@ def scrub_credentials(text: str, proxy: str = "") -> str:
         except ValueError:
             secret = ""
         if secret:
-            out = out.replace(secret, "***")
+            # 过短的口令替换会误伤整段文本（把每个字母都换成 ***）；URL 形态已由上面的正则兜住
+            for cand in (secret, urllib.parse.unquote(secret)):
+                if len(cand) >= 4:
+                    out = out.replace(cand, "***")
     return out
 
 
@@ -327,6 +336,21 @@ def main(argv: list[str] | None = None) -> int:
         print("参数非法：--gap 必须 >= 0 且 --timeout 必须 > 0", file=sys.stderr)
         return 2
 
+    planned = 0
+    if args.echo_url:
+        planned += 2
+    planned += 3 * len(args.site)
+
+    if args.dry_run:
+        # dry-run 只打印计划：在任何落盘（含 --out 预检）之前返回，不产生文件系统副作用
+        shown_proxy = mask_proxy(args.proxy) or "直连"
+        print(f"[dry-run] 同出口确认：读 {args.solver}/health 的 proxies 快照比对 --proxy={shown_proxy}")
+        print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={shown_proxy}）")
+        for s in args.site:
+            print(f"[dry-run] site: {s} → solve 1 + replay default 1 + replay firefox 1（同站间隔 {args.gap}s）")
+        print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}；evidence → {args.out or '(stdout)'}")
+        return 0
+
     out_path = Path(args.out) if args.out else None
     if out_path is not None:
         # 预算花完才写盘时才发现输出不可写 = 白烧出口信誉：进循环前先建目录 + 试写 + 非目录
@@ -340,20 +364,6 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as e:
             print(f"--out 不可写：{e}", file=sys.stderr)
             return 2
-
-    planned = 0
-    if args.echo_url:
-        planned += 2
-    planned += 3 * len(args.site)
-
-    if args.dry_run:
-        shown_proxy = mask_proxy(args.proxy) or "直连"
-        print(f"[dry-run] 同出口确认：读 {args.solver}/health 的 proxies 快照比对 --proxy={shown_proxy}")
-        print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={shown_proxy}）")
-        for s in args.site:
-            print(f"[dry-run] site: {s} → solve 1 + replay default 1 + replay firefox 1（同站间隔 {args.gap}s）")
-        print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}；evidence → {args.out or '(stdout)'}")
-        return 0
     if planned > args.max_requests:
         print(f"计划请求数 {planned} 超过预算 {args.max_requests}，拒绝执行", file=sys.stderr)
         return 2
@@ -503,17 +513,23 @@ def main(argv: list[str] | None = None) -> int:
 
         text = json.dumps(evidence, ensure_ascii=False, indent=2)
         if out_path is not None:
+            saved = False
             try:
                 # 原子落盘：先写同目录临时文件再 replace —— 中途 OSError 不会截断旧 evidence
                 tmp = out_path.with_name(out_path.name + ".tmp")
                 tmp.write_text(text + "\n", encoding="utf-8")
                 os.replace(tmp, out_path)
-                print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
-            except OSError as e:
+                saved = True
+            except (OSError, UnicodeEncodeError) as e:   # 孤立代理项 JSON 串写 UTF-8 会抛 UnicodeEncodeError
                 write_failed = True
                 print(text, file=sys.stderr)   # 兜底：JSON 打到 stderr，预算不白烧
                 print(f"evidence 写入失败（{type(e).__name__}: {e}）—— JSON 已打到 stderr",
                       file=sys.stderr)
+            if saved:
+                try:
+                    print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
+                except OSError:                # 提示行 BrokenPipe 不是写盘失败（文件已落盘成功）
+                    pass
         else:
             try:
                 print(text)
