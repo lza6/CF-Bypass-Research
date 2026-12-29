@@ -151,7 +151,10 @@ export const BENCHMARKS: Benchmark[] = [
     value: 60,
     unit: "count",
     measuredAt: "2026-12-29",
-    conditions: { zh: "go test", en: "go test" },
+    conditions: {
+      zh: "go test -race（含 TLS 指纹回放选项用例）",
+      en: "go test -race (incl. opt-in TLS fingerprint replay tests)",
+    },
     source: "docs/facts.json",
     status: "verified",
   },

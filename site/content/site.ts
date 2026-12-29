@@ -440,7 +440,7 @@ const zh: Dict = {
       {
         version: "6.10.1",
         date: "2026-12-30",
-        body: "FlareSolverr /v1 兼容层复审收口：HTTPS 直连回放把对端 IP 校验前置到 TLS 握手前；returnOnlyCookies 严格布尔；隐式空会话失败回滚（显式 create、带 proxy、并发在途的不删）+ 满员 LRU 淘汰无代理空闲会话；cookie 按 RFC 6265 合并删除（Max-Age<=0 / 过期 Expires）；回放 HTTPError 体超时与逐跳重定向 deadline 收敛为超时信封；未预期异常统一固定 Internal error。新增 gocfsolve 选项式 TLS 指纹回放客户端（firefox 档，不入默认路径）与 scripts/bp21_tls_ab.py 同出口 A/B 编排；scripts/loadtest.py 新增 flare 模式压测基线（假求解后端，实测 3119.5 QPS / p99 4.99ms）。Python 用例 1510。",
+        body: "FlareSolverr /v1 兼容层复审收口：HTTPS 直连回放把对端 IP 校验前置到 TLS 握手前；returnOnlyCookies 严格布尔；隐式空会话失败回滚（显式 create、带 proxy、并发在途的不删）+ 满员 LRU 淘汰无代理空闲会话；cookie 按 RFC 6265 合并删除（Max-Age<=0 / 过期 Expires）；回放 HTTPError 体超时与逐跳重定向 deadline 收敛为超时信封；未预期异常统一固定 Internal error。新增 gocfsolve 选项式 TLS 指纹回放客户端（firefox 档，不入默认路径）与 scripts/bp21_tls_ab.py 同出口 A/B 编排；scripts/loadtest.py 新增 flare 模式压测基线（假求解后端离线基线）。Python 用例 1510。",
       },
       {
         version: "6.10.0",
@@ -867,7 +867,7 @@ const en: Dict = {
       {
         version: "6.10.1",
         date: "2026-12-30",
-        body: "FlareSolverr /v1 review hardening: HTTPS direct replay checks the connected peer before the TLS handshake; returnOnlyCookies is strictly boolean; failed implicit empty sessions roll back (explicit, proxied and in-flight sessions kept) and idle proxy-less sessions are LRU-evicted; RFC 6265 cookie merge and deletion (Max-Age<=0 / expired Expires); replay HTTPError body timeouts and per-hop redirect deadlines map to the timeout envelope; unexpected errors use the fixed Internal error message. Adds an opt-in gocfsolve TLS fingerprint replay client (firefox profile, not in the default path), scripts/bp21_tls_ab.py same-egress A/B harness, and a flare-mode loadtest baseline (fake solver backend, measured 3119.5 QPS / p99 4.99ms). Python tests 1510.",
+        body: "FlareSolverr /v1 review hardening: HTTPS direct replay checks the connected peer before the TLS handshake; returnOnlyCookies is strictly boolean; failed implicit empty sessions roll back (explicit, proxied and in-flight sessions kept) and idle proxy-less sessions are LRU-evicted; RFC 6265 cookie merge and deletion (Max-Age<=0 / expired Expires); replay HTTPError body timeouts and per-hop redirect deadlines map to the timeout envelope; unexpected errors use the fixed Internal error message. Adds an opt-in gocfsolve TLS fingerprint replay client (firefox profile, not in the default path), scripts/bp21_tls_ab.py same-egress A/B harness, and a flare-mode loadtest baseline (fake solver backend, offline). Python tests 1510.",
       },
       {
         version: "6.10.0",
