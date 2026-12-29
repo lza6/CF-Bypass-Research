@@ -406,6 +406,12 @@ func defaultReplayClient() *http.Client {
 	}
 }
 
+// DefaultReplayClient 返回默认回放客户端的一个新实例。
+//
+// 给需要在其上微调（CheckRedirect / Proxy 等）再经 WithReplayClient 注入的调用方用
+// （例如 examples/tlsab 的单请求契约）；默认回放路径（New 内部）不经过这里。
+func DefaultReplayClient() *http.Client { return defaultReplayClient() }
+
 func (c *Client) cacheKey(target string) string {
 	return hostOf(target) + "|" + c.egressID
 }

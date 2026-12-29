@@ -1135,7 +1135,8 @@ def test_internal_error_on_detect_is_logged_with_req_id(live_server, monkeypatch
     status, body = _post(live_server, "/detect", {"url": "http://127.0.0.1:1/"}, token="test-token")
     assert status == 500
     assert body["error_code"] == "internal"
-    assert body["error"] == "Internal error", "对外文案固定；异常详情只进日志（D-10 口径）"
+    assert body["error"] == service.INTERNAL_ERROR_COPY, "对外文案固定；异常详情只进日志（D-10 口径）"
+    assert "boom-detect" not in json.dumps(body, ensure_ascii=False), "异常 detail 不得出现在响应体"
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")
     assert "Traceback" not in logs_body, "栈不该出现在对外可读的 /logs 里"
@@ -1144,6 +1145,7 @@ def test_internal_error_on_detect_is_logged_with_req_id(live_server, monkeypatch
     latest = internal[0]
     assert latest["path"] == "/detect"
     assert latest["req_id"], "没有 req_id 就无法和 stdout 的 JSON 行对上号"
+    assert latest["req_id"] == body.get("request_id"), "日志行 req_id 与响应 request_id 同值"
     assert latest["reason"].startswith("RuntimeError: boom-detect")
     assert latest["error_code"] == "internal"
 
@@ -1161,12 +1163,14 @@ def test_internal_error_on_solve_is_logged_with_req_id(live_server, monkeypatch)
     status, body = _post(live_server, "/solve", {"url": HOST}, token="test-token")
     assert status == 500
     assert body["error_code"] == "internal"
-    assert body["error"] == "Internal error", "对外文案固定；异常详情只进日志（D-10 口径）"
-    assert "req_id" in body.get("hint", "") or "internal" in body.get("hint", "")
+    assert body["error"] == service.INTERNAL_ERROR_COPY, "对外文案固定；异常详情只进日志（D-10 口径）"
+    assert "boom-solve" not in json.dumps(body, ensure_ascii=False), "异常 detail 不得出现在响应体"
+    assert body.get("request_id"), "错误响应体也带 request_id（与 feed 日志同键）"
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")
     internal = [ln for ln in json.loads(logs_body)["lines"] if ln.get("event") == "internal"]
     assert internal and internal[0]["path"] == "/solve"
+    assert internal[0]["req_id"] == body["request_id"], "日志行 req_id 与响应 request_id 同值"
     assert internal[0]["reason"].startswith("ValueError: boom-solve")
 
 

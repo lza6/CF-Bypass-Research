@@ -301,6 +301,9 @@ log = logging.getLogger("cfsolve")
 # ── 常量 ───────────────────────────────────────────
 DEFAULT_TTL = 1500          # cf_clearance 通常 30 分钟量级；cookie 带 expires 时以 cookie 为准
 MIN_TTL = 60
+#: 未预期异常（generic except）的对外固定文案 —— /solve、/detect、/v1、YesCaptcha 兼容层
+#: 同口径（D-10）；异常详情只进 `_log_internal`（stderr traceback + event=internal 日志行）。
+INTERNAL_ERROR_COPY = "Internal error"
 # 请求层常量与解析已下沉到 `solver/request.py`（v5.0.1 D1），此处只 re-export：
 # 既有引用（bootstrap 的帮助文本、tests 里的 `service.MAX_BODY_BYTES`）零感知。
 #: 超大 body 的错误消息。`_read_body_raw` 返回它时，调用方必须转成 413 payload-too-large
@@ -3040,7 +3043,7 @@ class Handler(BaseHTTPRequestHandler):
                       ms=round((time.monotonic() - started) * 1000))
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, "Internal error",
+            err = SolveError(ErrorCode.INTERNAL, INTERNAL_ERROR_COPY,
                              stage="internal", hint="查看服务端日志中同 req_id 的 internal 事件")
             if routed_by is not None:
                 err.extra = {**(getattr(err, "extra", None) or {}), "routed_by": routed_by}
@@ -3118,7 +3121,7 @@ class Handler(BaseHTTPRequestHandler):
                              error_code=e.code.value, stage=e.stage)
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, "Internal error", stage="internal")
+            err = SolveError(ErrorCode.INTERNAL, INTERNAL_ERROR_COPY, stage="internal")
             self._send(err.http_status, err.payload())
             self._log_detect("", ok=False, started=started,
                              error_code=err.code.value, stage="internal")
@@ -3177,7 +3180,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            self._compat_send_error(CompatError("ERROR_INTERNAL", "Internal error"))
+            self._compat_send_error(CompatError("ERROR_INTERNAL", INTERNAL_ERROR_COPY))
             return
         self._send(200, {"errorId": 0, "errorCode": "", "errorDescription": "", "taskId": record.task_id})
 
@@ -3197,7 +3200,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            self._compat_send_error(CompatError("ERROR_INTERNAL", "Internal error"))
+            self._compat_send_error(CompatError("ERROR_INTERNAL", INTERNAL_ERROR_COPY))
             return
         body = {"errorId": 0, "errorCode": "", "errorDescription": ""}
         body.update(record.result_payload())
@@ -3303,7 +3306,7 @@ class Handler(BaseHTTPRequestHandler):
             self._log(event="flare_v1", path="/v1", ok=False, method="POST",
                       reason=type(e).__name__,
                       ms=round((time.monotonic() - started) * 1000))
-            self._send(500, envelope_error("Internal error", start_ms=started_ms))
+            self._send(500, envelope_error(INTERNAL_ERROR_COPY, start_ms=started_ms))
             return
         self._send(200, body)
         self._log(event="flare_v1", path="/v1", ok=True, method="POST",
@@ -3464,16 +3467,19 @@ class Handler(BaseHTTPRequestHandler):
                     cookie_list = merge_cookie_lists(cookie_list, add_cookies)
                     solution["cookies"] = solution_cookies(cookie_list)
                     if session_name:
-                        store.update(session_name, cookie_list, ua)
+                        # 用原始 add_cookies（带 delete 标记）落会话 —— Max-Age<=0 的删除
+                        # 必须能删掉会话表里的旧 cookie（合并后的 cookie_list 已无标记）
+                        store.update(session_name, add_cookies, ua)
             return envelope_ok("Challenge solved!", start_ms=started_ms,
                                session=session_name, solution=solution)
-        except BaseException:
-            # 隐式新建的会话在拿到任何凭证之前失败 → 回滚，不留空壳 ghost session；
-            # 凭证已落会话后的失败（如回放预算耗尽）不回滚——超时信封不丢已解出的凭证；
-            # 只删仍为空的会话（并发同名请求可能已把凭证填进去了，不能连带删掉）
-            if sess_was_new and not persisted:
-                store.discard_if_empty(session_name)
-            raise
+        finally:
+            if session_name:
+                store.release(session_name)          # 与 ensure 的在途计数配对
+                if sess_was_new and not persisted:
+                    # 隐式新建的会话在拿到任何凭证之前失败 → 回滚，不留空壳 ghost session
+                    # （凭证已落会话后的失败不回滚——超时信封不丢已解出的凭证；只删仍空
+                    # 且无其他在途请求的会话：并发同名请求 join 了它就不动，见 discard_if_empty）
+                    store.discard_if_empty(session_name)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
                       extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list, list]:
@@ -3728,7 +3734,7 @@ class Handler(BaseHTTPRequestHandler):
                              error_code=e.code.value, stage=e.stage)
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, "Internal error", stage="internal")
+            err = SolveError(ErrorCode.INTERNAL, INTERNAL_ERROR_COPY, stage="internal")
             self._send(err.http_status, err.payload())
             self._log_detect(host, ok=False, started=started,
                              error_code=err.code.value, stage="internal")

@@ -210,17 +210,29 @@ def solution_cookies(cookie_list) -> list[dict]:
     return out
 
 
+def _cookie_key(c: dict) -> tuple:
+    """cookie 身份键：(name, 规范域, path)。
+
+    域去前导点并小写 —— 求解来的 cookie_list 可能带 ".x.com"，Set-Cookie 解析出的
+    不带：两者是同一 canonical domain（RFC 6265 §5.3 step 11 的替换/删除就是按
+    (name, canonical domain, path) 精确匹配；delete 不带 Domain/Path 时按 host 与
+    default-path 规范化，与存储条目同一把尺）。
+    """
+    dom = str(c.get("domain") or "").lstrip(".").lower()
+    return (c.get("name", ""), dom, c.get("path") or "/")
+
+
 def merge_cookie_lists(base, extra) -> list[dict]:
-    """合并两组 cookie_list：同 (name, domain, path) 覆盖，其余保留。
+    """合并两组 cookie_list：同 (name, 规范域, path) 覆盖，其余保留。
 
     带 `delete` 标记的条目（Set-Cookie 的 Max-Age<=0 / 过期 Expires）不加入结果，
-    而是移除同 (name, domain, path) 的旧条目（RFC 6265 §5.3 删除语义）。
+    而是移除同键的旧条目（RFC 6265 §5.3 删除语义）。
     """
     merged: dict[tuple, dict] = {}
     for c in list(base or []) + list(extra or []):
         if not isinstance(c, dict):
             continue
-        key = (c.get("name", ""), c.get("domain", ""), c.get("path") or "/")
+        key = _cookie_key(c)
         if c.get("delete"):
             merged.pop(key, None)
         else:
@@ -304,8 +316,11 @@ class FlareSessionStore:
     path 是两枚 cookie，不能互相覆盖），同 session 的并发请求不会把对方的 cookie 冲掉（参考实现 get/updateCookies
     分离加锁导致丢更新）。过期（TTL）是读时判定：create/destroy/list/ensure
     都把过期条目当作不存在，并在锁内顺手清掉。
-    容量上限 MAX_SESSIONS：满时淘汰**最久未用**的会话（简单 LRU：每次 create/ensure/
-    update 刷新 last_used 序号），不因失控客户端刷 sessions.create 而报错或无限涨内存。
+    容量上限 MAX_SESSIONS：满时淘汰**最久未用的无代理会话**（简单 LRU：每次 create/
+    ensure/update 刷新 last_used 序号）；带 proxy 的会话不淘汰（淘汰后同名再建会以
+    proxy="" 重建、静默改走直连，违背「会话出口一致」），全是带 proxy 的会话时仍报
+    `Too many sessions`。`ensure` 的在途计数（active）由调用方配 `release` 递减，
+    `discard_if_empty` 只在仍空且无在途请求时删（失败回滚不误伤并发同名请求）。
     """
 
     def __init__(self) -> None:
@@ -322,22 +337,32 @@ class FlareSessionStore:
         self._seq += 1
         s["last_used"] = self._seq
 
-    def _evict_lru_locked(self) -> None:
-        oldest = min(self._sessions, key=lambda n: self._sessions[n].get("last_used", 0))
+    def _evict_lru_locked(self) -> bool:
+        """淘汰最久未用的**无代理、无在途请求**会话；没有可淘汰的候选返回 False（调用方报 Too many）。
+
+        带 proxy 的会话淘汰后同名再建会以 proxy="" 重建（静默改走直连）——不淘汰；
+        在途（active>0）的会话淘汰会让那次请求的 store.update 落空——也不淘汰。
+        """
+        candidates = [(n, s) for n, s in self._sessions.items()
+                      if not s.get("proxy") and not s.get("active", 0)]
+        if not candidates:
+            return False
+        oldest = min(candidates, key=lambda kv: kv[1].get("last_used", 0))[0]
         del self._sessions[oldest]
+        return True
 
     def create(self, name: str = "", proxy: str = "") -> tuple[str, bool]:
         """返回 (session_id, created)。同名已存在 → (名字, False)。空名 → 生成 uuid。
 
-        满员时先淘汰最久未用会话（简单 LRU）。
+        满员时先淘汰最久未用的无代理会话（简单 LRU）；无可淘汰 → FlareError。
         """
         with self._lock:
             self._purge_locked(time.time())
             sid = (name or "").strip() or str(uuid.uuid4())
             if sid in self._sessions:
                 return sid, False
-            if len(self._sessions) >= MAX_SESSIONS:
-                self._evict_lru_locked()
+            if len(self._sessions) >= MAX_SESSIONS and not self._evict_lru_locked():
+                raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
             s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
             self._touch_locked(s)
             self._sessions[sid] = s
@@ -349,14 +374,15 @@ class FlareSessionStore:
             return self._sessions.pop(name, None) is not None
 
     def discard_if_empty(self, name: str) -> bool:
-        """只删除仍为空（无 cookie / 无 UA）的会话 —— 隐式新建后失败的回滚用。
+        """只删除仍为空（无 cookie / 无 UA）且无在途请求的会话 —— 隐式新建后失败的回滚用。
 
-        并发下同名会话可能已被另一个请求填入凭证：那时不动它（返回 False），
-        避免把别人刚拿到的会话连凭证一起删掉。
+        并发下同名会话可能已被另一个请求 join（ensure 的在途计数 > 0）或填入凭证：
+        两种情况都不动它（返回 False），避免把别人的会话连凭证一起删掉/丢更新。
         """
         with self._lock:
             s = self._sessions.get(name)
-            if s is None or s.get("cookies") or s.get("user_agent"):
+            if (s is None or s.get("cookies") or s.get("user_agent")
+                    or s.get("active", 0) > 0):
                 return False
             del self._sessions[name]
             return True
@@ -372,23 +398,33 @@ class FlareSessionStore:
 
         `ttl_minutes > 0` 时顺带刷新过期时间（0 = 不过期，与 FlareSolverr 语义一致）。
         `proxy` 只在新建时写入（隐式新建的会话继承请求级 proxy）。
-        满员时先淘汰最久未用会话（简单 LRU）。
+        满员时淘汰最久未用的无代理会话；无可淘汰 → FlareError。
+        每次调用把会话的在途计数 +1，请求结束必须配 `release(name)`。
         """
         with self._lock:
             now = time.time()
             self._purge_locked(now)
             s = self._sessions.get(name)
             if s is None:
-                if len(self._sessions) >= MAX_SESSIONS:
-                    self._evict_lru_locked()
+                if len(self._sessions) >= MAX_SESSIONS and not self._evict_lru_locked():
+                    raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
                 s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
                 self._sessions[name] = s
             self._touch_locked(s)
+            s["active"] = s.get("active", 0) + 1
             if ttl_minutes and ttl_minutes > 0:
                 s["expires_at"] = now + ttl_minutes * 60.0
             snap = dict(s)
             snap.pop("last_used", None)
+            snap.pop("active", None)
             return snap
+
+    def release(self, name: str) -> None:
+        """与 ensure 配对：在途请求结束（成功或失败）后释放一次计数。"""
+        with self._lock:
+            s = self._sessions.get(name)
+            if s is not None:
+                s["active"] = max(0, s.get("active", 0) - 1)
 
     def update(self, name: str, cookies, user_agent: str = "") -> None:
         """合并写回会话 cookie（(name, domain, path) 相同的覆盖，其余保留；与 ensure 同一把锁）。"""

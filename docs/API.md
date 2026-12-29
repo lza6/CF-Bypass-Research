@@ -642,7 +642,7 @@ curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
 - **鉴权**：默认同其它端点（`Authorization: Bearer`）。启动参数 `--flaresolverr-token <值>`（或环境变量
   `CF_FLARESOLVERR_TOKEN`）设置后，本端点**额外**接受 `x-auth-token: <该值>` —— FlareSolverr 客户端不发自定义
   Bearer 头，这是专为它们留的门；Bearer 主 token 仍可用。
-- **会话**：仅进程内内存（重启即失），上限 512 个，满员淘汰最久未用会话（LRU，v6.10.1 起；旧版超限返回 500 `Error: Too many sessions (max 512)`）。`request.get` 带不存在的
+- **会话**：仅进程内内存（重启即失），上限 512 个，满员淘汰最久未用的**无代理空闲**会话（LRU，v6.10.1 起；带 proxy 或正在处理的会话不淘汰，无可淘汰时仍 500 `Error: Too many sessions (max 512)`）。`request.get` 带不存在的
   `session` 会**隐式新建**（对齐 FlareSolverr 上游 `SESSIONS_STORAGE.get` 语义），新建时继承本次请求的 `proxy`；
   隐式新建的会话在拿到任何凭证前失败会回滚（不留空壳会话），凭证已落会话后的失败不回滚；
   `session_ttl_minutes` 读时过期（0=不过期）；cookie 快照随每次 `request.get` 合并进会话

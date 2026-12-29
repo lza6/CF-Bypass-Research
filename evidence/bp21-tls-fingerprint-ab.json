@@ -4,6 +4,7 @@
   "status": "done",
   "method": "同 cookie+同 UA+同出口：arm A = Go 默认 Transport（defaultReplayClient 路径），arm B = cfsolve.FingerprintReplayClient(\"firefox\")（经 WithReplayClient 注入）",
   "proxy": "http://127.0.0.1:10808",
+  "egress_check": "求解服务以 --proxy http://127.0.0.1:10808 启动（同回放两臂的 -proxy）；按新脚本口径，运行前会读 /health.proxies 快照比对 host:port 才放行（本轮为人工确认）",
   "budget": {
     "approved": 12,
     "used": 8,
@@ -15,6 +16,11 @@
     "breakdown": "echo 2 + udemy headless 求解 1 + glassdoor headless 求解 1 + udemy headed 求解 1 + udemy 双臂 2 + glassdoor headed 求解 1 = 8",
     "stopped": "累计失败 5/5 → policy.md §2 立即全停，余量 4 次未使用"
   },
+  "verdict_histogram": {
+    "same": 1,
+    "solve-failed": 3
+  },
+  "paired_samples": 1,
   "echo": {
     "url": "https://tls.peet.ws/api/all",
     "arms": [

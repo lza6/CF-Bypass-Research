@@ -597,7 +597,7 @@ def cmd_review(a):
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
                         "gocfsolve/fingerprint.go", "gocfsolve/fingerprint_test.go",
-                        "gocfsolve/examples",
+                        "gocfsolve/examples/tlsab/main.go",
                         "run.py", "run.ps1", "run.bat",
                         ".github/workflows/ci.yml",
                         "Dockerfile", "docker-compose.yml"]),

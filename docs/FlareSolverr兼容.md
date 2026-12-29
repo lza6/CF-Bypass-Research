@@ -83,14 +83,15 @@ FlareSolverr 客户端（Prowlarr 等）**不会发送自定义 `Authorization: 
 | `Error: url is not specified` | `request.get` 缺 `url` |
 | `Error: Unknown command: '…'` | cmd 不在 4 个支持命令 + request.post 之内 |
 | `Error: The session doesn't exist.` | `sessions.destroy` 给了不存在的会话名 |
-| `Error: Too many sessions (max 512)` | 仅 v6.10.0 及更早：会话表满（上限 512）。v6.10.1 起满员淘汰最久未用会话（LRU），不再返回此错误 |
+| `Error: Too many sessions (max 512)` | 会话表满（上限 512）且无可淘汰的会话。v6.10.1 起满员时先淘汰最久未用的**无代理**空闲会话（LRU）；带 proxy 或正在处理的会话不淘汰（全为这类会话时仍返回本错误） |
 | `Error: Internal error` | 未预期异常；对外文案固定，异常详情只在服务端日志（`event=internal` + stderr traceback） |
 | `Error: Error solving the challenge. Timeout after N seconds.` | 求解超时（逐字对齐 FlareSolverr 实际信封）；调大 `maxTimeout` 或稍后重试 |
 | `Error: <求解失败原因>` | 未解出（出口 IP 被提分等）——看 `/logs` 的 `stage` / `error_code` |
 | `Error: 目标解析到受限地址（…），已拒绝` | SSRF 守卫拒绝私网目标（联调可 `--allow-private-hosts`） |
 
-> 会话是进程内内存态：服务重启后清空（与 FlareSolverr 一致），上限 512 个，满员淘汰最久未用会话
-> （LRU，v6.10.1 起）。`session_ttl_minutes` 0 = 不过期，
+> 会话是进程内内存态：服务重启后清空（与 FlareSolverr 一致），上限 512 个，满员时淘汰最久未用的
+> **无代理空闲**会话（LRU，v6.10.1 起；带 proxy 的会话不淘汰——淘汰后同名重建会静默改走直连）。
+> `session_ttl_minutes` 0 = 不过期，
 > 大于 0 则读时过期；带不存在的 session 名调用 `request.get` 会**隐式新建**（对齐上游语义），新建时继承
 > 本次请求的 `proxy`（之后不带 proxy 的请求沿用同一出口）；隐式新建的会话在拿到凭证前就失败会回滚
 > （不留空壳会话），凭证已落会话后的失败（如回放预算耗尽）不回滚。

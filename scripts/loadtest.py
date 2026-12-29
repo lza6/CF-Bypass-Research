@@ -408,29 +408,17 @@ def run_flare(args) -> dict:
     os.environ["CF_BROWSER_DISABLED"] = "1"     # 纯协议部署形态：不起浏览器 worker / 看门狗
     import service
 
-    solver = service.Solver(allow_private_hosts=True)
     saved = {k: getattr(service.Handler, k, "<unset>") for k in
              ("solver", "token", "router", "flaresolverr_token", "_log")}
-    service.Handler.solver = solver
-    service.Handler.token = "loadtest-token"
-    service.Handler.router = _FlareRouter()
-    service.Handler.flaresolverr_token = ""
-    service.Handler._log = lambda self, **fields: None   # 压测不打 JSONL 行（防 stdout 被日志淹没）
-    srv = service.Server(("127.0.0.1", 0), service.Handler)
-    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
-    host, port = srv.server_address[0], srv.server_address[1]
-
+    solver = None
+    srv = None
     latencies: list[float] = []
     errors = 0
     by_status: dict[int, int] = {}
     by_error: dict[str, int] = {}
     lock = threading.Lock()
     stop_at = time.monotonic() + args.duration
-    bodies = [
-        json.dumps({"cmd": "request.get", "url": f"http://127.0.0.1:{port}/",
-                    "returnOnlyCookies": True}).encode(),
-        json.dumps({"cmd": "sessions.list"}).encode(),
-    ]
+    bodies: list[bytes] = []
 
     def worker(idx: int) -> None:
         nonlocal errors
@@ -472,18 +460,34 @@ def run_flare(args) -> dict:
             for k, v in local_error.items():
                 by_error[k] = by_error.get(k, 0) + v
 
-    threads = [threading.Thread(target=worker, args=(i,)) for i in range(args.workers)]
-    started = time.monotonic()
     try:
+        solver = service.Solver(allow_private_hosts=True)
+        service.Handler.solver = solver
+        service.Handler.token = "loadtest-token"
+        service.Handler.router = _FlareRouter()
+        service.Handler.flaresolverr_token = ""
+        service.Handler._log = lambda self, **fields: None   # 压测不打 JSONL 行（防 stdout 被日志淹没）
+        srv = service.Server(("127.0.0.1", 0), service.Handler)
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        host, port = srv.server_address[0], srv.server_address[1]
+        bodies += [
+            json.dumps({"cmd": "request.get", "url": f"http://127.0.0.1:{port}/",
+                        "returnOnlyCookies": True}).encode(),
+            json.dumps({"cmd": "sessions.list"}).encode(),
+        ]
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(args.workers)]
+        started = time.monotonic()
         for t in threads:
             t.start()
         for t in threads:
             t.join()
         elapsed = time.monotonic() - started
     finally:
-        srv.shutdown()
-        srv.server_close()
-        solver.close()
+        if srv is not None:
+            srv.shutdown()
+            srv.server_close()
+        if solver is not None:
+            solver.close()
         for k, v in saved.items():
             if v == "<unset>":
                 try:

@@ -87,22 +87,37 @@ def test_session_store_update_merges_cookies():
     sids = {c.get("path", "/"): c["value"] for c in store.ensure("m")["cookies"]
             if c["name"] == "sid"}
     assert sids == {"/": "root", "/app": "app"}
-    # Max-Age<=0 / 过期 Expires 的 Set-Cookie 是删除（RFC 6265 §5.3）：移除同
-    # (name, domain, path) 旧条目且不加入新条目
+    # Max-Age<=0 / 过期 Expires 的 Set-Cookie 是删除（RFC 6265 §5.3 step 11：同
+    # (name, 规范域, path) 精确匹配）。先显式种一枚旧 b，再删。
+    store.update("m", [{"name": "b", "value": "old", "domain": "x.com", "path": "/"}])
     tomb = fsc.cookies_from_set_cookie(["b=; Max-Age=0"], "x.com", "/")
     assert tomb and tomb[0].get("delete") is True, "Max-Age<=0 打 delete 标记"
     store.update("m", tomb)
     left = {(c["name"], c.get("path", "/")) for c in store.ensure("m")["cookies"]}
-    assert ("b", "/") not in left, "Max-Age<=0 必须删掉旧 cookie"
+    assert ("b", "/") not in left, "Max-Age<=0 必须删掉旧 cookie（不只是不插入新条目）"
+    assert any(c["name"] == "a" for c in store.ensure("m")["cookies"]), "其它 cookie 不受影响"
     assert fsc.merge_cookie_lists(
         [{"name": "a", "value": "1", "domain": "x.com"}],
         fsc.cookies_from_set_cookie(["a=; Expires=Wed, 21 Oct 2015 07:28:00 GMT"], "x.com", "/"),
     ) == [], "过期 Expires 的 Set-Cookie 同样是删除"
-    # discard_if_empty：回滚只删仍为空的会话（并发下已填凭证的同名会话不能被误删）
+    # 规范域：求解来的 ".x.com"（带前导点）与 Set-Cookie 解析的 "x.com" 是同一 cookie
+    assert fsc.merge_cookie_lists(
+        [{"name": "cf_clearance", "value": "v", "domain": ".x.com", "path": "/"}],
+        fsc.cookies_from_set_cookie(["cf_clearance=; Max-Age=0"], "x.com", "/"),
+    ) == [], "delete 的规范域键必须能删掉带前导点的旧条目"
+    # discard_if_empty：只删仍空且无在途请求的会话（并发下已填凭证/还有请求在跑的不能误删）
     store.create("fresh")
     assert store.discard_if_empty("fresh") is True and "fresh" not in store.names()
     assert store.discard_if_empty("fresh") is False, "不存在的会话返回 False"
     assert store.discard_if_empty("m") is False, "已有 cookie 的会话不可被回滚删除"
+    store.ensure("racer")
+    store.ensure("racer")                     # 两个在途请求 join 同一空会话
+    assert store.discard_if_empty("racer") is False, "有在途请求的空会话不可被回滚删"
+    store.release("racer")
+    assert store.discard_if_empty("racer") is False, "还剩一个在途请求"
+    store.release("racer")
+    assert store.discard_if_empty("racer") is True
+    store.release("racer")                    # 多 release 无害
     assert "m" in store.names()
 
 
@@ -136,6 +151,30 @@ def test_session_store_caps_session_count():
         "隐式新建同样走 LRU 淘汰"
     assert store.ensure("s0")["cookies"] == [], "已存在的会话不受上限影响"
     assert "last_used" not in store.ensure("s0"), "LRU 序号是内部字段，不进快照"
+    # 带 proxy 的会话不淘汰（淘汰后同名重建会以 proxy="" 重建、静默改走直连）
+    pstore = FlareSessionStore()
+    pstore.create("proxied", proxy="http://127.0.0.1:8888")
+    for i in range(fsc.MAX_SESSIONS - 1):
+        pstore.create(f"n{i}")
+    pstore.create("overflow")                  # 满员 → 淘汰最久未用的无代理会话 n0
+    assert "proxied" in pstore.names() and "n0" not in pstore.names()
+    for name in [x for x in pstore.names() if x != "proxied"]:
+        pstore.destroy(name)
+    for i in range(fsc.MAX_SESSIONS - 1):
+        pstore.create(f"pp{i}", proxy="http://127.0.0.1:8888")
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        pstore.create("proxied-2")
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        pstore.ensure("proxy-implicit")
+    # 在途（ensure 未 release）的会话同样不淘汰：全是带 proxy/在途会话时回到 Too many sessions
+    astore = FlareSessionStore()
+    for i in range(fsc.MAX_SESSIONS):
+        astore.ensure(f"a{i}")                 # active=1，不 release
+    with pytest.raises(fsc.FlareError, match="Too many sessions"):
+        astore.create("another")
+    for i in range(fsc.MAX_SESSIONS):
+        astore.release(f"a{i}")
+    assert astore.create("another")[1] is True, "释放后即可淘汰"
 
 
 def test_session_store_ensure_proxy_only_on_create():
@@ -255,7 +294,7 @@ def test_solution_cookies_are_camelcase():
     assert by["a"]["path"] == "/a/b", "无 Path → RFC 6265 default-path（请求路径去末段）"
     assert by["b"]["expires"] == 1445412480.0, "Expires HTTP-date → epoch 秒"
     assert by["b"].get("delete") is True, "过期 Expires 的 Set-Cookie 是删除语义"
-    assert not by["a"].get("delete") and not by["sid"].get("delete"), "未过期的不是删除"
+    assert "delete" not in by["a"] and "delete" not in by["sid"], "未过期的条目不带 delete 键"
     assert by["c"]["expires"] == -1, "Max-Age/Expires 都非法 → 会话 cookie"
     # 不匹配响应 host 的 Domain 被拒（浏览器同规则）→ 按 host-only；合法 Domain 保留为 domain cookie
     evil = fsc.cookies_from_set_cookie(["sid=evil; Domain=victim.com"], "attacker.example", "/")
@@ -334,6 +373,16 @@ def target_site():
                 self.send_response(404)
                 self.send_header("Content-Type", "text/html")
                 self.send_header("Set-Cookie", "__cf_bm=fixture-bm; Path=/")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/logout-cookie"):
+                # 删除语义：Max-Age=0 的 Set-Cookie（sess 是 fixture 里的 host-only cookie）
+                body = b"<html>bye</html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Set-Cookie", "sess=; Max-Age=0; Path=/")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -460,8 +509,9 @@ def test_sessions_create_list_destroy(flare_server, monkeypatch):
     monkeypatch.setattr(solver.flare_sessions, "names", boom)
     st, body = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
     assert st == 500 and body["status"] == "error"
-    assert body["message"] == "Error: Internal error"
+    assert body["message"] == f"Error: {service.INTERNAL_ERROR_COPY}"
     assert "RuntimeError" not in body["message"]
+    assert "boom-list" not in json.dumps(body, ensure_ascii=False), "异常 detail 不得出现在信封里"
 
 
 def test_sessions_create_generates_name_when_omitted(flare_server):
@@ -484,6 +534,9 @@ def test_request_get_success_replays_with_same_ua_and_cookie(flare_server, targe
     assert sol["userAgent"] == UA
     names = [c["name"] for c in sol["cookies"]]
     assert "cf_clearance" in names
+    assert all(set(c) == {"name", "value", "domain", "path", "expires", "httpOnly",
+                          "secure", "sameSite"} for c in sol["cookies"]), \
+        "solution.cookies 只暴露 camelCase 公共字段（内部 delete 标记不得外泄）"
     cl = next(c for c in sol["cookies"] if c["name"] == "cf_clearance")
     assert cl["httpOnly"] is True and cl["value"] == "CLEARANCE_VALUE"
     # 回放真的带着同 UA 同 cookie 打到目标站
@@ -613,10 +666,15 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
         return real_monotonic() + (0.0 if state["n"] == 1 else 10_000.0)
 
     monkeypatch.setattr(service.time, "monotonic", fake_monotonic)
+    _, seen = target_site
+    hop_before = len(seen)
+    t0 = time.perf_counter()
     hop = target + "/redirect-to?url=" + urllib.parse.quote(target + "/", safe="")
     with pytest.raises(service.SolveError) as ei:
         service.Handler._flare_replay(types.SimpleNamespace(solver=solver), hop, [], "", 5.0)
     assert ei.value.code is service.ErrorCode.TIMEOUT, "redirect 链逐跳复检 deadline"
+    assert len(seen) == hop_before + 1, "首跳已到达目标站（302 已收到）：超时来自逐跳复检"
+    assert time.perf_counter() - t0 < 2.0, "复检即刻触发，不是 5s 的 socket 超时"
 
 
 def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
@@ -808,11 +866,16 @@ def test_request_get_http_error_is_valid_solution(flare_server, target_site, mon
     assert st == 200 and body["status"] == "ok", body
     assert body["solution"]["status"] == 404
     assert "not found" in body["solution"]["response"]
-    # HTTPError 分支体内 read 超时：与其它回放超时同一口径（TIMEOUT 信封），不是 500 internal
-    def slow_read(*a, **k):
-        raise TimeoutError("timed out")
+    # HTTPError 分支体内 read 超时：与其它回放超时同一口径（TIMEOUT 信封），不是 500 internal。
+    # 只对 HTTPError 对象抛超时（普通响应体 read 照常）——确保 404 已收到、超时归属体内 read。
+    real_read = service._read_bounded
 
-    monkeypatch.setattr(service, "_read_bounded", slow_read)
+    def timeout_on_http_error(obj, *a, **k):
+        if isinstance(obj, urllib.error.HTTPError):
+            raise TimeoutError("timed out")
+        return real_read(obj, *a, **k)
+
+    monkeypatch.setattr(service, "_read_bounded", timeout_on_http_error)
     st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/status-404",
                                "maxTimeout": 5000}, token="test-token")
     assert st == 500 and body["status"] == "error"
@@ -989,6 +1052,18 @@ def test_request_get_session_implicit_create_and_cookie_persist(flare_server, ta
     assert st == 200 and body["status"] == "ok", body
     assert any(c["name"] == "login" and c["value"] == "L1" for c in body["solution"]["cookies"]), \
         "会话已有的 cookie 不应被本次求解结果挤掉"
+    # 回放响应的删除语义（Max-Age<=0）必须落进会话表：旧 cookie 不能被下次合并回来
+    assert any(c.get("name") == "sess" for c in solver.flare_sessions.ensure("sess-a")["cookies"])
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/logout-cookie",
+                               "session": "sess-a"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert all(c["name"] != "sess" for c in body["solution"]["cookies"]), \
+        "solution.cookies 应已删掉 sess"
+    assert all("delete" not in c for c in body["solution"]["cookies"]), \
+        "solution.cookies 不暴露内部 delete 标记"
+    snap = solver.flare_sessions.ensure("sess-a")
+    assert all(c.get("name") != "sess" for c in snap["cookies"]), \
+        "会话表也必须删掉 sess（否则下次 request.get 会被合并回来）"
 
 
 def test_request_get_ssrf_guard_blocks_private_target():

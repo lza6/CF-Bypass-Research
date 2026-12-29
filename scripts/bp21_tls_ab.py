@@ -4,9 +4,11 @@
 换 TLS 指纹客户端后 200 —— 这样的样本是否存在？
 
 实验（每次运行 = 一份 evidence）：
-  1. echo（指路）：指纹回显端点（默认 tls.peet.ws/api/all）双臂各 1 次，对比 JA3/JA4
+  1. 同出口确认：读求解服务 /health 的 proxies 快照，确认它的出口配置 == --proxy
+     （确认不了就拒绝执行——求解与回放不同出口会让 403/200 的差分变成出口差异伪信号）；
+  2. echo（指路）：指纹回显端点（默认 tls.peet.ws/api/all）双臂各 1 次，对比 JA3/JA4
      是否真的不同 —— 证明「指纹选项」改变了可观测 TLS 形态；
-  2. site（触发条件本体）：对每个目标站
+  3. site（触发条件本体）：对每个目标站
        a) POST /solve 取 cf_clearance + UA（求解服务，经同一代理出口）；
        b) 同 UA + 同 cookie + 同出口回放 arm A（default Transport 1 次）；
        c) 同 UA + 同 cookie + 同出口回放 arm B（firefox 指纹客户端 1 次）。
@@ -16,7 +18,8 @@
   · 先 --dry-run 看计划；--max-requests 硬上限（默认 12，D-9 批准）；
   · 同站串行：相邻两次打同一站之间 sleep --gap（默认 30s）；
   · 求解失败记失败并继续下一个站，同站不重试；
-  · evidence 不落 cookie 值：cf_clearance 只记长度。
+  · cookie 经临时文件交给 tlsab（不走 argv）；evidence 不落 cookie 值，cf_clearance 只记长度；
+  · 退出码：0 = 有配对样本且非触发；1 = 无有效配对样本（不是阴性结论）；2 = 预检拒绝。
 
 用法：
   python scripts/bp21_tls_ab.py --dry-run
@@ -36,6 +39,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -55,15 +59,27 @@ def build_tlsab(out_dir: Path) -> Path:
 
 def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
             proxy: str, timeout: int = 60, extract: str = "") -> dict:
-    """跑 tlsab 一臂（恰好 1 个真实请求），解析其单行 JSON 输出。"""
-    cmd = [str(exe), "-url", url, "-ua", ua, "-cookie", cookie,
-           "-profile", profile, "-timeout", f"{timeout}s"]
-    if proxy:
-        cmd += ["-proxy", proxy]
-    if extract:
-        cmd += ["-extract", extract]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
-                       encoding="utf-8", errors="replace")
+    """跑 tlsab 一臂（恰好 1 个真实请求，不跟随重定向），解析其单行 JSON 输出。
+
+    cookie 写进临时文件用 -cookie-file 传（不进 argv：进程表里看不到 cf_clearance）。
+    """
+    fd, cookie_path = tempfile.mkstemp(prefix="bp21-cookie-", suffix=".txt")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(cookie)
+        cmd = [str(exe), "-url", url, "-ua", ua, "-cookie-file", cookie_path,
+               "-profile", profile, "-timeout", f"{timeout}s"]
+        if proxy:
+            cmd += ["-proxy", proxy]
+        if extract:
+            cmd += ["-extract", extract]
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 30,
+                           encoding="utf-8", errors="replace")
+    finally:
+        try:
+            os.remove(cookie_path)
+        except OSError:
+            pass
     try:
         out = json.loads((p.stdout or "").strip().splitlines()[-1])
     except Exception:
@@ -74,14 +90,17 @@ def run_arm(exe: Path, url: str, ua: str, cookie: str, profile: str,
 
 
 def read_token(token_file: str) -> str:
-    """从 .env 读 CF_SOLVE_TOKEN（只取 token 行，不外泄）。"""
+    """从 .env 读 CF_SOLVE_TOKEN（去成对引号；空值回落环境变量；不外泄）。"""
     try:
         for line in Path(token_file).read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("CF_SOLVE_TOKEN="):
-                return line.split("=", 1)[1].strip()
+                val = line.split("=", 1)[1].strip().strip('"').strip("'").strip()
+                if val:
+                    return val
+                break
     except OSError:
         pass
-    return os.environ.get("CF_SOLVE_TOKEN", "")
+    return os.environ.get("CF_SOLVE_TOKEN", "").strip().strip('"').strip("'").strip()
 
 
 def solve(solver_base: str, token: str, url: str, timeout: int = 120) -> dict:
@@ -110,6 +129,35 @@ def solve(solver_base: str, token: str, url: str, timeout: int = 120) -> dict:
     return body
 
 
+def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
+    """确认求解服务的出口配置 == 回放用的 --proxy（读 /health 的 proxies 脱敏快照）。
+
+    求解与回放不同出口时 cf_clearance 直接失效，403/200 的差分就不再是 TLS 指纹信号 ——
+    确认不了（拿不到 /health 或字段缺失）一律 fail closed，拒绝消耗预算。
+    """
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(f"{solver_base}/health",
+                                 headers={"Authorization": f"Bearer {token}"})
+    try:
+        with opener.open(req, timeout=10) as r:
+            health = json.loads(r.read().decode("utf-8", "replace") or "{}")
+    except Exception as e:  # noqa: BLE001
+        return False, f"/health 读不到：{type(e).__name__}: {e}"
+    entries = ((health.get("proxies") or {}).get("entries")) or []
+    configured = [str(e.get("proxy") or "") for e in entries if isinstance(e, dict)]
+    if proxy:
+        hostport = urllib.parse.urlsplit(proxy).netloc.rsplit("@", 1)[-1].lower()
+        if not hostport:
+            return False, f"--proxy 缺 host:port：{proxy!r}"
+        if any(hostport in c.lower() for c in configured):
+            return True, f"求解服务 proxies={configured} 含 {hostport}（与 --proxy 同出口）"
+        return False, (f"求解服务未配置代理 {hostport}（proxies={configured}）—— "
+                       "请用同一 --proxy 启动 service.py 后重跑")
+    if entries:
+        return False, f"未给 --proxy（要求直连）但求解服务配置了代理：{configured}"
+    return True, "求解服务与回放均为直连（proxies 为空）"
+
+
 def cookie_header_from(solution: dict) -> str:
     """把 /solve 的 cookie_list 拼成 Cookie 头（两臂使用同一字符串）。"""
     parts = []
@@ -119,10 +167,22 @@ def cookie_header_from(solution: dict) -> str:
     return "; ".join(parts)
 
 
+def clearance_len(solution: dict) -> int:
+    """cf_clearance 长度：优先顶层 cf_clearance，缺失时从 cookie_list 同名项取。"""
+    top = solution.get("cf_clearance") or ""
+    if top:
+        return len(str(top))
+    for c in solution.get("cookie_list") or []:
+        if isinstance(c, dict) and c.get("name") == "cf_clearance":
+            return len(str(c.get("value") or ""))
+    return 0
+
+
 def _arm_view(arm: dict) -> dict:
     """evidence 只留安全字段（无 cookie）。"""
-    keep = ("profile", "ok", "status", "body_len", "title", "cf_mitigated",
-            "markers", "elapsed_ms", "error_kind", "error", "extracted", "exit_code")
+    keep = ("profile", "ok", "status", "body_len", "body_truncated", "title",
+            "cf_mitigated", "markers", "elapsed_ms", "error_kind", "error",
+            "extracted", "extracted_ok", "exit_code")
     return {k: arm.get(k) for k in keep if k in arm}
 
 
@@ -163,22 +223,41 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:  # noqa: BLE001
         pass
 
+    out_path = Path(args.out) if args.out else None
+    if out_path is not None:
+        # 预算花完才写盘时才发现输出不可写 = 白烧出口信誉：进循环前先建目录 + 试写
+        try:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            probe = out_path.with_name(out_path.name + ".writetest")
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+        except OSError as e:
+            print(f"--out 不可写：{e}", file=sys.stderr)
+            return 2
+
     planned = 0
     if args.echo_url:
         planned += 2
     planned += 3 * len(args.site)
 
     if args.dry_run:
+        print(f"[dry-run] 同出口确认：读 {args.solver}/health 的 proxies 快照比对 --proxy={args.proxy or '直连'}")
         print(f"[dry-run] echo: {args.echo_url or '(skip)'} ×2（default / firefox，代理={args.proxy or '直连'}）")
         for s in args.site:
             print(f"[dry-run] site: {s} → solve 1 + replay default 1 + replay firefox 1（同站间隔 {args.gap}s）")
-        print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}")
+        print(f"[dry-run] 计划请求数 {planned} / 预算 {args.max_requests}；evidence → {args.out or '(stdout)'}")
         return 0
     if planned > args.max_requests:
         print(f"计划请求数 {planned} 超过预算 {args.max_requests}，拒绝执行", file=sys.stderr)
         return 2
 
     token = read_token(args.token_file)
+    egress_ok, egress_detail = check_egress(args.solver, token, args.proxy)
+    if not egress_ok:
+        print(f"同出口确认失败：{egress_detail}；拒绝执行（A/B 判据要求求解与回放同一出口）",
+              file=sys.stderr)
+        return 2
+
     used = 0
     evidence: dict = {
         "task_id": "bp21-tls-fingerprint-ab",
@@ -187,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         "method": "同 cookie+同 UA+同出口：arm A = Go 默认 Transport（defaultReplayClient 路径），"
                   "arm B = cfsolve.FingerprintReplayClient(\"firefox\")（经 WithReplayClient 注入）",
         "proxy": args.proxy or "(direct)",
+        "egress_check": egress_detail,
         "budget": {"approved": args.max_requests, "planned": planned, "used": 0},
         "echo": None,
         "sites": [],
@@ -221,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
                 "status": sv.get("_status"),
                 "error_code": sv.get("error_code", ""),
                 "elapsed_s": sv.get("_elapsed_s"),
-                "cf_clearance_len": len(sv.get("cf_clearance") or ""),
+                "cf_clearance_len": clearance_len(sv),
                 "cached": sv.get("cached"),
             }
             if not ok:
@@ -247,21 +327,36 @@ def main(argv: list[str] | None = None) -> int:
             evidence["sites"].append(entry)
 
     evidence["budget"]["used"] = used
+    verdicts = [s.get("verdict") for s in evidence["sites"]]
+    hist: dict[str, int] = {}
+    for v in verdicts:
+        hist[str(v)] = hist.get(str(v), 0) + 1
+    paired = sum(hist.get(k, 0) for k in ("same", "TRIGGER", "diff", "reverse"))
     triggers = [s["url"] for s in evidence["sites"] if s.get("verdict") == "TRIGGER"]
+    evidence["verdict_histogram"] = hist
+    evidence["paired_samples"] = paired
     evidence["trigger_observed"] = bool(triggers)
     evidence["trigger_sites"] = triggers
-    evidence["conclusion"] = (
-        "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过" if triggers
-        else "未观察到触发条件（两臂结果一致）：TLS 指纹回放选项保持选项式、不入默认路径"
-    )
+    if triggers:
+        evidence["conclusion"] = "触发条件出现：至少一站默认 Transport 被拒而指纹客户端通过"
+    elif paired == 0:
+        evidence["status"] = "no-sample"
+        evidence["conclusion"] = ("无有效配对样本：没有站点取得可比较的两臂结果（求解失败/未完成）"
+                                  "—— 这不是触发条件的阴性结论")
+    else:
+        evidence["conclusion"] = (
+            f"未观察到触发条件：{paired} 站取得配对样本（verdict_histogram={hist}）；"
+            "TLS 指纹回放选项保持选项式、不入默认路径")
 
     text = json.dumps(evidence, ensure_ascii=False, indent=2)
-    if args.out:
-        Path(args.out).write_text(text + "\n", encoding="utf-8")
-        print(f"evidence → {args.out}（used {used}/{args.max_requests}）")
+    if out_path is not None:
+        out_path.write_text(text + "\n", encoding="utf-8")
+        print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
     else:
         print(text)
-    return 0
+    if triggers:
+        return 0
+    return 0 if paired > 0 else 1
 
 
 if __name__ == "__main__":

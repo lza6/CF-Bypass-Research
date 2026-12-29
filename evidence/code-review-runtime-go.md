@@ -1,14 +1,16 @@
 # 独立代码复审
 
-- generated_at: 2026-12-29T03:21:39
-- duration_sec: 31.2
-- diff_bytes: 10370
+- generated_at: 2026-12-29T17:58:56
+- duration_sec: 128.8
+- diff_bytes: 13027
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P0: none
-P1: none
-P2: none
-VERDICT: PASS
+P1 | gocfsolve/fingerprint.go:72 | Doc comment claims “连接池/超时策略与 defaultReplayClient 相同”, but the function builds a fresh `&http.Client{Timeout: 0, Transport: tr}`, dropping the base client's `Timeout` and `CheckRedirect`. | The `-profile firefox` arm of tlsab follows redirects by default (nil `CheckRedirect`), so a 302 target makes the “恰好发 1 个真实回放请求” tool emit >1 request against a live clearance cookie, and if `defaultReplayClient()` sets `CheckRedirect` differently the A/B arms differ in more than TLS shape; a library consumer using `WithReplayClient(FingerprintReplayClient(...))` without a context deadline loses the default client's overall timeout. | Start from `base := defaultReplayClient()`, clone its transport, and copy `Timeout`, `CheckRedirect`, and `Jar` onto the returned client; in tlsab also set `CheckRedirect: func(...) error { return http.ErrUseLastResponse }` to enforce the single-request contract.
+P2 | gocfsolve/examples/tlsab/main.go:137 | `body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))` discards read errors and silently truncates at 1 MiB while still emitting `"ok": true`. | A mid-body connection reset or a >1 MiB response yields `ok:true`, status 200, a short `body_len`/`title`, and `extracted:{}` (because JSON unmarshal of the truncated body fails silently); the A/B comparison then reads this as “same body” or “field absent” instead of a failed/truncated read. | Capture the error, emit `body_err` / `body_truncated`, set `ok:false` on a read error, and explicitly mark `extracted` unavailable when the body is not parseable JSON.
+P2 | gocfsolve/examples/tlsab/main.go:106 | Unchecked `hc.Transport.(*http.Transport)` assertion directly mutates the client returned by the library. | If `FingerprintReplayClient` ever wraps its transport (metrics, custom dialer) or returns a nil transport, the tool panics instead of reporting a proxy error; mutating a shared client is also fragile. | Assert with comma-ok and exit with a clear message, or expose a `WithReplayProxy`/option on the fingerprint client instead of poking its transport.
+P2 | gocfsolve/examples/tlsab/main.go:63 | A live `cf_clearance`/`__cf_bm` cookie is passed via the `-cookie` argv flag and is visible in the process table; only stdout is redacted. | On a shared or multi-user host, `ps`/`/proc/<pid>/cmdline` exposes a valid clearance cookie for the target site for the duration of the run. | Accept `-cookie-file` or read from stdin/env, or at minimum warn in the usage text that argv leaks the cookie.
+P2 | run.py:600 | The domain list otherwise enumerates exact file paths, but here adds the directory `"gocfsolve/examples"`; if the membership test is exact match, `examples/tlsab/main.go` will trigger the unassigned-path warning. | Every `cmd_review` run on this batch warns that `gocfsolve/examples/tlsab/main.go` is unowned, or a gating job treats it as unassigned. | List `gocfsolve/examples/tlsab/main.go` explicitly (matching the other entries), or confirm the matcher supports directory prefixes and use a trailing `/`.
+VERDICT: FAIL

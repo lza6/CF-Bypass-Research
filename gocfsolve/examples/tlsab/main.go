@@ -1,12 +1,14 @@
 // TLS 指纹回放 A/B 单臂执行器（B-P2-1 / v6.10.1 T-13）。
 //
 // 每次运行恰好发 1 个真实回放请求：用给定 UA + Cookie，经 gocfsolve 的真实回放路径
-// （DoWith → doOnce 的头组装 + 注入的回放客户端）打到目标，只换回放客户端的 TLS 形态。
+// （DoWith → doOnce 的头组装 + WithReplayClient 注入的回放客户端）打到目标，只换
+// 回放客户端的 TLS 形态。不跟随重定向（CheckRedirect=ErrUseLastResponse）：
+// 一次运行 = 一个请求，比较的是第一跳响应。
 //
-// 用法：
+// 用法（Cookie 走文件，不进 argv 进程参数）：
 //
 //	go run ./examples/tlsab -url https://example.com/ -ua "Mozilla/5.0 ..." \
-//	    -cookie "cf_clearance=...; __cf_bm=..." -profile default|firefox \
+//	    -cookie-file cookie.txt -profile default|firefox \
 //	    [-proxy http://127.0.0.1:10808] [-timeout 60s]
 //
 // 输出一行 JSON（不打印 cookie 值）：status / body_len / title / cf_mitigated / markers。
@@ -28,6 +30,8 @@ import (
 
 	"github.com/lza6/CF-Bypass-Research/gocfsolve"
 )
+
+const bodyLimit = 1 << 20
 
 var titleRe = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
 
@@ -57,21 +61,32 @@ func jsonPath(doc any, path string) (any, bool) {
 }
 
 func main() {
-	target := flag.String("url", "", "目标 URL（一次一个请求）")
+	target := flag.String("url", "", "目标 URL（一次一个请求，不跟随重定向）")
 	ua := flag.String("ua", "", "回放 UA（必须与求解时一致）")
-	cookie := flag.String("cookie", "", "Cookie 头原文（name=value; ...）")
+	cookieFlag := flag.String("cookie", "", "Cookie 头原文（不推荐：会出现在进程参数里；优先用 -cookie-file）")
+	cookieFile := flag.String("cookie-file", "", "Cookie 头原文所在文件（优先于 -cookie）")
 	profile := flag.String("profile", "default", "回放客户端 TLS 形态：default | firefox")
 	proxy := flag.String("proxy", "", "可选 http:// 代理（两臂必须同一出口）")
 	timeout := flag.Duration("timeout", 60*time.Second, "单次请求超时")
 	extract := flag.String("extract", "", "可选：从 JSON 响应体里按点路径提取字段（逗号分隔，如 tls.ja3_hash,tls.ja4）")
 	flag.Parse()
-	if *target == "" || *ua == "" || *cookie == "" {
-		fmt.Fprintln(os.Stderr, "必须给 -url -ua -cookie")
+
+	cookie := *cookieFlag
+	if *cookieFile != "" {
+		b, err := os.ReadFile(*cookieFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "读 cookie 文件失败: %v\n", err)
+			os.Exit(2)
+		}
+		cookie = strings.TrimSpace(string(b))
+	}
+	if *target == "" || *ua == "" || cookie == "" {
+		fmt.Fprintln(os.Stderr, "必须给 -url -ua 以及 -cookie-file（或 -cookie）")
 		os.Exit(2)
 	}
 
 	var cl []cfsolve.Cookie
-	for _, part := range strings.Split(*cookie, ";") {
+	for _, part := range strings.Split(cookie, ";") {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
@@ -84,32 +99,38 @@ func main() {
 	}
 	clearance := &cfsolve.Clearance{UserAgent: *ua, CookieList: cl, EgressID: "bp21"}
 
-	opts := []cfsolve.Option{cfsolve.WithRevalidate(false)}
+	var hc *http.Client
 	switch *profile {
 	case "default":
-		if *proxy != "" {
-			opts = append(opts, cfsolve.WithEgressProxy("bp21", *proxy))
-		}
+		hc = cfsolve.DefaultReplayClient()
 	case "firefox":
-		hc, err := cfsolve.FingerprintReplayClient("firefox")
+		var err error
+		hc, err = cfsolve.FingerprintReplayClient("firefox")
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(2)
 		}
-		if *proxy != "" {
-			u, perr := url.Parse(*proxy)
-			if perr != nil {
-				fmt.Fprintf(os.Stderr, "proxy URL 非法: %v\n", perr)
-				os.Exit(2)
-			}
-			hc.Transport.(*http.Transport).Proxy = http.ProxyURL(u)
-		}
-		opts = append(opts, cfsolve.WithReplayClient(hc))
 	default:
 		fmt.Fprintf(os.Stderr, "未知 profile %q（支持 default|firefox）\n", *profile)
 		os.Exit(2)
 	}
+	// 单请求契约：不跟随重定向，第一跳的 3xx 原样作为本次结果
+	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	if *proxy != "" {
+		u, perr := url.Parse(*proxy)
+		if perr != nil || u.Host == "" {
+			fmt.Fprintf(os.Stderr, "proxy URL 非法: %q\n", *proxy)
+			os.Exit(2)
+		}
+		tr, ok := hc.Transport.(*http.Transport)
+		if !ok || tr == nil {
+			fmt.Fprintf(os.Stderr, "回放客户端 Transport 不是 *http.Transport（%T），无法挂代理\n", hc.Transport)
+			os.Exit(2)
+		}
+		tr.Proxy = http.ProxyURL(u)
+	}
 
+	opts := []cfsolve.Option{cfsolve.WithRevalidate(false), cfsolve.WithReplayClient(hc)}
 	c := cfsolve.New("http://127.0.0.1:0", opts...)
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
@@ -133,7 +154,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	body, rerr := io.ReadAll(io.LimitReader(resp.Body, bodyLimit))
 
 	title := ""
 	if m := titleRe.FindSubmatch(body); len(m) == 2 {
@@ -144,12 +165,13 @@ func main() {
 	}
 	low := strings.ToLower(string(body))
 	out := map[string]any{
-		"profile":      *profile,
-		"ok":           true,
-		"status":       resp.StatusCode,
-		"body_len":     len(body),
-		"title":        title,
-		"cf_mitigated": resp.Header.Get("cf-mitigated"),
+		"profile":        *profile,
+		"ok":             true,
+		"status":         resp.StatusCode,
+		"body_len":       len(body),
+		"body_truncated": len(body) >= bodyLimit,
+		"title":          title,
+		"cf_mitigated":   resp.Header.Get("cf-mitigated"),
 		"markers": map[string]bool{
 			"cf_chl":             strings.Contains(low, "cf_chl"),
 			"challenge_platform": strings.Contains(low, "challenge-platform"),
@@ -157,10 +179,17 @@ func main() {
 		},
 		"elapsed_ms": time.Since(t0).Milliseconds(),
 	}
+	if rerr != nil {
+		// 读体失败（连接重置等）：不能当 ok 的样本参与比较
+		out["ok"] = false
+		out["error_kind"] = "body_read"
+		out["error"] = rerr.Error()
+	}
 	if *extract != "" {
 		var doc any
 		extracted := map[string]any{}
-		if json.Unmarshal(body, &doc) == nil {
+		parsed := json.Unmarshal(body, &doc) == nil
+		if parsed {
 			for _, path := range strings.Split(*extract, ",") {
 				path = strings.TrimSpace(path)
 				if path == "" {
@@ -172,6 +201,7 @@ func main() {
 			}
 		}
 		out["extracted"] = extracted
+		out["extracted_ok"] = parsed
 	}
 	emit(out)
 }

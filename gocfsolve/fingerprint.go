@@ -63,11 +63,19 @@ func FingerprintReplayClient(profile string) (*http.Client, error) {
 	if !ok {
 		return nil, fmt.Errorf("未知的 TLS 指纹 profile %q（支持: firefox）", profile)
 	}
-	tr := defaultReplayClient().Transport.(*http.Transport).Clone()
+	base := defaultReplayClient()
+	tr := base.Transport.(*http.Transport).Clone()
 	tr.TLSClientConfig = &tls.Config{
 		MinVersion:       tls.VersionTLS12,
 		CipherSuites:     append([]uint16(nil), p.cipherSuites...),
 		CurvePreferences: append([]tls.CurveID(nil), p.curves...),
 	}
-	return &http.Client{Timeout: 0, Transport: tr}, nil
+	// 客户端的其余字段（Timeout/CheckRedirect/Jar）从默认回放客户端原样复制：
+	// 指纹只改 TLS 形态，不改请求语义
+	return &http.Client{
+		Timeout:       base.Timeout,
+		CheckRedirect: base.CheckRedirect,
+		Jar:           base.Jar,
+		Transport:     tr,
+	}, nil
 }
