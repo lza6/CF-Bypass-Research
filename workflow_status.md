@@ -644,3 +644,18 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | CI / 发布 | `ci` 52370211921 @ 3b3fb26 success；`ci` 52375833360 @ 2fc8372 success；`site-ci` 52375833372 @ 2fc8372 success；tag `v6.10.0` + GitHub Release（说明取 `reports/release-6.10.0.md`） | 双绿 + tag 存在 | Done | `evidence/release-6.10.0.json`、`reports/release-6.10.0.md` |
 | 遗留 | 复审 P2 记录（未改）：`returnOnlyCookies` 非布尔真值、会话无 LRU 淘汰 / 隐式会话先建后败、cookie expires 未在 header 过滤、TLS 握手后才对端校验（HTTPS 直连）、HTTPError 体内 read 超时文案、generic except 回显异常文案、redirect 链逐跳预算未在 redirect_request 复检 | — | — | `evidence/code-review-service.md` 各轮 P2 |
 
+
+## 批次：v6.10.1 发版收口——/v1 复审收口 + TLS 指纹回放选项 + flare 压测基线（2026-12-29/30）
+
+> 输入：用户拍板的 v6.10.1 任务表 T-04..T-13（`计划书/v6.10.0发布摘要与发布计划.md`）；复审基准 `--review-base v6.10.0`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| T-04..T-07 / T-09..T-11 | /v1：HTTPS 直连握手前对端校验；returnOnlyCookies 严格布尔；隐式空会话失败回滚（`_implicit` + 五重守卫）+ 满员 LRU；RFC 6265 cookie 合并删除；HTTPError 体超时；redirect 逐跳 deadline；generic except 固定 `"Internal error"`（详情进 `_log_internal`） | 定向 196 passed；折进既有用例 | Done | `9110b5e`、`ec8e009` |
+| T-08 | `scripts/loadtest.py --mode flare`（假求解 router + 生产 Handler） | 3119.5 QPS / p99 4.99ms / 0 错 / PASS | Done | `evidence/loadtest-6.10.0-flare.json` |
+| T-13 / B-P2-1 | gocfsolve 选项式 TLS 指纹回放客户端 + `examples/tlsab` + `scripts/bp21_tls_ab.py`；真机 A/B（budget 12 used 8，ledger 69→77/100，失败 5/5 触停） | echo JA3/JA4 两臂不同；udemy 1 站配对（两臂 200 / 226,873 B）；未触发；选项不入默认路径 | Done | `evidence/bp21-tls-fingerprint-ab.json`、`ec8e009` |
+| 复审 | `--review-base v6.10.0` 12 域 `claude -p`：r1..r10 迭代（service / runtime-go / scripts / tests-a / tests-core）→ accept #4 聚合 PASS（6 实审 PASS / 6 SKIP） | 0 P0/P1 | Done | `evidence/code-review.md`、`evidence/code-review*.md` |
+| 四类验收（accept #4） | UI 70/70（17 张，axe 0）、真实调用 46/46、E2E 40/40、复审 PASS | `evidence/acceptance.json` overall=passed | Done | `644ef66` |
+| 版本锚点 6.10.1 | facts/openapi/Dockerfile/compose/项目规格/CHANGELOG/site.ts（changelog 6.10.1 + meta + updatedAt）/benchmarks（tests.python 1510 / tests.go 60）/README/test_ledger | validate-docs 13 处一致；content 24/24 | Done | `175e0e7`、`964911a` |
+| 站点发布轮 | 本地门禁（content 24/24、CSP 17/18、bundle 144,249/155,000 B、verify:site axe 0、E2E 55/55、matrix 6/0、basepath 14/29、ui-shots 132）→ 导出 `964911a` 部署 gh-pages `50ef8c5`；r11 2 条 P2 → `964911a`；r12 PASS；live-e2e 14/39/axe 0、HTTP 矩阵 24/24；`site-acceptance.json` 重签 | `ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK` | Done | `487683d` |
+| CI / 发布 | `ci` 52614085221 @ `487683d` success、`ci` 52610992347 @ `964911a` success；`site-ci` @ `964911a` 红（当时 site-acceptance 未重签，门禁按设计生效）；tag `v6.10.1` + GitHub Release | 双绿 + tag 存在 | Done | `reports/release-6.10.1.md`、`evidence/release-6.10.1.json` |

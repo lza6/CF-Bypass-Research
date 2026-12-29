@@ -1,0 +1,130 @@
+{
+  "task_id": "release-6.10.1",
+  "version": "6.10.1",
+  "date": "2026-12-30",
+  "status": "passed",
+  "changes": {
+    "code": {
+      "solver/flaresolverr_compat.py": "session store: _implicit flag, discard_if_empty five-way guard (implicit + empty + no proxy + no in-flight + instance token), LRU eviction of idle proxy-less empty sessions, max-age presence check (not truthiness), Expires parse catches OSError",
+      "solver/service.py": "T-04 pre-TLS peer check for HTTPS direct replay (_PeerCheckedHTTPSConnection.connect); T-05 strict-bool returnOnlyCookies; T-06 rollback via discard_if_empty for any non-persisted request; T-09 HTTPError body read timeout -> TIMEOUT envelope; T-10 INTERNAL_ERROR_COPY='Internal error' across /solve,/detect,/v1,YesCaptcha compat (_log_internal); T-11 per-hop redirect deadline re-check; _mono() clock seam",
+      "scripts/loadtest.py": "T-08 --mode flare (offline fake solver router + production service.Handler); srv_started guard",
+      "scripts/bp21_tls_ab.py": "new: same-egress A/B orchestrator (check_egress exact single-proxy identity, budget 12, --dry-run, exit 0/1/2/3, cookie via -cookie-file, proxy via BP21_PROXY env, direct mode strips ambient proxy env, cookie_header_from falls back to top-level cf_clearance + no-credential guard, scrub_credentials, crashed conclusion precedes no-sample, ja4_differs, atomic evidence write)",
+      "gocfsolve/fingerprint.go": "new: FingerprintReplayClient('firefox') TLS1.2 cipher order + curves; keeps Timeout/CheckRedirect/Jar; unknown profile error",
+      "gocfsolve/fingerprint_test.go": "new: option-shape tests",
+      "gocfsolve/cfsolve.go": "DefaultReplayClient() helper",
+      "gocfsolve/examples/tlsab/main.go": "new: single-request replay tool (ErrUseLastResponse, -cookie-file, -profile default|firefox, -extract, BP21_PROXY)",
+      "tests/test_bp21_tls_ab.py": "new: 7 offline tests (classify table, cookie header fallback, proxy identity/mask, scrub, dry-run, direct-mode env stripping, crashed conclusion)",
+      "tests/test_flaresolverr_compat.py": "folded T-04..T-07/T-09/T-11 assertions; explicit-create and proxy-bound sessions survive failed request",
+      "tests/test_service.py": "folded T-10 assertions (fixed Internal error, no exception text/traceback, request_id linkage)",
+      "tests/test_compat.py": "folded T-10 assertion for YesCaptcha ERROR_INTERNAL",
+      "run.py": "review areas: tests/test_bp21_tls_ab.py in tests-a"
+    },
+    "site": [
+      "changelog head item 6.10.1 (zh/en), meta title/description, updatedAt 2026-12-30",
+      "benchmarks: tests.python 1510 (1502 passed / 8 skipped), tests.go 60 (conditions note -race incl. fingerprint replay tests)",
+      "r11 P2 fixes in 964911a: changelog body drops QPS numbers; tests.go conditions expanded"
+    ]
+  },
+  "verification": {
+    "accept_command": "python run.py accept --review-base v6.10.0 --skip-research-doctor",
+    "accept_overall": "passed",
+    "ui": "70/70 (17 screenshots, axe 0)",
+    "realcalls": "46/46",
+    "e2e": "40/40",
+    "independent_review": {
+      "aggregate": "PASS",
+      "domains_reviewed": 6,
+      "domains_skipped": 6,
+      "report": "evidence/code-review.md",
+      "rounds": "r1..r10 single-domain iterations + accept #4 aggregate"
+    },
+    "verify_command": "python run.py verify --skip-research-doctor",
+    "pytest": {
+      "collected": 1510,
+      "passed": 1502,
+      "skipped": 8
+    },
+    "coverage": {
+      "solver_percent": 91.48,
+      "modules_gated": 70,
+      "flaresolverr_compat_percent": 99,
+      "all_gates": "pass"
+    },
+    "validate_docs": "13 consistent",
+    "openapi_ops": 15,
+    "gates_selftest": "26/26",
+    "go_tests": 60,
+    "findings": 54,
+    "service_py_lines": 3994,
+    "loadtest_flare": {
+      "qps": 3119.5,
+      "p99_ms": 4.99,
+      "errors": 0,
+      "verdict": "PASS",
+      "evidence": "evidence/loadtest-6.10.0-flare.json"
+    },
+    "bp21_tls_ab": {
+      "evidence": "evidence/bp21-tls-fingerprint-ab.json",
+      "budget": 12,
+      "used": 8,
+      "ledger": "69->77/100",
+      "failures_stopped": "5/5",
+      "paired_samples": 1,
+      "trigger_observed": false,
+      "echo": {
+        "ja3_differs": true,
+        "ja4_differs": true
+      }
+    },
+    "site": {
+      "export_sha": "964911a",
+      "gh_pages": "50ef8c5",
+      "content": "24/24",
+      "csp": "17 html / 18 hashes",
+      "bundle_max_route": "144249/155000 B",
+      "verify_site": "14 routes, axe 0",
+      "playwright_e2e": "55/55",
+      "button_matrix": "6 controls, 0 failures",
+      "basepath": "14 pages / 29 links, 0 failures",
+      "ui_shots": "132 images",
+      "live_e2e": "14 routes / 39 viewports / axe 0 / failures=0",
+      "http_matrix": "24/24",
+      "site_review": {
+        "round": "r12",
+        "base": "2032e87",
+        "head": "964911a",
+        "verdict": "PASS",
+        "p0": 0,
+        "p1": 0,
+        "p2": 0,
+        "report": "evidence/code-review-site-2026-12-30-r12.md"
+      },
+      "acceptance_gate": "ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK"
+    }
+  },
+  "deployment": {
+    "service": "self-hosted; no production host in this repo; none performed",
+    "release": "git tag v6.10.1 + GitHub release (see reports/release-6.10.1.md)",
+    "site": "export 964911a -> gh-pages 50ef8c5 (Pages build success)",
+    "site_acceptance": "evidence/site-acceptance.json",
+    "commits": {
+      "review_fixes_r9": "9110b5e",
+      "review_fixes_r10": "ec8e009",
+      "acceptance_evidence_accept4": "644ef66",
+      "version_bump": "175e0e7",
+      "site_p2_fixes": "964911a",
+      "site_round_evidence": "487683d",
+      "closeout_docs": "PENDING"
+    },
+    "ci": {
+      "ci_run_964911a": 52610992347,
+      "ci_conclusion_964911a": "success",
+      "site_ci_run_964911a_failure_expected": 52610992294,
+      "ci_run_487683d": 52614085221,
+      "ci_conclusion_487683d": "success",
+      "site_ci_tag_v6.10.1_run": "PENDING",
+      "site_ci_tag_v6.10.1_conclusion": "PENDING",
+      "release_url": "PENDING"
+    }
+  }
+}

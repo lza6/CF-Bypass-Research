@@ -443,6 +443,15 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **遗留（P2 记录未改）**：`returnOnlyCookies` 非布尔真值、会话无 LRU 淘汰/隐式会话先建后败、cookie `expires` 未过滤、HTTPS 直连 TLS 握手后才对端校验、HTTPError 体内 read 超时文案、generic except 回显异常文案、redirect 链逐跳预算复检。B-P2-1 维持 BLOCKED。
 - **发布摘要与发布计划（2026-12-29 落盘，用户拍板）**：`计划书/v6.10.0发布摘要与发布计划.md`（发布摘要 + P0→全部完成任务表 T-04..T-13）。拍板：D-1 落盘 `计划书/`；D-2 P2-1/2/3 下一批立刻修（T-05/06/07）；D-3 P2-4 升级 P1 立即修（T-04）；D-4 `/v1` 压测基线本轮立刻补（T-08）；D-5 下一批全部 P2 一次修完（T-09/10/11/12）；D-6 T-06 做失败回滚 + 简单 LRU；D-7 复审基准 `v6.10.0`、发 `v6.10.1`；D-8 B-P2-1 立项先做（T-13）；D-9 T-13 A/B 真机预算批 12 次（台账 69→81/100）；D-10 T-10 与 `/solve` 异常口径一起收敛。
 
+## 13. 2026-12-30 v6.10.1 发版（FlareSolverr /v1 复审收口 + TLS 指纹回放选项 + /v1 压测基线）
+
+- **范围**：`计划书/v6.10.0发布摘要与发布计划.md` T-04..T-13 全量落地（P1-3 HTTPS 握手前对端校验、returnOnlyCookies 严格布尔、会话回滚 + LRU、cookie RFC 6265 删除语义、HTTPError 体超时、redirect 逐跳 deadline、generic except 固定 `"Internal error"`、/v1 压测基线、backlog CI-2..CI-5 评估不采纳、B-P2-1 TLS 指纹回放选项 + 真机 A/B）。
+- **复审**（`--review-base v6.10.0`）：r1..r10 迭代修复（service：delete 标记落会话表、LRU 守卫、`_implicit` 回滚五重守卫、max-age 判空；runtime-go：指纹客户端保 Timeout/CheckRedirect/Jar、tlsab 单请求契约；scripts：check_egress 唯一代理精确身份、脱敏、conclusion 顺序、直连模式剥离环境代理 P1、离线单测）→ accept #4 聚合 PASS（6 实审 6 PASS / 6 SKIP）。
+- **验收**：UI 70/70、真实调用 46/46、E2E 40/40、复审 PASS；`evidence/acceptance.json` overall=passed（`644ef66`）。verify：pytest 1510（1502/8）、solver 覆盖率 91.48%、70 模块门禁、validate-docs 13 处、openapi 15 操作、gates 26/26、Go 60、findings 54、e2e 40/40、smoke。
+- **站点**：本地门禁全绿 → 导出 `964911a` → gh-pages `50ef8c5`（r11 的 2 条 P2 合入 964911a 后重部署）→ live-e2e 14/39/axe 0、HTTP 矩阵 24/24 → r12 PASS（0 P0/P1/P2）→ `site-acceptance.json` 重签（`487683d`）。
+- **CI/发布**：`ci` 52614085221 @ `487683d` success、`ci` 52610992347 @ `964911a` success；tag `v6.10.1` + GitHub Release（说明 `reports/release-6.10.1.md`），证据 `evidence/release-6.10.1.json`、站点证据 `evidence/site-acceptance.json`。
+- **遗留（P2 记录未改）**：`_purge_locked` 过期但 active>0 的会话在 create/names 仍视为活（等租约释放后 purge）；随机 session 名 + 无挑战页会留 UA-only 隐式会话（无默认 TTL）；bp21 `solve()`/`check_egress()` 未归一 `--solver` 尾斜杠；direct 模式 /health 无 schema 校验；loadtest flare 未覆盖 401 分支。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*

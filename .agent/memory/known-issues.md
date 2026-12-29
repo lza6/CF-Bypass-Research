@@ -104,3 +104,8 @@
 ## 2026-12-29（v6.10.0）
 - [复审 P2 记录未改] /v1 兼容层：`returnOnlyCookies` 非布尔真值（`"false"` truthy）；会话表无 LRU 淘汰、隐式 session 在失败请求后留存（可能攒满 `MAX_SESSIONS`）；cookie `expires` 未在 `cookie_header_for` 过滤、`Max-Age=0` 不删旧 cookie；HTTPS 直连在 TLS 握手后才校验对端 IP（TCP/TLS 已发生）；HTTPError 体内 read 超时未映射 FlareSolverr 超时文案；generic except 回显异常名+消息（与主服务 `/solve` 同口径）；redirect 链逐跳未在 `redirect_request` 复检 deadline。
 - [CI/已修 6bf4fab] `solver/flaresolverr_compat.py` 登记覆盖率策略（min 90，实测 98.5%）与复审域（service / tests-b + 切片上下文）。
+
+## 2026-12-30（v6.10.1）
+- [复审 P2 记录未改] /v1 会话表：`_purge_locked` 跳过 active>0 的过期会话，但 create/names/ensure_created 在租约释放前仍把该过期实例当活；随机 session 名 + 无挑战页会留下 UA-only 隐式空会话（无默认 TTL，只能靠 LRU/上限）。
+- [复审 P2 记录未改] scripts/bp21_tls_ab.py：`solve()`/`check_egress()` 未归一 `--solver` 尾斜杠；direct 模式 /health 只凭 200 JSON 无 proxies 键即判直连（无 schema 校验）。
+- [复审 P2 记录未改] scripts/loadtest.py flare：压测路径 `flaresolverr_token=""` + Bearer 主 token，未覆盖 401 分支。
