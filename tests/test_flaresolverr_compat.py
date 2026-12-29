@@ -87,6 +87,23 @@ def test_session_store_update_merges_cookies():
     sids = {c.get("path", "/"): c["value"] for c in store.ensure("m")["cookies"]
             if c["name"] == "sid"}
     assert sids == {"/": "root", "/app": "app"}
+    # Max-Age<=0 / 过期 Expires 的 Set-Cookie 是删除（RFC 6265 §5.3）：移除同
+    # (name, domain, path) 旧条目且不加入新条目
+    tomb = fsc.cookies_from_set_cookie(["b=; Max-Age=0"], "x.com", "/")
+    assert tomb and tomb[0].get("delete") is True, "Max-Age<=0 打 delete 标记"
+    store.update("m", tomb)
+    left = {(c["name"], c.get("path", "/")) for c in store.ensure("m")["cookies"]}
+    assert ("b", "/") not in left, "Max-Age<=0 必须删掉旧 cookie"
+    assert fsc.merge_cookie_lists(
+        [{"name": "a", "value": "1", "domain": "x.com"}],
+        fsc.cookies_from_set_cookie(["a=; Expires=Wed, 21 Oct 2015 07:28:00 GMT"], "x.com", "/"),
+    ) == [], "过期 Expires 的 Set-Cookie 同样是删除"
+    # discard_if_empty：回滚只删仍为空的会话（并发下已填凭证的同名会话不能被误删）
+    store.create("fresh")
+    assert store.discard_if_empty("fresh") is True and "fresh" not in store.names()
+    assert store.discard_if_empty("fresh") is False, "不存在的会话返回 False"
+    assert store.discard_if_empty("m") is False, "已有 cookie 的会话不可被回滚删除"
+    assert "m" in store.names()
 
 
 def test_session_store_expired_reads_as_absent_everywhere():
@@ -106,11 +123,19 @@ def test_session_store_caps_session_count():
     store = FlareSessionStore()
     for i in range(fsc.MAX_SESSIONS):
         store.create(f"s{i}")
-    with pytest.raises(fsc.FlareError, match="Too many sessions"):
-        store.create("one-more")
-    with pytest.raises(fsc.FlareError, match="Too many sessions"):
-        store.ensure("implicit-new")
+    # 满员后 create/ensure 淘汰最久未用会话（D-6 简单 LRU），不是报错
+    store.ensure("s0")                       # 摸一下 s0 → 它不再是最久未用
+    sid, created = store.create("one-more")
+    assert sid == "one-more" and created
+    names = store.names()
+    assert len(names) == fsc.MAX_SESSIONS, "容量上限保持"
+    assert "s1" not in names and "s0" in names and "one-more" in names, \
+        "淘汰最久未用（s1），刚 ensure 过的 s0 保留"
+    assert store.ensure("implicit-new")["cookies"] == []
+    assert "implicit-new" in store.names() and "s2" not in store.names(), \
+        "隐式新建同样走 LRU 淘汰"
     assert store.ensure("s0")["cookies"] == [], "已存在的会话不受上限影响"
+    assert "last_used" not in store.ensure("s0"), "LRU 序号是内部字段，不进快照"
 
 
 def test_session_store_ensure_proxy_only_on_create():
@@ -192,6 +217,13 @@ def test_cookie_header_filters_by_domain():
         [{"name": "r", "value": "0", "domain": "example.com", "path": "relative"}],
         "example.com", scheme="https", path="/") == ""
     assert fsc.cookie_header_for(cookies, "www.example.com", include_domainless=False) == "a=1"
+    # 过期 cookie 不发（expires 为正 epoch 秒且已过期）；-1 会话 cookie 与未过期的照发
+    exp = [
+        {"name": "old", "value": "1", "domain": "example.com", "expires": time.time() - 10},
+        {"name": "live", "value": "2", "domain": "example.com", "expires": time.time() + 60},
+        {"name": "sess", "value": "3", "domain": "example.com", "expires": -1},
+    ]
+    assert fsc.cookie_header_for(exp, "example.com") == "live=2; sess=3"
 
 
 def test_solution_cookies_are_camelcase():
@@ -222,6 +254,8 @@ def test_solution_cookies_are_camelcase():
     assert abs(by["a"]["expires"] - (time.time() + 60)) < 5, "Max-Age 换算 epoch 秒"
     assert by["a"]["path"] == "/a/b", "无 Path → RFC 6265 default-path（请求路径去末段）"
     assert by["b"]["expires"] == 1445412480.0, "Expires HTTP-date → epoch 秒"
+    assert by["b"].get("delete") is True, "过期 Expires 的 Set-Cookie 是删除语义"
+    assert not by["a"].get("delete") and not by["sid"].get("delete"), "未过期的不是删除"
     assert by["c"]["expires"] == -1, "Max-Age/Expires 都非法 → 会话 cookie"
     # 不匹配响应 host 的 Domain 被拒（浏览器同规则）→ 按 host-only；合法 Domain 保留为 domain cookie
     evil = fsc.cookies_from_set_cookie(["sid=evil; Domain=victim.com"], "attacker.example", "/")
@@ -405,8 +439,8 @@ def test_v1_flaresolverr_token_x_auth_token(flare_server):
     assert status == 200, "Bearer 主 token 在配置独立 token 后仍可用"
 
 
-def test_sessions_create_list_destroy(flare_server):
-    base, _ = flare_server
+def test_sessions_create_list_destroy(flare_server, monkeypatch):
+    base, solver = flare_server
     st, body = _post_v1(base, {"cmd": "sessions.create", "session": "s1"}, token="test-token")
     assert st == 200 and body["status"] == "ok" and body["session"] == "s1"
     assert body["message"] == "Session created successfully."
@@ -419,6 +453,15 @@ def test_sessions_create_list_destroy(flare_server):
     st, body = _post_v1(base, {"cmd": "sessions.destroy", "session": "s1"}, token="test-token")
     assert st == 500 and body["status"] == "error"
     assert body["message"] == "Error: The session doesn't exist."
+    # 未预期异常：/v1 信封 message 固定 "Internal error"（异常详情只进服务端日志）
+    def boom():
+        raise RuntimeError("boom-list")
+
+    monkeypatch.setattr(solver.flare_sessions, "names", boom)
+    st, body = _post_v1(base, {"cmd": "sessions.list"}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: Internal error"
+    assert "RuntimeError" not in body["message"]
 
 
 def test_sessions_create_generates_name_when_omitted(flare_server):
@@ -483,6 +526,21 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
     assert len(seen) == n, "returnOnlyCookies=true 不应发起回放"
     assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
+    # 严格布尔：字符串 "false" 不是真（旧 bool() 把它当 true 静默跳过回放）；字符串 "true"
+    # （容忍大小写/空白）仍跳过；数字 1 等其它真值也不算
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": "false"}, token="test-token")
+    assert st == 200 and body["status"] == "ok"
+    assert "hello protected page" in body["solution"]["response"], '"false" 字符串必须仍回放'
+    assert len(seen) == n + 2, '"false" 走完整链路（探测 1 + 回放 1）'
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": " TRUE "}, token="test-token")
+    assert st == 200 and body["solution"]["response"] == ""
+    assert len(seen) == n + 2, '"true" 字符串跳过探测与回放'
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target,
+                               "returnOnlyCookies": 1}, token="test-token")
+    assert st == 200 and "hello protected page" in body["solution"]["response"]
+    assert len(seen) == n + 3, "非 bool / 非字符串真值（1）不算 returnOnlyCookies（探测走缓存，只多 1 次回放）"
 
 
 def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_site, monkeypatch):
@@ -544,6 +602,21 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
     snap = solver.flare_sessions.ensure("exhausted")
     assert any(c.get("name") == "cf_clearance" for c in snap["cookies"]), \
         "超时信封不丢已解出的凭证（带 session 时已落会话）"
+    # 重定向链逐跳复检 deadline：302 到达时预算已过 → 直接 TIMEOUT，不再发下一跳
+    import types
+    state = {"n": 0}
+    real_monotonic = time.monotonic
+
+    def fake_monotonic():
+        state["n"] += 1
+        # 第 1 次调用是 _flare_replay 算 deadline（用真值）；之后的 deadline 复检视作已过期
+        return real_monotonic() + (0.0 if state["n"] == 1 else 10_000.0)
+
+    monkeypatch.setattr(service.time, "monotonic", fake_monotonic)
+    hop = target + "/redirect-to?url=" + urllib.parse.quote(target + "/", safe="")
+    with pytest.raises(service.SolveError) as ei:
+        service.Handler._flare_replay(types.SimpleNamespace(solver=solver), hop, [], "", 5.0)
+    assert ei.value.code is service.ErrorCode.TIMEOUT, "redirect 链逐跳复检 deadline"
 
 
 def test_request_get_proxy_goes_through_router_and_replay(flare_server, target_site, monkeypatch):
@@ -635,7 +708,7 @@ def test_request_get_proxy_validation_and_replay_scheme(flare_server, monkeypatc
     assert router.calls[0]["proxy"] == "socks5://127.0.0.1:1080", "求解阶段 socks5 原样透传"
 
 
-def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server):
+def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server, monkeypatch):
     """非法 proxy 在 ensure 之前被拒：不留下半成品会话。"""
     base, solver = flare_server
     st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
@@ -643,6 +716,15 @@ def test_request_get_bad_proxy_leaves_no_ghost_session(flare_server):
                                "returnOnlyCookies": True}, token="test-token")
     assert st == 500 and body["status"] == "error"
     assert "ghost" not in solver.flare_sessions.names(), "非法 proxy 不应留下空会话"
+    # 隐式新建的会话在拿到任何凭证之前失败（求解抛错）→ 回滚，不留空壳 ghost session
+    def boom(*a, **k):
+        raise service.SolveError(service.ErrorCode.TIMEOUT, "求解超时", stage="solve")
+
+    monkeypatch.setattr(solver, "solve", boom)
+    st, body = _post_v1(base, {"cmd": "request.get", "url": "http://127.0.0.1:1/",
+                               "session": "ghost2", "maxTimeout": 5000}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert "ghost2" not in solver.flare_sessions.names(), "失败请求不得残留隐式空会话"
 
 
 def test_request_get_implicit_session_inherits_request_proxy(flare_server, monkeypatch):
@@ -676,6 +758,32 @@ def test_request_get_replay_peer_must_be_public_when_direct(flare_server, target
     assert st == 500 and body["status"] == "error"
     assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
     assert seen == [], "对端校验在连接期（请求字节发出前）：非公网对端收不到任何请求"
+    # HTTPS 直连：对端校验必须在 TLS 握手之前（旧实现先 wrap_socket 发 ClientHello 才校验）
+    import socket as _socket
+    lsock = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+    lsock.bind(("127.0.0.1", 0))
+    lsock.listen(1)
+    lsock.settimeout(10)
+    try:
+        monkeypatch.setattr(service.Handler, "_probe_for_route",
+                            lambda self, url, timeout: None)   # 跳过探测，直测回放连接期
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": f"https://127.0.0.1:{lsock.getsockname()[1]}/"},
+                            token="test-token")
+        assert st == 500 and body["status"] == "error"
+        assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
+        conn, _ = lsock.accept()
+        conn.settimeout(1.0)
+        try:
+            try:
+                got = conn.recv(4096)
+            except _socket.timeout:
+                got = b""
+        finally:
+            conn.close()
+        assert got == b"", "对端校验必须在 TLS 握手前完成：监听端不应收到 ClientHello"
+    finally:
+        lsock.close()
 
 
 def test_request_get_replay_peer_check_covers_http_error(flare_server, target_site, monkeypatch):
@@ -691,7 +799,7 @@ def test_request_get_replay_peer_check_covers_http_error(flare_server, target_si
     assert body["message"] == "Error: 回放实际连到了非公网地址：127.0.0.1"
 
 
-def test_request_get_http_error_is_valid_solution(flare_server, target_site):
+def test_request_get_http_error_is_valid_solution(flare_server, target_site, monkeypatch):
     """4xx 是有效 solution：status 原样返回，页面内容进 response。"""
     base, _ = flare_server
     target, _ = target_site
@@ -700,6 +808,16 @@ def test_request_get_http_error_is_valid_solution(flare_server, target_site):
     assert st == 200 and body["status"] == "ok", body
     assert body["solution"]["status"] == 404
     assert "not found" in body["solution"]["response"]
+    # HTTPError 分支体内 read 超时：与其它回放超时同一口径（TIMEOUT 信封），不是 500 internal
+    def slow_read(*a, **k):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(service, "_read_bounded", slow_read)
+    st, body = _post_v1(base, {"cmd": "request.get", "url": target + "/status-404",
+                               "maxTimeout": 5000}, token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert body["message"] == "Error: Error solving the challenge. Timeout after 5 seconds.", \
+        "HTTPError 体内 read 超时必须映射为 TIMEOUT 信封而不是 500 internal"
 
 
 def test_request_get_unprotected_target_returns_page_without_solving(flare_server, monkeypatch):

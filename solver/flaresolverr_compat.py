@@ -156,8 +156,10 @@ def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = Fals
     明确归属该 host 的 cookie）；只在「同一 host 的首跳」这类确知归属的调用点显式传 True。
     `scheme` / `path`：给了就按 RFC 6265 作用域过滤——`secure` cookie 只走 https，
     `path` 不匹配的 cookie 不发（cookie path 是请求路径的段前缀）。
+    已过期的 cookie（`expires` 为正 epoch 秒且 < 现在）不发；`expires == -1` 是会话 cookie，照发。
     """
     host = (host or "").lower().rstrip(".")
+    now = time.time()
     out = []
     for c in cookie_list or []:
         if not isinstance(c, dict):
@@ -178,6 +180,10 @@ def cookie_header_for(cookie_list, host: str, *, include_domainless: bool = Fals
         if scheme and scheme.lower() != "https" and c.get("secure"):
             continue
         if path and not _cookie_path_matches(path, str(c.get("path") or "/")):
+            continue
+        expires = c.get("expires")
+        if isinstance(expires, (int, float)) and not isinstance(expires, bool) \
+                and 0 < expires < now:
             continue
         out.append(f"{name}={c.get('value', '')}")
     return "; ".join(out)
@@ -205,11 +211,20 @@ def solution_cookies(cookie_list) -> list[dict]:
 
 
 def merge_cookie_lists(base, extra) -> list[dict]:
-    """合并两组 cookie_list：同 (name, domain, path) 覆盖，其余保留。"""
+    """合并两组 cookie_list：同 (name, domain, path) 覆盖，其余保留。
+
+    带 `delete` 标记的条目（Set-Cookie 的 Max-Age<=0 / 过期 Expires）不加入结果，
+    而是移除同 (name, domain, path) 的旧条目（RFC 6265 §5.3 删除语义）。
+    """
     merged: dict[tuple, dict] = {}
     for c in list(base or []) + list(extra or []):
-        if isinstance(c, dict):
-            merged[(c.get("name", ""), c.get("domain", ""), c.get("path") or "/")] = c
+        if not isinstance(c, dict):
+            continue
+        key = (c.get("name", ""), c.get("domain", ""), c.get("path") or "/")
+        if c.get("delete"):
+            merged.pop(key, None)
+        else:
+            merged[key] = c
     return list(merged.values())
 
 
@@ -229,12 +244,15 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
     FlareSolverr 的浏览器会话会把响应下发的 cookie 留在会话里（登录流靠它走下一步）。
     没有 Domain 的按 host-only 处理（domain 记为响应 host）；Max-Age 优先、其次
     Expires（HTTP-date）换算 epoch 秒，-1 = 会话 cookie；解析不了的条目跳过。
+    `Max-Age<=0` 或过期 `Expires` 的条目带 `delete: True` 标记：`merge_cookie_lists`
+    据此移除同 (name, domain, path) 的旧条目而不加入新条目（RFC 6265 §5.3 删除语义）。
     """
     from email.utils import parsedate_to_datetime
     from http.cookies import CookieError, SimpleCookie
 
     out: list[dict] = []
     host = (host or "").lower()
+    now = time.time()
     for raw in set_cookie_headers or []:
         if not isinstance(raw, str):
             continue
@@ -245,20 +263,24 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
             continue
         for name, morsel in jar.items():
             expires = -1.0
+            delete = False
             if morsel["max-age"]:
                 try:
-                    expires = time.time() + float(morsel["max-age"])
+                    max_age = float(morsel["max-age"])
+                    expires = now + max_age
+                    delete = max_age <= 0
                 except ValueError:
                     expires = -1.0
             elif morsel["expires"]:
                 try:
                     expires = parsedate_to_datetime(morsel["expires"]).timestamp()
+                    delete = expires <= now
                 except (TypeError, ValueError, OverflowError):
                     expires = -1.0
             # Domain 必须 domain-match 响应 host（浏览器同规则）：不匹配/缺省 → host-only。
             dom = (morsel["domain"] or "").lstrip(".").lower()
             host_only = not dom or not host or not (host == dom or host.endswith("." + dom))
-            out.append({
+            entry = {
                 "name": name,
                 "value": morsel.value,
                 "domain": host if host_only else dom,
@@ -268,7 +290,10 @@ def cookies_from_set_cookie(set_cookie_headers, host: str, request_path: str = "
                 "http_only": bool(morsel["httponly"]),
                 "secure": bool(morsel["secure"]),
                 "same_site": morsel["samesite"] or "",
-            })
+            }
+            if delete:
+                entry["delete"] = True
+            out.append(entry)
     return out
 
 
@@ -279,34 +304,62 @@ class FlareSessionStore:
     path 是两枚 cookie，不能互相覆盖），同 session 的并发请求不会把对方的 cookie 冲掉（参考实现 get/updateCookies
     分离加锁导致丢更新）。过期（TTL）是读时判定：create/destroy/list/ensure
     都把过期条目当作不存在，并在锁内顺手清掉。
+    容量上限 MAX_SESSIONS：满时淘汰**最久未用**的会话（简单 LRU：每次 create/ensure/
+    update 刷新 last_used 序号），不因失控客户端刷 sessions.create 而报错或无限涨内存。
     """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._sessions: dict[str, dict] = {}
+        self._seq = 0                      # 单调递增的 LRU 时钟（不依赖墙上时间，无并列）
 
     def _purge_locked(self, now: float) -> None:
         dead = [n for n, s in self._sessions.items() if s["expires_at"] and now > s["expires_at"]]
         for n in dead:
             del self._sessions[n]
 
+    def _touch_locked(self, s: dict) -> None:
+        self._seq += 1
+        s["last_used"] = self._seq
+
+    def _evict_lru_locked(self) -> None:
+        oldest = min(self._sessions, key=lambda n: self._sessions[n].get("last_used", 0))
+        del self._sessions[oldest]
+
     def create(self, name: str = "", proxy: str = "") -> tuple[str, bool]:
-        """返回 (session_id, created)。同名已存在 → (名字, False)。空名 → 生成 uuid。"""
+        """返回 (session_id, created)。同名已存在 → (名字, False)。空名 → 生成 uuid。
+
+        满员时先淘汰最久未用会话（简单 LRU）。
+        """
         with self._lock:
             self._purge_locked(time.time())
             sid = (name or "").strip() or str(uuid.uuid4())
             if sid in self._sessions:
                 return sid, False
             if len(self._sessions) >= MAX_SESSIONS:
-                raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
-            self._sessions[sid] = {"proxy": proxy or "", "cookies": [],
-                                   "user_agent": "", "expires_at": 0.0}
+                self._evict_lru_locked()
+            s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
+            self._touch_locked(s)
+            self._sessions[sid] = s
             return sid, True
 
     def destroy(self, name: str) -> bool:
         with self._lock:
             self._purge_locked(time.time())
             return self._sessions.pop(name, None) is not None
+
+    def discard_if_empty(self, name: str) -> bool:
+        """只删除仍为空（无 cookie / 无 UA）的会话 —— 隐式新建后失败的回滚用。
+
+        并发下同名会话可能已被另一个请求填入凭证：那时不动它（返回 False），
+        避免把别人刚拿到的会话连凭证一起删掉。
+        """
+        with self._lock:
+            s = self._sessions.get(name)
+            if s is None or s.get("cookies") or s.get("user_agent"):
+                return False
+            del self._sessions[name]
+            return True
 
     def names(self) -> list[str]:
         """未过期的会话名（排序，稳定输出）。"""
@@ -319,6 +372,7 @@ class FlareSessionStore:
 
         `ttl_minutes > 0` 时顺带刷新过期时间（0 = 不过期，与 FlareSolverr 语义一致）。
         `proxy` 只在新建时写入（隐式新建的会话继承请求级 proxy）。
+        满员时先淘汰最久未用会话（简单 LRU）。
         """
         with self._lock:
             now = time.time()
@@ -326,12 +380,15 @@ class FlareSessionStore:
             s = self._sessions.get(name)
             if s is None:
                 if len(self._sessions) >= MAX_SESSIONS:
-                    raise FlareError(f"Too many sessions (max {MAX_SESSIONS})")
+                    self._evict_lru_locked()
                 s = {"proxy": proxy or "", "cookies": [], "user_agent": "", "expires_at": 0.0}
                 self._sessions[name] = s
+            self._touch_locked(s)
             if ttl_minutes and ttl_minutes > 0:
                 s["expires_at"] = now + ttl_minutes * 60.0
-            return dict(s)
+            snap = dict(s)
+            snap.pop("last_used", None)
+            return snap
 
     def update(self, name: str, cookies, user_agent: str = "") -> None:
         """合并写回会话 cookie（(name, domain, path) 相同的覆盖，其余保留；与 ensure 同一把锁）。"""
@@ -342,6 +399,7 @@ class FlareSessionStore:
             s["cookies"] = merge_cookie_lists(s.get("cookies"), cookies)
             if user_agent:
                 s["user_agent"] = user_agent
+            self._touch_locked(s)
 
     def clear(self) -> None:
         with self._lock:

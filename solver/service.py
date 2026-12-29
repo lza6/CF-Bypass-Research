@@ -3040,7 +3040,7 @@ class Handler(BaseHTTPRequestHandler):
                       ms=round((time.monotonic() - started) * 1000))
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, f"{type(e).__name__}: {str(e)[:160]}",
+            err = SolveError(ErrorCode.INTERNAL, "Internal error",
                              stage="internal", hint="查看服务端日志中同 req_id 的 internal 事件")
             if routed_by is not None:
                 err.extra = {**(getattr(err, "extra", None) or {}), "routed_by": routed_by}
@@ -3118,7 +3118,7 @@ class Handler(BaseHTTPRequestHandler):
                              error_code=e.code.value, stage=e.stage)
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, f"{type(e).__name__}: {str(e)[:160]}", stage="internal")
+            err = SolveError(ErrorCode.INTERNAL, "Internal error", stage="internal")
             self._send(err.http_status, err.payload())
             self._log_detect("", ok=False, started=started,
                              error_code=err.code.value, stage="internal")
@@ -3177,7 +3177,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            self._compat_send_error(CompatError("ERROR_INTERNAL", f"{type(e).__name__}: {str(e)[:120]}"))
+            self._compat_send_error(CompatError("ERROR_INTERNAL", "Internal error"))
             return
         self._send(200, {"errorId": 0, "errorCode": "", "errorDescription": "", "taskId": record.task_id})
 
@@ -3197,7 +3197,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            self._compat_send_error(CompatError("ERROR_INTERNAL", f"{type(e).__name__}: {str(e)[:120]}"))
+            self._compat_send_error(CompatError("ERROR_INTERNAL", "Internal error"))
             return
         body = {"errorId": 0, "errorCode": "", "errorDescription": ""}
         body.update(record.result_payload())
@@ -3303,7 +3303,7 @@ class Handler(BaseHTTPRequestHandler):
             self._log(event="flare_v1", path="/v1", ok=False, method="POST",
                       reason=type(e).__name__,
                       ms=round((time.monotonic() - started) * 1000))
-            self._send(500, envelope_error(f"{type(e).__name__}: {str(e)[:120]}", start_ms=started_ms))
+            self._send(500, envelope_error("Internal error", start_ms=started_ms))
             return
         self._send(200, body)
         self._log(event="flare_v1", path="/v1", ok=True, method="POST",
@@ -3354,7 +3354,12 @@ class Handler(BaseHTTPRequestHandler):
             ttl_minutes = float(payload.get("session_ttl_minutes") or 0)
         except (TypeError, ValueError):
             ttl_minutes = 0.0
-        only_cookies = bool(payload.get("returnOnlyCookies"))
+        raw_only = payload.get("returnOnlyCookies")
+        # 严格解析：只有 JSON true 或字符串 "true" 算真（"false"/1 等真值不算——调用方写字符串
+        # 是 FlareSolverr 生态的常见形态，旧 bool() 会把 "false" 当 true 静默跳过回放）
+        only_cookies = raw_only is True or (
+            isinstance(raw_only, str) and raw_only.strip().lower() == "true"
+        )
 
         def _replay_needs_http(px: str) -> None:
             # 回放（urllib）只认 http:// 代理：socks5/https 代理只用于求解。放在求解前拒绝，不白解一次。
@@ -3368,96 +3373,107 @@ class Handler(BaseHTTPRequestHandler):
         req_proxy = validate_request_proxy(proxy_to_str(payload.get("proxy")))
         _replay_needs_http(req_proxy)
         store = self.solver.flare_sessions
+        sess_was_new = bool(session_name) and session_name not in store.names()
         # 隐式新建的会话继承请求级 proxy（之后不带 proxy 的 request.get 沿用同一出口）
         sess = (store.ensure(session_name, ttl_minutes=ttl_minutes, proxy=req_proxy)
                 if session_name else None)
-        proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
-        _replay_needs_http(proxy)
+        persisted = False
+        try:
+            proxy = req_proxy or (str(sess.get("proxy") or "") if sess else "")
+            _replay_needs_http(proxy)
 
-        # 无盾站点（探测结论 skip）不求解：FlareSolverr 的 request.get 对没有挑战的页面
-        # 就是「直接返回页面」。Prowlarr 的 FlareSolverr Test 打的是
-        # https://prowlarr.servarr.com/v1/ping（无盾）——不探测就直接求解会等满
-        # maxTimeout 再报 unsolved（真机冒烟实测 Test 因 HTTP 500 失败）。
-        # 只对「无 proxy 且要回放」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏
-        # 同出口承诺）；returnOnlyCookies 不需要页面，保持原链路。
-        no_challenge = False
-        probe_spent = 0.0
-        if not only_cookies and not proxy:
-            probe_started = time.monotonic()
-            det = self._probe_for_route(url, timeout=timeout_s)
-            probe_spent = time.monotonic() - probe_started
-            dec = route_decide(det, "auto") if det is not None else None
-            if dec is not None and dec.action == ROUTE_SKIP:
-                no_challenge = True
-            elif dec is not None and dec.action == ROUTE_REJECT:
-                raise FlareError("该站使用的防护本服务不支持：" + (dec.hint or dec.reason))
-        if no_challenge:
-            # 无盾：不需要 clearance，也不碰求解后端（不烧缓存/令牌桶）
-            result = {"user_agent": self.solver.probe_user_agent(), "cookie_list": []}
-        else:
-            # maxTimeout 是整次 request.get 的总预算：探测用掉多少，求解只剩剩余
-            solve_timeout = timeout_s - probe_spent
-            if solve_timeout <= 0:
-                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
-                                 stage="solve")
-            if self.router is not None:
-                result = self.router.solve(url, timeout=solve_timeout, force=False,
-                                           want="clearance", proxy=proxy)
+            # 无盾站点（探测结论 skip）不求解：FlareSolverr 的 request.get 对没有挑战的页面
+            # 就是「直接返回页面」。Prowlarr 的 FlareSolverr Test 打的是
+            # https://prowlarr.servarr.com/v1/ping（无盾）——不探测就直接求解会等满
+            # maxTimeout 再报 unsolved（真机冒烟实测 Test 因 HTTP 500 失败）。
+            # 只对「无 proxy 且要回放」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏
+            # 同出口承诺）；returnOnlyCookies 不需要页面，保持原链路。
+            no_challenge = False
+            probe_spent = 0.0
+            if not only_cookies and not proxy:
+                probe_started = time.monotonic()
+                det = self._probe_for_route(url, timeout=timeout_s)
+                probe_spent = time.monotonic() - probe_started
+                dec = route_decide(det, "auto") if det is not None else None
+                if dec is not None and dec.action == ROUTE_SKIP:
+                    no_challenge = True
+                elif dec is not None and dec.action == ROUTE_REJECT:
+                    raise FlareError("该站使用的防护本服务不支持：" + (dec.hint or dec.reason))
+            if no_challenge:
+                # 无盾：不需要 clearance，也不碰求解后端（不烧缓存/令牌桶）
+                result = {"user_agent": self.solver.probe_user_agent(), "cookie_list": []}
             else:
-                if proxy:
-                    raise FlareError("没有支持请求级 proxy 的后端（请求级 proxy 仅 cfsolve 纯协议后端支持）")
-                result = self.solver.solve(url, timeout=solve_timeout, force=False, want="clearance")
+                # maxTimeout 是整次 request.get 的总预算：探测用掉多少，求解只剩剩余
+                solve_timeout = timeout_s - probe_spent
+                if solve_timeout <= 0:
+                    raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
+                                     stage="solve")
+                if self.router is not None:
+                    result = self.router.solve(url, timeout=solve_timeout, force=False,
+                                               want="clearance", proxy=proxy)
+                else:
+                    if proxy:
+                        raise FlareError("没有支持请求级 proxy 的后端（请求级 proxy 仅 cfsolve 纯协议后端支持）")
+                    result = self.solver.solve(url, timeout=solve_timeout, force=False, want="clearance")
 
-        ua = str(result.get("user_agent") or "")
-        cookie_list = result.get("cookie_list") or []
-        if sess:
-            # 会话里已有的 cookie 与本次求解结果合并（同键以求解结果为准）：否则会话独有的
-            # 登录 cookie 会在求解返回 cf_clearance 等 cookie 时被挤掉
-            cookie_list = merge_cookie_lists(sess.get("cookies"), cookie_list)
-            if not ua:
-                ua = str(sess.get("user_agent") or "")
-        # 无 domain 的 cookie 绑定到本次 host（host-only）：否则同 session 换 host 复用时会被外带
-        cookie_list = bind_cookie_domains(cookie_list, host)
-        if session_name:
-            store.update(session_name, cookie_list, ua)
+            ua = str(result.get("user_agent") or "")
+            cookie_list = result.get("cookie_list") or []
+            if sess:
+                # 会话里已有的 cookie 与本次求解结果合并（同键以求解结果为准）：否则会话独有的
+                # 登录 cookie 会在求解返回 cf_clearance 等 cookie 时被挤掉
+                cookie_list = merge_cookie_lists(sess.get("cookies"), cookie_list)
+                if not ua:
+                    ua = str(sess.get("user_agent") or "")
+            # 无 domain 的 cookie 绑定到本次 host（host-only）：否则同 session 换 host 复用时会被外带
+            cookie_list = bind_cookie_domains(cookie_list, host)
+            if session_name:
+                store.update(session_name, cookie_list, ua)
+                persisted = True
 
-        solution = {
-            "url": url,
-            "status": 200,
-            "headers": {},
-            "response": "",
-            "cookies": solution_cookies(cookie_list),
-            "userAgent": ua,
-            "screenshot": None,
-        }
-        if not only_cookies:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                # 预算在回放前用尽 → FlareSolverr 超时错误信封（不伪装成 200 空页；
-                # 带 session 的凭证已在上面 store.update 落会话，客户端可复用）
-                raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
-                                 stage="solve")
-            extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
-            status, headers, text, final_url, set_cookies, hop_cookies = self._flare_replay(
-                url, cookie_list, ua, remaining, extra, proxy)
-            solution["status"] = status
-            solution["headers"] = headers
-            solution["response"] = text
-            solution["url"] = final_url or url
-            add_cookies: list[dict] = list(hop_cookies or [])
-            if set_cookies:
-                final = final_url or url
-                add_cookies.extend(cookies_from_set_cookie(set_cookies, host_of(final),
-                                                           urlsplit(final).path or "/"))
-            if add_cookies:
-                # 回放（含每一跳重定向）响应的 Set-Cookie 合并回凭证集（FlareSolverr 的
-                # 浏览器会话语义：会话与 solution.cookies 反映响应后的 cookie，登录流靠它走下一步）
-                cookie_list = merge_cookie_lists(cookie_list, add_cookies)
-                solution["cookies"] = solution_cookies(cookie_list)
-                if session_name:
-                    store.update(session_name, cookie_list, ua)
-        return envelope_ok("Challenge solved!", start_ms=started_ms,
-                           session=session_name, solution=solution)
+            solution = {
+                "url": url,
+                "status": 200,
+                "headers": {},
+                "response": "",
+                "cookies": solution_cookies(cookie_list),
+                "userAgent": ua,
+                "screenshot": None,
+            }
+            if not only_cookies:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    # 预算在回放前用尽 → FlareSolverr 超时错误信封（不伪装成 200 空页；
+                    # 带 session 的凭证已在上面 store.update 落会话，客户端可复用）
+                    raise SolveError(ErrorCode.TIMEOUT, f"求解超时（{int(timeout_s)}s 预算已用尽）",
+                                     stage="solve")
+                extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
+                status, headers, text, final_url, set_cookies, hop_cookies = self._flare_replay(
+                    url, cookie_list, ua, remaining, extra, proxy)
+                solution["status"] = status
+                solution["headers"] = headers
+                solution["response"] = text
+                solution["url"] = final_url or url
+                add_cookies: list[dict] = list(hop_cookies or [])
+                if set_cookies:
+                    final = final_url or url
+                    add_cookies.extend(cookies_from_set_cookie(set_cookies, host_of(final),
+                                                               urlsplit(final).path or "/"))
+                if add_cookies:
+                    # 回放（含每一跳重定向）响应的 Set-Cookie 合并回凭证集（FlareSolverr 的
+                    # 浏览器会话语义：会话与 solution.cookies 反映响应后的 cookie，登录流靠它走下一步）
+                    cookie_list = merge_cookie_lists(cookie_list, add_cookies)
+                    solution["cookies"] = solution_cookies(cookie_list)
+                    if session_name:
+                        store.update(session_name, cookie_list, ua)
+            return envelope_ok("Challenge solved!", start_ms=started_ms,
+                               session=session_name, solution=solution)
+        except BaseException:
+            # 隐式新建的会话在拿到任何凭证之前失败 → 回滚，不留空壳 ghost session；
+            # 凭证已落会话后的失败（如回放预算耗尽）不回滚——超时信封不丢已解出的凭证；
+            # 只删仍为空的会话（并发同名请求可能已把凭证填进去了，不能连带删掉）
+            if sess_was_new and not persisted:
+                store.discard_if_empty(session_name)
+            raise
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
                       extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list, list]:
@@ -3531,9 +3547,15 @@ class Handler(BaseHTTPRequestHandler):
                 _assert_peer_sock(self.sock)
 
         class _PeerCheckedHTTPSConnection(http.client.HTTPSConnection):
+            """直连 HTTPS：对端 IP 校验前置到 TLS 握手之前（不向非公网对端发 ClientHello）。"""
+
             def connect(self):
-                super().connect()
+                if self._tunnel_host:
+                    # 隧道（CONNECT 代理）不是直连：对端是代理本身，交回父类
+                    return super().connect()
+                http.client.HTTPConnection.connect(self)   # 纯 TCP（_tunnel_host 为空，无隧道）
                 _assert_peer_sock(self.sock)
+                self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
 
         class _PeerAwareHTTPHandler(urllib.request.HTTPHandler):
             """逐跳判定：这一跳真直连（没被 ProxyHandler 接管）才用带对端校验的连接类。"""
@@ -3555,6 +3577,11 @@ class Handler(BaseHTTPRequestHandler):
         class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 solver.guard_hop(newurl)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    # 逐跳复检总预算：302 到达时预算已尽 → 不再发下一跳（同回放超时口径）
+                    raise SolveError(ErrorCode.TIMEOUT, "回放超时", stage="solve")
+                req.timeout = remaining   # 下一跳 socket 超时 = 剩余预算（http_error_302 用 req.timeout）
                 try:
                     raw_sc = headers.get_all("Set-Cookie") if headers is not None else None
                 except AttributeError:
@@ -3627,7 +3654,12 @@ class Handler(BaseHTTPRequestHandler):
                 status = e.code
                 hdrs = dict(e.headers.items()) if e.headers else {}
                 set_cookies = (e.headers.get_all("Set-Cookie") or []) if e.headers else []
-                text = _read_bounded(e, MAX_REPLAY_BYTES, deadline)
+                try:
+                    text = _read_bounded(e, MAX_REPLAY_BYTES, deadline)
+                except TimeoutError as te:
+                    # 4xx/5xx 响应体读到一半 socket 超时：与其它超时同一口径（TIMEOUT 信封），
+                    # 不许漏成 TimeoutError 通用 500
+                    raise SolveError(ErrorCode.TIMEOUT, "回放超时", stage="solve") from te
                 final_url = e.geturl() or url
             finally:
                 e.close()
@@ -3696,7 +3728,7 @@ class Handler(BaseHTTPRequestHandler):
                              error_code=e.code.value, stage=e.stage)
         except Exception as e:  # noqa: BLE001
             self._log_internal(e)
-            err = SolveError(ErrorCode.INTERNAL, f"{type(e).__name__}: {str(e)[:160]}", stage="internal")
+            err = SolveError(ErrorCode.INTERNAL, "Internal error", stage="internal")
             self._send(err.http_status, err.payload())
             self._log_detect(host, ok=False, started=started,
                              error_code=err.code.value, stage="internal")

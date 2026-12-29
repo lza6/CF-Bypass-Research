@@ -1135,6 +1135,7 @@ def test_internal_error_on_detect_is_logged_with_req_id(live_server, monkeypatch
     status, body = _post(live_server, "/detect", {"url": "http://127.0.0.1:1/"}, token="test-token")
     assert status == 500
     assert body["error_code"] == "internal"
+    assert body["error"] == "Internal error", "对外文案固定；异常详情只进日志（D-10 口径）"
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")
     assert "Traceback" not in logs_body, "栈不该出现在对外可读的 /logs 里"
@@ -1160,6 +1161,7 @@ def test_internal_error_on_solve_is_logged_with_req_id(live_server, monkeypatch)
     status, body = _post(live_server, "/solve", {"url": HOST}, token="test-token")
     assert status == 500
     assert body["error_code"] == "internal"
+    assert body["error"] == "Internal error", "对外文案固定；异常详情只进日志（D-10 口径）"
     assert "req_id" in body.get("hint", "") or "internal" in body.get("hint", "")
 
     _, logs_body = _get(live_server, "/logs?lines=20", token="test-token")

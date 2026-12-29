@@ -231,7 +231,7 @@ $TOKEN = (Select-String -Path .env -Pattern '^CF_SOLVE_TOKEN=(.+)$').Matches[0].
 | `transport` | 502 | `navigate` | 网络层失败（DNS/连接/TLS） |
 | `browser-unavailable` | 503 | `admit` | 浏览器启动失败/中途断开/正在关闭时排在队列里的任务被清出；看 `/health` 的 `last_error`。语义=稍后重试（区别于 `internal` 500=不要重试） |
 | `not-configured` | 503 | `admit` | 依赖未就绪：未安装 camoufox（`pip install camoufox && python -m camoufox fetch`）；嫁接层还需 `cloakbrowser` 已安装**且已 `cloakbrowser login`**（二进制按需下载） |
-| `internal` | 500 | `internal` | 未预期异常；看服务端 traceback |
+| `internal` | 500 | `internal` | 未预期异常；对外 `message` 固定 `Internal error`（v6.10.1 起，`/solve`、`/detect`、`/v1` 与 YesCaptcha 兼容层同一口径），异常详情只进服务端日志（`event=internal` + stderr traceback，按 `req_id` 对号） |
 
 ### Example
 
@@ -638,14 +638,15 @@ curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
 ```
 
 - **业务错误一律 HTTP 500 + `{"status":"error","message":"Error: …"}`**（FlareSolverr 客户端只看信封、不看状态码）。
-  超时信封 `message` 逐字：`Error: Error solving the challenge. Timeout after N seconds.`（`Error: ` 前缀 + 上游超时句）；body 非 JSON 仍按主服务契约 400/413。
+  超时信封 `message` 逐字：`Error: Error solving the challenge. Timeout after N seconds.`（`Error: ` 前缀 + 上游超时句）；未预期异常信封 `message` 固定 `Error: Internal error`（异常详情只进服务端日志）；body 非 JSON 仍按主服务契约 400/413。
 - **鉴权**：默认同其它端点（`Authorization: Bearer`）。启动参数 `--flaresolverr-token <值>`（或环境变量
   `CF_FLARESOLVERR_TOKEN`）设置后，本端点**额外**接受 `x-auth-token: <该值>` —— FlareSolverr 客户端不发自定义
   Bearer 头，这是专为它们留的门；Bearer 主 token 仍可用。
-- **会话**：仅进程内内存（重启即失），上限 512 个（超限 500 `Error: Too many sessions (max 512)`）。`request.get` 带不存在的
+- **会话**：仅进程内内存（重启即失），上限 512 个，满员淘汰最久未用会话（LRU，v6.10.1 起；旧版超限返回 500 `Error: Too many sessions (max 512)`）。`request.get` 带不存在的
   `session` 会**隐式新建**（对齐 FlareSolverr 上游 `SESSIONS_STORAGE.get` 语义），新建时继承本次请求的 `proxy`；
+  隐式新建的会话在拿到任何凭证前失败会回滚（不留空壳会话），凭证已落会话后的失败不回滚；
   `session_ttl_minutes` 读时过期（0=不过期）；cookie 快照随每次 `request.get` 合并进会话
-  （`(name, domain)` 相同才覆盖，并发写不互相冲掉）。
+  （`(name, domain, path)` 相同才覆盖，并发写不互相冲掉；`Max-Age<=0` / 过期 `Expires` 的 Set-Cookie 按 RFC 6265 删除同键旧 cookie）。
 - **回放边界**：一次性转发（同 UA、同 cookie、同 `proxy` 出口、每跳重定向过 SSRF 守卫且 Cookie 头按新 host 重算，
   无 domain 的 cookie 只发给原始 host），**不落盘、不缓存**；响应体截断上限 5 MiB；跟随重定向后 `solution.url`
   是最终 URL。请求级 `proxy` 的校验与求解语义同 `/solve`（`validate_request_proxy`；

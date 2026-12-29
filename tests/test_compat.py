@@ -353,9 +353,20 @@ def test_create_task_accepts_client_key_in_body(live_server):  # noqa: F811
     assert len(body["taskId"]) == 16
 
 
-def test_create_task_accepts_bearer(live_server):  # noqa: F811
+def test_create_task_accepts_bearer(live_server, monkeypatch):  # noqa: F811
     status, body = _create(live_server, {"task": make_task()}, token="test-token")
     assert status == 200 and body["errorId"] == 0
+    # 未预期异常：ERROR_INTERNAL 的文案固定 "Internal error"（异常详情只进服务端日志）
+    from service import Handler
+
+    def boom(*a, **k):
+        raise RuntimeError("boom-compat")
+
+    monkeypatch.setattr(Handler.solver.compat, "create", boom)
+    status, body = _create(live_server, {"task": make_task()}, token="test-token")
+    assert status == 200 and body["errorId"] == 1 and body["errorCode"] == "ERROR_INTERNAL"
+    assert body["errorDescription"] == "Internal error"
+    assert "RuntimeError" not in body["errorDescription"]
 
 
 def test_create_task_rejects_wrong_client_key(live_server):  # noqa: F811
