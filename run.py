@@ -596,6 +596,8 @@ def cmd_review(a):
         # （2026-12-14 第 9 轮 P1）。其余 workflow 由下面「未归属路径」告警兜住。
         ("runtime-go", ["gocfsolve/cfsolve.go", "gocfsolve/pool.go",
                         "gocfsolve/cfsolve_test.go", "gocfsolve/pool_test.go",
+                        "gocfsolve/fingerprint.go", "gocfsolve/fingerprint_test.go",
+                        "gocfsolve/examples",
                         "run.py", "run.ps1", "run.bat",
                         ".github/workflows/ci.yml",
                         "Dockerfile", "docker-compose.yml"]),
@@ -687,9 +689,14 @@ def cmd_review(a):
             "使用；根目录 scripts/ 属于 scripts 域。"
         ),
         "runtime-go": (
-            "docker-compose.yml 与 Dockerfile 的镜像 tag 6.10.0 属 v6.10.0 发版同批版本 bump："
-            "git tag v6.10.0、CHANGELOG [6.10.0]、docs/facts.json version 6.10.0 都在 v6.9.1..HEAD "
-            "范围内，只是不在本域切片里。"
+            "本域含 gocfsolve/fingerprint.go（v6.10.1 新增**选项式** TLS 指纹回放客户端："
+            "FingerprintReplayClient 经 WithReplayClient 注入才生效，默认回放客户端不变；"
+            "只调 stdlib 可配的 TLS1.2 套件顺序与曲线顺序，不是浏览器 JA3 复刻）、"
+            "fingerprint_test.go、examples/tlsab（单臂回放执行器，一次恰 1 请求）。真机 A/B "
+            "证据在 evidence/bp21-tls-fingerprint-ab.json（udemy 配对样本两臂均 200 同正文 → "
+            "触发条件未观察到；echo 证实 JA3/JA4 随 profile 变化，台账 69→77/100、失败 5/5 全停）；"
+            "编排脚本 scripts/bp21_tls_ab.py 属 scripts 域。docker-compose.yml 与 Dockerfile 的"
+            "镜像 tag 6.10.0 属 v6.10.0 发版同批版本 bump（不在本批 diff 内）。"
         ),
     }
     review_base = str(getattr(a, "review_base", "") or "").strip()
