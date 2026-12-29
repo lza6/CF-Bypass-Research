@@ -109,3 +109,8 @@
 - [复审 P2 记录未改] /v1 会话表：`_purge_locked` 跳过 active>0 的过期会话，但 create/names/ensure_created 在租约释放前仍把该过期实例当活；随机 session 名 + 无挑战页会留下 UA-only 隐式空会话（无默认 TTL，只能靠 LRU/上限）。
 - [复审 P2 记录未改] scripts/bp21_tls_ab.py：`solve()`/`check_egress()` 未归一 `--solver` 尾斜杠；direct 模式 /health 只凭 200 JSON 无 proxies 键即判直连（无 schema 校验）。
 - [复审 P2 记录未改] scripts/loadtest.py flare：压测路径 `flaresolverr_token=""` + Bearer 主 token，未覆盖 401 分支。
+
+## 2026-12-30（v6.10.1 发布后补审）
+- [已修·未发版] `/v1` `request.get` + `returnOnlyCookies:true` 对无盾站曾进求解跑满 maxTimeout 后 500 → 探测条件放宽为「无 proxy 即探测」（`_flare_request_get`）；`[Unreleased]` 收录，随下一版发布。
+- [UI/P3] 状态页顶栏无「清除 token」按钮（控制台有），两页顶栏不对称；控制台「研究资产 · 上次快照」日期易被误读为过期。
+- [边界·已实测] GitHub Pages `Cache-Control: max-age=600`（改内容后最坏 10 分钟陈旧；本轮实测部署后 ~25s 即见新内容）；master 无分支保护/rulesets（`site-ci` paths 过滤的 Pending 风险当前不适用）。

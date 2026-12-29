@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### 修复
+
+- FlareSolverr `/v1`：`request.get` + `returnOnlyCookies:true` 现在同样先探测（无 proxy 时）——此前探测条件只看「要回放」，该组合对无盾站点会进求解、跑满 `maxTimeout` 后回 500 超时信封（`scripts/e2e_flare_v1.py` V09 实抓）。修后无盾站点直接回空页面信封、不求解；`tests/test_flaresolverr_compat.py` 计数/超时夹取断言同步并补 only_cookies 无盾断言；`docs/API.md`、`docs/FlareSolverr兼容.md` 口径同步（探测只在无 proxy 时做；澄清 Prowlarr Test 的 `/ping` 是 `request.get` 的 url，不是 GET `{host}/ping`）。
+
+### 测试
+
+- 新增 `scripts/e2e_flare_v1.py`：`/v1` 兼容层真进程 E2E（18 项：401/错 Bearer、x-auth-token 独立鉴权、sessions.create/list/destroy、request.get(returnOnlyCookies)、request.get 回放 + 302 逐跳 Set-Cookie、带 session 复用、request.post 拒绝信封、未知 cmd 信封、畸形 JSON 400、`/shutdown` 退出码 0、日志无 Traceback）。补上「/v1 不在 e2e_local / realcalls / smoke 任一真进程轨」的盲区；证据 `evidence/e2e-flare-v1-2026-12-30.json`。
+
 ## [6.10.1] - 2026-12-30
 
 ### 修复

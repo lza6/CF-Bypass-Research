@@ -3406,11 +3406,11 @@ class Handler(BaseHTTPRequestHandler):
             # 就是「直接返回页面」。Prowlarr 的 FlareSolverr Test 打的是
             # https://prowlarr.servarr.com/v1/ping（无盾）——不探测就直接求解会等满
             # maxTimeout 再报 unsolved（真机冒烟实测 Test 因 HTTP 500 失败）。
-            # 只对「无 proxy 且要回放」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏
-            # 同出口承诺）；returnOnlyCookies 不需要页面，保持原链路。
+            # 只对「无 proxy」的请求探测：有 proxy 时探测会绕过代理直连目标（破坏同出口承诺）；
+            # returnOnlyCookies 也要探测——否则对无盾站点会进求解、等满 maxTimeout 才 500。
             no_challenge = False
             probe_spent = 0.0
-            if not only_cookies and not proxy:
+            if not proxy:
                 probe_started = time.monotonic()
                 det = self._probe_for_route(url, timeout=timeout_s)
                 probe_spent = time.monotonic() - probe_started

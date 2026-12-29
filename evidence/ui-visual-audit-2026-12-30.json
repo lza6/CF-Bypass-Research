@@ -1,0 +1,45 @@
+{
+  "task_id": "ui-visual-audit-6.10.1",
+  "status": "complete",
+  "timestamp": "2026-12-30T06:20:00+0800",
+  "method": "主控人眼逐张查看截图 + 与自动化断言/导出的 HTML 对照（后端 5 张实看，站点 6 张抽样；站点其余 126 张由内容测试/Playwright/矩阵覆盖，未逐张人眼）",
+  "images_reviewed": [
+    "plans/证据/ui-ready-statuspage.png",
+    "plans/证据/ui-ready-console.png",
+    "plans/证据/ui-degraded-statuspage.png",
+    "plans/证据/ui-wedged-statuspage.png",
+    "plans/证据/ui-audit-console-320.png",
+    "plans/证据/site-v2-2026-12-30/light-1440-home-full.jpg",
+    "plans/证据/site-v2-2026-12-30/light-320-home-full.jpg",
+    "plans/证据/site-v2-2026-12-30/light-1440-changelog-vp.jpg",
+    "plans/证据/site-v2-2026-12-30/light-1440-benchmarks-vp.jpg",
+    "plans/证据/site-v2-2026-12-30/interact-360-menu-open.jpg",
+    "plans/证据/site-v2-2026-12-30/interact-360-scene-selected.jpg"
+  ],
+  "findings": [
+    {
+      "id": "VA-1",
+      "severity": "P3",
+      "where": "solver statuspage topbar vs console topbar",
+      "observation": "状态页顶栏有「自动刷新」但没有「清除 token」；控制台有「清除 token」但没有「自动刷新」（其自动刷新在审计卡里）。两页顶栏按钮不对称，想清 token 得去控制台或清 sessionStorage。",
+      "action": "记录 known-issues（P3），不改版"
+    },
+    {
+      "id": "VA-2",
+      "severity": "P3",
+      "where": "ui-ready-console 研究资产卡",
+      "observation": "「上次快照 2026/11/4 15:24:51」是静态研究快照日期，容易被误读为数据过期 bug；无功能影响。",
+      "action": "记录 known-issues（P3），不改版"
+    }
+  ],
+  "automated_crosscheck": {
+    "ui_acceptance": "evidence/ui-acceptance.json 70/70（9 态 + 真实点击 + axe 0 + 320/360 窄屏），git_sha ec8e009",
+    "site_content": "24/24；导出 HTML 复核包含 1510 与 'go test -race（含 TLS 指纹回放选项用例）'",
+    "site_round": "evidence/site-acceptance.json passed（导出 964911a / gh-pages 50ef8c5 / 复审 r12 PASS）",
+    "changelog_head": "light-1440-changelog-vp.jpg 显示 6.10.1 头条且正文不含 QPS 数字（r11 P2 修复可见）"
+  },
+  "limitations": [
+    "站点 132 张中实看 6 张（1440 首页/changelog/benchmarks、320 首页、2 张交互态）；其余由 Playwright 55/55、verify:site axe 0、HTTP 矩阵 24/24 与内容测试覆盖",
+    "后端 17 张中实看 5 张（ready 两页、degraded、wedged、audit-320）；其余 12 张与 v6.9.1 深度复核同构（ui-visual-audit-6.7.2 / deep-review-2026-12-17 已逐图过），本轮未见 UI 代码改动（accept #4 ui 域 = ec8e009 与 6.10.1 无 UI 变更）"
+  ]
+}

@@ -659,3 +659,14 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 版本锚点 6.10.1 | facts/openapi/Dockerfile/compose/项目规格/CHANGELOG/site.ts（changelog 6.10.1 + meta + updatedAt）/benchmarks（tests.python 1510 / tests.go 60）/README/test_ledger | validate-docs 13 处一致；content 24/24 | Done | `175e0e7`、`964911a` |
 | 站点发布轮 | 本地门禁（content 24/24、CSP 17/18、bundle 144,249/155,000 B、verify:site axe 0、E2E 55/55、matrix 6/0、basepath 14/29、ui-shots 132）→ 导出 `964911a` 部署 gh-pages `50ef8c5`；r11 2 条 P2 → `964911a`；r12 PASS；live-e2e 14/39/axe 0、HTTP 矩阵 24/24；`site-acceptance.json` 重签 | `ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK` | Done | `487683d` |
 | CI / 发布 | `ci` 52614085221 @ `487683d` success、`ci` 52610992347 @ `964911a` success；`site-ci` @ `964911a` 红（当时 site-acceptance 未重签，门禁按设计生效）；tag `v6.10.1` + GitHub Release | 双绿 + tag 存在 | Done | `reports/release-6.10.1.md`、`evidence/release-6.10.1.json` |
+
+## 批次：v6.10.1 发布后补审——深度精审（人眼）+ /v1 真进程 E2E + 边界补证（2026-12-30）
+
+> 输入：上一轮交底写明「没做」的三件事——6.10.x 未做人眼逐图审、/v1 不在任何真进程验收轨、GitHub Pages/CDN 与账号级设置未实测。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 人眼逐图审 | 后端 5 张（ready 两页 / degraded / wedged / audit-320）+ 站点 6 张抽样实看；2 条 P3 观察（状态页无「清除 token」按钮、两页顶栏不对称；控制台研究快照日期易误读）记 known-issues | 无改版级缺陷 | Done | `evidence/ui-visual-audit-2026-12-30.json`、`reports/deep-review-2026-12-30.md` |
+| /v1 真进程 E2E | 新增 `scripts/e2e_flare_v1.py`（18 项）；**首跑抓到真缺陷 V09**：`request.get` + `returnOnlyCookies` 对无盾站进求解、等满 maxTimeout 后 500 → 修 `_flare_request_get` 探测条件（无 proxy 即探测） | 修后 18/18（6.1s）；pytest compat+service 121 passed；全量 verify exit 0 | Done | `evidence/e2e-flare-v1-2026-12-30.json`、`tests/test_flaresolverr_compat.py` |
+| 边界补证 | GitHub Pages 实测：`Cache-Control: max-age=600`、ETag、Last-Modified=Pages build 时刻、`x-proxy-cache: MISS`、Age 0、HSTS max-age=31556952；账号级：master 无分支保护（404）、rulesets []、pages status=built、build_type=legacy | 实测记录入 deep-review §4 | Done | `reports/deep-review-2026-12-30.md` |
+| 未做（外部） | D-2 Search Console（需账号）、D-3 英文母语审校签字（需人工）、R-3 上游 PR（需上游） | 记录 | Blocked（外部） | 总状态 §3.5 |

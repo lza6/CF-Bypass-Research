@@ -123,6 +123,7 @@
 | UI 截图验收 | `python run.py ui`（`scripts/verify_ui_e2e.py`） | **70/70**，9 种状态（ready / wedged / degraded / stale / no-token / invalid-token / audit / unreachable / proxy）+ 每按钮真实点击 + 键盘 Tab + axe 深浅主题 + 320/360 窄屏 | `plans/证据/ui-*.png` |
 | 真实调用验收 | `python run.py realcalls`（`scripts/verify_real_calls.py`） | **46/46**（+HEAD / OPTIONS / 405 / keep-alive / chunked） | `evidence/realcalls.json` |
 | 真实 E2E 验收 | `python run.py e2e`（`scripts/e2e_local.py`） | **40/40** | `evidence/e2e-local.json` |
+| /v1 真进程 E2E | `python scripts/e2e_flare_v1.py --json-out evidence/e2e-flare-v1-2026-12-30.json` | **18/18**（2026-12-30；真进程 + 本地无盾目标站；补 e2e_local / realcalls / smoke 均不打 /v1 的盲区） | `evidence/e2e-flare-v1-2026-12-30.json` |
 | 万盾真机 E2E | `python scripts/turnstile_graft_e2e.py --json-out evidence/graft-turnstile-e2e-2026-12-14.json` | real_page 6.6s / verify 5.4s（本地端点实收注入 token）双 PASS | `evidence/graft-turnstile-e2e-2026-12-14.json` |
 | 服务契约 golden | `python run.py report`（`scripts/service_report.py`） | 13 端点形状一致 | `docs/golden/service-report.golden.json` |
 | 出口 IP 实测 | `python run.py egress`（`scripts/doctor.py --verify-egress`） | 见 CHANGELOG v6.3.0 | 控制台输出 |

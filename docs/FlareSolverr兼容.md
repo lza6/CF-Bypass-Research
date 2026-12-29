@@ -11,8 +11,10 @@
   cookie）取目标页 → 按 FlareSolverr 的信封回 `solution{url,status,headers,response,cookies,userAgent,screenshot}`；
   跟随重定向后 `solution.url` 是最终 URL。
 - 目标无防护特征（探测结论，与 `/solve` 的 `route=auto` 同一套决策）时不求解，直接一次性回放
-  返回页面 —— FlareSolverr 对无挑战页面就是这个语义（Prowlarr 的 FlareSolverr Test 打的无盾
-  `/ping` 走这条路）；判定为不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。
+  返回页面 —— FlareSolverr 对无挑战页面就是这个语义（Prowlarr 的 FlareSolverr Test 会把
+  `https://prowlarr.servarr.com/ping` 作为 `request.get` 的 url 发来，走这条路）；`returnOnlyCookies:true`
+  同样先探测（无盾 → 不求解、直接回空页面信封）；有 `proxy` 时不探测（探测会绕过代理直连目标）；
+  判定为不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。
 - 不落盘、不缓存页面；SSRF 守卫、按域令牌桶、审计与 `/solve` 完全同一套。
 
 ## 快速开始

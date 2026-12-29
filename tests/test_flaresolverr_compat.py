@@ -631,7 +631,7 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
                                "returnOnlyCookies": True}, token="test-token")
     assert st == 200 and body["status"] == "ok"
     assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
-    assert len(seen) == n, "returnOnlyCookies=true 不应发起回放"
+    assert len(seen) == n + 1, "returnOnlyCookies=true 不发起回放（无 proxy 仍探测 1 次以判无盾）"
     assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
     # 严格解析（P2-1）：JSON true / 数字 1 / 字符串 "true"|"1" 算真（数字 1 与 "1" 沿用旧
     # 真值行为）；"false"/"0" 及其它形状一律假 —— 旧 bool() 会把字符串 "false" 当 true
@@ -644,7 +644,7 @@ def test_request_get_return_only_cookies_skips_replay(flare_server, target_site)
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "returnOnlyCookies": " TRUE "}, token="test-token")
     assert st == 200 and body["solution"]["response"] == ""
-    assert len(seen) == n + 2, '"true" 字符串跳过探测与回放'
+    assert len(seen) == n + 2, '"true" 字符串不算新增（探测走缓存，不发起回放）'
     st, body = _post_v1(base, {"cmd": "request.get", "url": target,
                                "returnOnlyCookies": 1}, token="test-token")
     assert st == 200 and body["solution"]["response"] == "", "数字 1 沿用旧真值行为（跳过回放）"
@@ -667,6 +667,9 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
     """求解 TIMEOUT → 信封文案逐字对齐 FlareSolverr；maxTimeout 秒数被夹到 [5, 300]。"""
     base, solver = flare_server
     seen: dict = {}
+    # returnOnlyCookies 也探测（无 proxy 时）：这里把探测置为瞬时，专测 maxTimeout 夹取；
+    # 探测耗时的扣减由本测试后半段（slow_probe）单独断言
+    monkeypatch.setattr(service.Handler, "_probe_for_route", lambda self, url, timeout: None)
 
     def boom(*a, **k):
         seen.update(k)
@@ -677,7 +680,8 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
                                "maxTimeout": 1000, "returnOnlyCookies": True},
                         token="test-token")
     assert st == 500 and body["status"] == "error"
-    assert seen["timeout"] == 5.0, "maxTimeout=1000ms 被夹到下限 5s 后传给求解"
+    assert 4.9 <= seen["timeout"] <= 5.0, \
+        "maxTimeout=1000ms 被夹到下限 5s 后传给求解（无 proxy 时先探测，探测耗时已扣）"
     # FlareSolverr 实际信封：`Error: ` 前缀 + 上游的 `Error solving the challenge. Timeout after N seconds.`
     assert body["message"] == "Error: Error solving the challenge. Timeout after 5 seconds."
     # 上限同样要夹：600s 请求被夹到 300s，不许把 worker 占满 10 分钟
@@ -685,7 +689,7 @@ def test_request_get_timeout_maps_to_flaresolverr_message(flare_server, target_s
                                "maxTimeout": 600000, "returnOnlyCookies": True},
                         token="test-token")
     assert st == 500 and body["status"] == "error"
-    assert seen["timeout"] == 300.0, "maxTimeout=600000ms 被夹到上限 300s 后传给求解"
+    assert 299.9 <= seen["timeout"] <= 300.0, "maxTimeout=600000ms 被夹到上限 300s 后传给求解"
     assert body["message"] == "Error: Error solving the challenge. Timeout after 300 seconds."
     # maxTimeout 是整次 request.get 的总预算：探测花掉的时间要从求解预算里扣下来，
     # 不是探测与求解各拿一份满额（探测受 8s 上限，5s 预算里它最多吃掉 5s）。
@@ -1009,6 +1013,16 @@ def test_request_get_unprotected_target_returns_page_without_solving(flare_serve
         assert "plain site page" in body["solution"]["response"]
         assert body["solution"]["cookies"] == []
         assert seen, "无盾站点也要回放取页面（不能只回空壳）"
+        # returnOnlyCookies 同样走「无盾不求解」：跳过回放、立刻回空页面信封
+        # （2026-12-30 之前只看 not only_cookies 才探测 → 该组合会进求解、等满 maxTimeout 才 500）
+        before = len(seen)
+        st, body = _post_v1(base, {"cmd": "request.get",
+                                   "url": f"http://127.0.0.1:{srv.server_address[1]}/only-cookies",
+                                   "returnOnlyCookies": True}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert body["solution"]["response"] == "", "returnOnlyCookies 跳过回放"
+        assert body["solution"]["cookies"] == [] and body["solution"]["userAgent"]
+        assert len(seen) in (before, before + 1), "最多一次探测（可能命中探测缓存），不得回放"
     finally:
         srv.shutdown()
         srv.server_close()

@@ -1,0 +1,229 @@
+{
+  "task_id": "e2e-flare-v1",
+  "status": "done",
+  "result": "passed",
+  "timestamp": "2026-12-30T07:44:33+0800",
+  "baseline_commit": "3bca3e5",
+  "duration_sec": 6.1,
+  "commands_executed": [
+    {
+      "cmd": "python scripts/e2e_flare_v1.py --json-out evidence/e2e-flare-v1-2026-12-30.json",
+      "exit_code": 0,
+      "raw_output_tail": "[PASS] V07_sessions_create  — status=200 session=e2e-s1\n[PASS] V08_sessions_list_contains  — sessions=['e2e-s1']\n[PASS] V09_request_get_only_cookies  — status=200 response_len=0 extra_hits=1（≤1 = 仅无盾探测；response 空即未回放）\n[PASS] V10_request_get_replay  — status=200 sol.status=200 cookie_names=['sess']\n[PASS] V11_request_get_redirect_chain  — sol.url=http://127.0.0.1:54527/final cookie_names=['done']\n[PASS] V12_request_get_with_session  — status=200 sol.status=200\n[PASS] V13_request_post_rejected_envelope  — status=500 message=Error: request.post is not supported by this service; use request.get\n[PASS] V14_unknown_cmd_envelope  — status=500 message=Error: Unknown command: 'no-such-cmd'\n[PASS] V15_malformed_json_400  — status=400\n[PASS] V16_sessions_destroy  — destroy=200 remaining=[]\n[PASS] V17_shutdown_exit0  — status=202 exit=0\n[PASS] V18_no_traceback_in_log  — log_lines=19\n"
+    }
+  ],
+  "files_changed": [],
+  "tests": [
+    {
+      "name": "V01_service_ready",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "port=54528"
+    },
+    {
+      "name": "V02_token_file_created",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "token 长度=43"
+    },
+    {
+      "name": "V03_v1_unauth_401",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=401"
+    },
+    {
+      "name": "V04_v1_wrong_bearer_401",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=401"
+    },
+    {
+      "name": "V05_v1_x_auth_token_ok",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=200 body.status=ok"
+    },
+    {
+      "name": "V06_v1_wrong_x_auth_token_401",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=401"
+    },
+    {
+      "name": "V07_sessions_create",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=200 session=e2e-s1"
+    },
+    {
+      "name": "V08_sessions_list_contains",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "sessions=['e2e-s1']"
+    },
+    {
+      "name": "V09_request_get_only_cookies",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=200 response_len=0 extra_hits=1（≤1 = 仅无盾探测；response 空即未回放）"
+    },
+    {
+      "name": "V10_request_get_replay",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=200 sol.status=200 cookie_names=['sess']"
+    },
+    {
+      "name": "V11_request_get_redirect_chain",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "sol.url=http://127.0.0.1:54527/final cookie_names=['done']"
+    },
+    {
+      "name": "V12_request_get_with_session",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=200 sol.status=200"
+    },
+    {
+      "name": "V13_request_post_rejected_envelope",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=500 message=Error: request.post is not supported by this service; use request.get"
+    },
+    {
+      "name": "V14_unknown_cmd_envelope",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=500 message=Error: Unknown command: 'no-such-cmd'"
+    },
+    {
+      "name": "V15_malformed_json_400",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=400"
+    },
+    {
+      "name": "V16_sessions_destroy",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "destroy=200 remaining=[]"
+    },
+    {
+      "name": "V17_shutdown_exit0",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "status=202 exit=0"
+    },
+    {
+      "name": "V18_no_traceback_in_log",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "log_lines=19"
+    }
+  ],
+  "checks": [
+    {
+      "name": "V01_service_ready",
+      "ok": true,
+      "detail": "port=54528"
+    },
+    {
+      "name": "V02_token_file_created",
+      "ok": true,
+      "detail": "token 长度=43"
+    },
+    {
+      "name": "V03_v1_unauth_401",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "V04_v1_wrong_bearer_401",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "V05_v1_x_auth_token_ok",
+      "ok": true,
+      "detail": "status=200 body.status=ok"
+    },
+    {
+      "name": "V06_v1_wrong_x_auth_token_401",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "V07_sessions_create",
+      "ok": true,
+      "detail": "status=200 session=e2e-s1"
+    },
+    {
+      "name": "V08_sessions_list_contains",
+      "ok": true,
+      "detail": "sessions=['e2e-s1']"
+    },
+    {
+      "name": "V09_request_get_only_cookies",
+      "ok": true,
+      "detail": "status=200 response_len=0 extra_hits=1（≤1 = 仅无盾探测；response 空即未回放）"
+    },
+    {
+      "name": "V10_request_get_replay",
+      "ok": true,
+      "detail": "status=200 sol.status=200 cookie_names=['sess']"
+    },
+    {
+      "name": "V11_request_get_redirect_chain",
+      "ok": true,
+      "detail": "sol.url=http://127.0.0.1:54527/final cookie_names=['done']"
+    },
+    {
+      "name": "V12_request_get_with_session",
+      "ok": true,
+      "detail": "status=200 sol.status=200"
+    },
+    {
+      "name": "V13_request_post_rejected_envelope",
+      "ok": true,
+      "detail": "status=500 message=Error: request.post is not supported by this service; use request.get"
+    },
+    {
+      "name": "V14_unknown_cmd_envelope",
+      "ok": true,
+      "detail": "status=500 message=Error: Unknown command: 'no-such-cmd'"
+    },
+    {
+      "name": "V15_malformed_json_400",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "V16_sessions_destroy",
+      "ok": true,
+      "detail": "destroy=200 remaining=[]"
+    },
+    {
+      "name": "V17_shutdown_exit0",
+      "ok": true,
+      "detail": "status=202 exit=0"
+    },
+    {
+      "name": "V18_no_traceback_in_log",
+      "ok": true,
+      "detail": "log_lines=19"
+    }
+  ],
+  "coverage_summary": null,
+  "seams_touched": [
+    "HTTP 契约：POST /v1（401 / x-auth-token / sessions.* / request.get / 错误信封）",
+    "真进程生命周期：起进程 → ready → /v1 往返 → /shutdown 退出码 0"
+  ],
+  "mock_scenarios_covered": [],
+  "browser_validation": null,
+  "limitations": [
+    "目标站是本地无盾页（request.get 走探测→跳过求解→一次性回放这条路径）；带真实盾的求解链路不在本脚本范围（由 e2e_local 40 项与真机实验覆盖）",
+    "screenshot / request.post 按设计不支持，只断言其显式拒绝信封"
+  ]
+}
