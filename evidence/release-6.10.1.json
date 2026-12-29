@@ -128,6 +128,7 @@
       "ci_run_b56a1d2": 52617352772,
       "ci_conclusion_b56a1d2": "success",
       "site_ci_run_b56a1d2_push_cancelled_by_dispatch": 52617364448
-    }
+    },
+    "tag_snapshot_note": "v6.10.1 (b56a1d2) was tagged before the closeout CI finished: the copy of this file at the tag still had 4 PENDING fields (closeout_docs / site_ci_tag_* / release_url). The final numbers landed in f83497d; this HEAD copy is authoritative. Release body was re-published from reports/release-6.10.1.md via gh release edit (the initial body carried the INSERT_CI_LINES placeholder)."
   }
 }

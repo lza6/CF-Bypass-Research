@@ -49,6 +49,8 @@
 - 改了非 `site/**` 的提交不触发 site-ci；需要站点绿时 `gh workflow run site-ci.yml --ref master`。
 - 测试数变动会连锁 README/docs/站点 benchmarks/CHANGELOG，漏一处 `validate-docs` 就红。
 - 推 master 偶发 remote hung up，重试即可；不要 force push。
+- 发布正文与 tag 快照不得含占位符（v6.10.1 踩过：Release 正文印出 `INSERT_CI_LINES`、tag 处 `evidence/release-*.json` 留 4 处 `PENDING`）：`grep -nE 'INSERT_|PENDING|TBD' reports/release-*.md evidence/release-*.json` 为空才 `gh release create`；`gh release edit --notes-file` 可在不改 tag 的前提下重发正文；tag 本身不可改写（禁止强推），所以**等完 closeout 提交的 ci 结果再打 tag**，把真实 run 号先写进 evidence 再 tag。
+
 - tag push 不评估 `site-ci.yml` 的 `paths` 过滤：任何 tag 都会触发 site-ci 且 `ACCEPTANCE_REQUIRE_MASTER=1`。所以打 tag 的提交必须与版本、`docs/facts.json`、站点 changelog/benchmarks 同树，且 `site-acceptance.json` 的 `code_sha` 已在 origin/master 上，否则 tag 上的 site-ci 必红（v6.9.0 实测；v6.9.1 tag site-ci success）。
 - `ci.yml` 的 action 已钉 40 位 commit SHA（与 site-ci.yml 一致）：升级 action 用 `git ls-remote https://github.com/<owner>/<repo> refs/tags/vN` 取新 SHA 手改，别退回 `@vN`。
 - CI 推送并发组 `cancel-in-progress: true`：连续推两次 master，前一次 ci 会被取消，以最后一次推送的 run 为准。
