@@ -19,7 +19,10 @@
   · 同站串行：相邻两次打同一站之间 sleep --gap（默认 30s）；
   · 求解失败记失败并继续下一个站，同站不重试；
   · cookie 经临时文件交给 tlsab（不走 argv）；evidence 不落 cookie 值，cf_clearance 只记长度；
-  · 退出码：0 = 有配对样本且非触发；1 = 无有效配对样本（不是阴性结论）；2 = 预检拒绝。
+  · 退出码：0 = 运行完成且有配对样本（**含触发情形** —— 是否触发看 evidence 的
+    trigger_observed / conclusion，不要只凭退出码判阴性）；1 = 无有效配对样本（不是
+    阴性结论）；2 = 预检拒绝（同出口确认失败 / 输出不可写 / 超预算）；3 = 运行中断或
+    evidence 写入失败（已尽力落盘/打到 stderr）。
 
 用法：
   python scripts/bp21_tls_ab.py --dry-run
@@ -106,11 +109,14 @@ def _host_port(u: str) -> str:
 
 
 def mask_proxy(proxy: str) -> str:
-    """scheme://[userinfo@]host:port → scheme://host:port（evidence/dry-run 不落代理凭据）。"""
+    """scheme://[userinfo@]host:port → scheme://host:port（evidence/dry-run 不落代理凭据）。
+
+    也接受无 scheme 写法（"host:port"/"user:pass@host:port"，与 _host_port 同口径）。
+    """
     if not proxy:
         return ""
     try:
-        u = urllib.parse.urlsplit(proxy)
+        u = urllib.parse.urlsplit(proxy if "://" in proxy else "//" + proxy)
         hostport = u.netloc.rsplit("@", 1)[-1]
     except ValueError:
         return "<invalid>"
@@ -158,10 +164,11 @@ def solve(solver_base: str, token: str, url: str, timeout: int = 120) -> dict:
 
 
 def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
-    """确认求解服务的出口配置 == 回放用的 --proxy（读 /health 的 proxies 脱敏快照）。
+    """确认求解服务只有 --proxy 这**一个**出口（读 /health 的 proxies 脱敏快照）。
 
     求解与回放不同出口时 cf_clearance 直接失效，403/200 的差分就不再是 TLS 指纹信号 ——
-    确认不了（拿不到 /health 或字段缺失）一律 fail closed，拒绝消耗预算。
+    确认不了一律 fail closed，拒绝消耗预算。/solve 按域一致性哈希在多代理池里选出口，
+    「池子里含有匹配项」不足以保证同出口 —— 必须「唯一代理 == --proxy」（单代理才确定）。
     """
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     req = urllib.request.Request(f"{solver_base}/health",
@@ -171,20 +178,34 @@ def check_egress(solver_base: str, token: str, proxy: str) -> tuple[bool, str]:
             health = json.loads(r.read().decode("utf-8", "replace") or "{}")
     except Exception as e:  # noqa: BLE001
         return False, f"/health 读不到：{type(e).__name__}: {e}"
-    entries = ((health.get("proxies") or {}).get("entries")) or []
-    configured = [str(e.get("proxy") or "") for e in entries if isinstance(e, dict)]
+    if not isinstance(health, dict):
+        return False, f"/health 返回的不是 JSON 对象（{type(health).__name__}）"
+    proxies = health.get("proxies")
+    if proxies is None:
+        entries = []                       # 无代理池时 /health 不带 proxies 字段（service.py health()）
+    elif isinstance(proxies, dict) and isinstance(proxies.get("entries", []), list):
+        entries = proxies.get("entries") or []
+    else:
+        return False, f"/health.proxies 形状不认识（{type(proxies).__name__}）"
+    if any(not isinstance(e, dict) for e in entries):
+        return False, "/health.proxies.entries 含非对象项"
+    configured = [str(e.get("proxy") or "") for e in entries]
+    masked = [mask_proxy(c) for c in configured]
     if proxy:
         wanted = _host_port(proxy)
         if not wanted:
             return False, f"--proxy 缺 host:port：{mask_proxy(proxy)!r}"
-        # 精确 == 比较（不是子串）：127.0.0.1:1080 不能命中 127.0.0.1:10808
-        if any(_host_port(c) == wanted for c in configured):
-            return True, f"求解服务 proxies={configured} 含 {wanted}（与 --proxy 同出口）"
-        return False, (f"求解服务未配置代理 {wanted}（proxies={configured}）—— "
+        if len(configured) > 1:
+            return False, (f"求解服务配置了 {len(configured)} 个代理 {masked}：/solve 按域一致性"
+                           f"哈希选出口，不能保证与 --proxy 同出口 —— 请用单个 --proxy 启动 "
+                           "service.py 后重跑")
+        if len(configured) == 1 and _host_port(configured[0]) == wanted:
+            return True, f"求解服务唯一代理 {masked} 与 --proxy 同出口"
+        return False, (f"求解服务未配置代理 {mask_proxy(proxy)}（proxies={masked}）—— "
                        "请用同一 --proxy 启动 service.py 后重跑")
-    if entries:
-        return False, f"未给 --proxy（要求直连）但求解服务配置了代理：{configured}"
-    return True, "求解服务与回放均为直连（proxies 为空）"
+    if configured:
+        return False, f"未给 --proxy（要求直连）但求解服务配置了代理：{masked}"
+    return True, "求解服务未配置代理池 + 回放直连：同为直连"
 
 
 def cookie_header_from(solution: dict) -> str:
@@ -304,6 +325,7 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     crashed = None
+    write_failed = False
     try:
         with tempfile.TemporaryDirectory(prefix="bp21-") as td:
             exe = build_tlsab(Path(td))
@@ -388,13 +410,21 @@ def main(argv: list[str] | None = None) -> int:
 
         text = json.dumps(evidence, ensure_ascii=False, indent=2)
         if out_path is not None:
-            out_path.write_text(text + "\n", encoding="utf-8")
-            print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
+            try:
+                out_path.write_text(text + "\n", encoding="utf-8")
+                print(f"evidence → {out_path}（used {used}/{args.max_requests}，paired {paired}）")
+            except OSError as e:
+                write_failed = True
+                print(text, file=sys.stderr)   # 兜底：JSON 打到 stderr，预算不白烧
+                print(f"evidence 写入失败（{type(e).__name__}: {e}）—— JSON 已打到 stderr",
+                      file=sys.stderr)
         else:
             print(text)
 
     if crashed is not None:
         print(f"运行中断：{crashed}（已把部分样本落盘）", file=sys.stderr)
+        return 3
+    if write_failed:
         return 3
     if triggers:
         return 0
