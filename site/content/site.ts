@@ -110,7 +110,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-12-28",
+  updatedAt: "2026-12-30",
 } as const;
 
 export const PAGES: Record<
@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.10.0",
+      title: "版本记录 — CF Solver｜6.10.1",
       description:
-        "6.10.0：新增 FlareSolverr 服务端兼容层 POST /v1（sessions.* 与 request.get 一次回放），pydoll 导航超时改秒级，CI action 钉 SHA。",
+        "6.10.1：FlareSolverr /v1 复审收口（TLS 握手前对端校验、会话回滚与 LRU、cookie 删除语义、统一 Internal error），新增 TLS 指纹回放选项与 /v1 压测基线。",
     },
   },
   nav: {
@@ -438,6 +438,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.10.1",
+        date: "2026-12-30",
+        body: "FlareSolverr /v1 兼容层复审收口：HTTPS 直连回放把对端 IP 校验前置到 TLS 握手前；returnOnlyCookies 严格布尔；隐式空会话失败回滚（显式 create、带 proxy、并发在途的不删）+ 满员 LRU 淘汰无代理空闲会话；cookie 按 RFC 6265 合并删除（Max-Age<=0 / 过期 Expires）；回放 HTTPError 体超时与逐跳重定向 deadline 收敛为超时信封；未预期异常统一固定 Internal error。新增 gocfsolve 选项式 TLS 指纹回放客户端（firefox 档，不入默认路径）与 scripts/bp21_tls_ab.py 同出口 A/B 编排；scripts/loadtest.py 新增 flare 模式压测基线（假求解后端，实测 3119.5 QPS / p99 4.99ms）。Python 用例 1510。",
+      },
+      {
         version: "6.10.0",
         date: "2026-12-28",
         body: "新增 FlareSolverr 服务端兼容层 POST /v1：sessions.create/list/destroy 与 request.get（一次性回放取页面填 solution.response，不落盘不缓存；request.post 与 screenshot 显式不支持；信封与超时文案对齐 FlareSolverr；--flaresolverr-token 提供独立鉴权头）；Prowlarr 3.2.1 真机冒烟通过。修复 pydoll 导航超时单位错（毫秒值传给以秒计的 go_to，35s 默认预算实为 35000 秒）。CI 12 处 action 钉 40 位 commit SHA；覆盖率策略登记 flaresolverr_compat（min 90）。验收：pytest 1503 项（1495 passed / 8 skipped）/ E2E 40 / 真实调用 46 / UI 70 / 独立复审 PASS。",
@@ -591,9 +596,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.10.0",
+      title: "Changelog — CF Solver | 6.10.1",
       description:
-        "6.10.0: FlareSolverr /v1 server-side compat layer (sessions.* + request.get one-shot replay), pydoll navigation timeout in seconds, CI actions pinned to SHA.",
+        "6.10.1: FlareSolverr /v1 hardening (pre-TLS peer check, session rollback/LRU, cookie deletion, Internal error), opt-in TLS fingerprint replay, /v1 loadtest.",
     },
   },
   nav: {
@@ -859,6 +864,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.10.1",
+        date: "2026-12-30",
+        body: "FlareSolverr /v1 review hardening: HTTPS direct replay checks the connected peer before the TLS handshake; returnOnlyCookies is strictly boolean; failed implicit empty sessions roll back (explicit, proxied and in-flight sessions kept) and idle proxy-less sessions are LRU-evicted; RFC 6265 cookie merge and deletion (Max-Age<=0 / expired Expires); replay HTTPError body timeouts and per-hop redirect deadlines map to the timeout envelope; unexpected errors use the fixed Internal error message. Adds an opt-in gocfsolve TLS fingerprint replay client (firefox profile, not in the default path), scripts/bp21_tls_ab.py same-egress A/B harness, and a flare-mode loadtest baseline (fake solver backend, measured 3119.5 QPS / p99 4.99ms). Python tests 1510.",
+      },
       {
         version: "6.10.0",
         date: "2026-12-28",

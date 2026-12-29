@@ -1,3 +1,34 @@
+## [6.10.1] - 2026-12-30
+
+### 修复
+
+- FlareSolverr `/v1` 兼容层（复审轮 P1/P2 收口，T-04..T-07 / T-09..T-11）：
+  - HTTPS 直连回放的「对端 IP 必须是公网」校验前置到 TLS 握手前（此前先握手再校验，T-04）；
+  - `returnOnlyCookies` 严格布尔：只认 `true`/`1`（布尔、数字、字符串），`"false"` 等字符串不再当 truthy（T-05）；
+  - 会话表：隐式新建的空会话在未拿到任何凭证就失败时回滚（只删「隐式 + 仍空 + 无 proxy + 无在途 + 本实例 token」——显式 `sessions.create` 的、带 proxy 出口粘性的、并发 join 的、已存凭证的都不动）；满员时淘汰最久未用的无代理空闲会话（LRU），无可淘汰仍 `Error: Too many sessions (max 512)`（T-06）；
+  - cookie 合并按 RFC 6265：`Max-Age<=0` / 已过期 `Expires` 的 Set-Cookie 删除同 `(name, 规范域, path)` 旧 cookie；回放 `cookie_header_for` 过滤过期 cookie（T-07）；
+  - HTTPError 响应体读取超时与 redirect 链逐跳 deadline 复检都收敛为超时信封（T-09 / T-11）；
+  - 未预期异常对外统一固定文案 `"Internal error"`（`/v1` 为 `Error: Internal error`）：`/solve`、`/detect`、`/v1`、YesCaptcha 兼容层 generic except 一致，异常详情只进服务端日志 `_log_internal`（T-10）。
+
+### 新增
+
+- gocfsolve 选项式 TLS 指纹回放客户端（B-P2-1 / T-13）：`FingerprintReplayClient("firefox")`（TLS1.2 套件顺序 + 曲线）与 `DefaultReplayClient()`，经 `cfsolve.WithReplayClient` 注入；`examples/tlsab` 单请求回放工具（`-profile default|firefox`，cookie 经 `-cookie-file`，代理经 `BP21_PROXY` 环境变量）；`scripts/bp21_tls_ab.py` 同 cookie + 同 UA + 同出口 A/B 编排（预算 12、退出码 0/1/2/3、`--dry-run`）。真机 A/B（`evidence/bp21-tls-fingerprint-ab.json`）：echo 端点确认两臂 JA3/JA4 不同；udemy 1 站取得配对样本（两臂同为 200，226,873 B 同长）；未观察到触发条件；选项保持选项式、不入默认路径。真机台账 69→77/100（累计失败 5/5 触停，余量未用）。
+- `scripts/loadtest.py --mode flare`：`/v1` 兼容层离线压测基线（假求解 router + 生产 `service.Handler`），实测 3119.5 QPS / p99 4.99ms / 0 错（`evidence/loadtest-6.10.0-flare.json`，验收线 ≥50 QPS）。
+
+### 测试
+
+- 新增 `tests/test_bp21_tls_ab.py`（7 项：classify 判据表、Cookie 头回落顶层 `cf_clearance`、代理身份与脱敏、dry-run 不落盘、直连模式剥离环境代理、中断 conclusion 优先）；Python 用例 1503→1510。
+- `tests/test_flaresolverr_compat.py` / `tests/test_service.py` / `tests/test_compat.py` 折入 T-04..T-11 断言（HTTPS 握手前 0 字节校验、returnOnlyCookies 严格布尔、cookie 删除语义、会话回滚/LRU/在途保护、HTTPError 体超时、redirect deadline、internal 文案与 request_id 关联）。
+
+### 文档
+
+- `docs/API.md`、`docs/FlareSolverr兼容.md`：会话回滚/淘汰语义、`Error: Internal error`、cookie 合并删除语义；`docs/运维-压测与自检.md`：flare 模式命令与结果；`docs/最终方案与实现结果.md`：TLS 指纹选项段。
+- `README.md` / `docs/00-索引.md` / `test_ledger.md` / `docs/facts.json`：Python 1510 项、Go 60 项、service.py 3994 行。
+
+### 验收
+
+（站点发布轮后填）
+
 ## [6.10.0] - 2026-12-28
 
 ### 新增

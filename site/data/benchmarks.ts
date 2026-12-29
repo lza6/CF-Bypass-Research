@@ -125,12 +125,12 @@ export const BENCHMARKS: Benchmark[] = [
   {
     id: "tests.python",
     label: { zh: "Python 测试", en: "Python tests" },
-    value: 1503,
+    value: 1510,
     unit: "count",
-    measuredAt: "2026-12-28",
+    measuredAt: "2026-12-30",
     conditions: {
-      zh: "pytest 收集（1495 passed / 8 skipped）；离线",
-      en: "pytest collected (1495 passed / 8 skipped); offline",
+      zh: "pytest 收集（1502 passed / 8 skipped）；离线",
+      en: "pytest collected (1502 passed / 8 skipped); offline",
     },
     source: "docs/facts.json",
     status: "verified",
@@ -148,9 +148,9 @@ export const BENCHMARKS: Benchmark[] = [
   {
     id: "tests.go",
     label: { zh: "Go 测试", en: "Go tests" },
-    value: 59,
+    value: 60,
     unit: "count",
-    measuredAt: "2026-11-13",
+    measuredAt: "2026-12-29",
     conditions: { zh: "go test", en: "go test" },
     source: "docs/facts.json",
     status: "verified",
