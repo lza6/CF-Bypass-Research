@@ -86,7 +86,8 @@
       "acceptance_evidence_accept5": "a06e82d",
       "version_bump": "058cd1b",
       "site_p2_fix": "a81b7d8",
-      "site_round_evidence": "3260ec8"
+      "site_round_evidence": "3260ec8",
+      "closeout_docs": "e1b6677"
     },
     "ci": {
       "ci_run_e628eac": 52644428606,
@@ -96,7 +97,12 @@
       "ci_run_a81b7d8": 52650015948,
       "ci_conclusion_a81b7d8": "success",
       "site_ci_run_058cd1b_failure_expected": 52648504485,
-      "site_ci_run_a81b7d8_failure_expected": 52650016089
+      "site_ci_run_a81b7d8_failure_expected": 52650016089,
+      "ci_run_e1b6677": 52655072031,
+      "ci_conclusion_e1b6677": "success",
+      "site_ci_tag_v6.10.2_run": 52657168687,
+      "site_ci_tag_v6.10.2_conclusion": "success",
+      "release_url": "https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.10.2"
     }
   }
 }

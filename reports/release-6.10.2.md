@@ -27,7 +27,7 @@
 
 - 四类验收（accept #5）：UI 70/70 / 真实调用 46/46 / E2E 40/40 / 复审 PASS；verify exit 0（pytest 1510、1502+8、solver 91.48%、validate-docs 13、openapi 15、gates 26/26、Go 60、findings 54、e2e 40/40、smoke）。
 - 站点：最终树本地门禁全绿 → 导出 `a81b7d8` → gh-pages `85e1f02` → live-e2e 14/39/axe 0、HTTP 24/24 → r14 PASS → site-acceptance 重签（code_sha `a81b7d8`）。
-- CI：`ci` 52644428606 @ e628eac / 52648504813 @ 058cd1b / 52650015948 @ a81b7d8 success；tag `v6.10.2` 的 ci/site-ci 见 `evidence/release-6.10.2.json`。
+- CI：`ci` 52644428606 @ e628eac / 52648504813 @ 058cd1b / 52650015948 @ a81b7d8 / 52655072031 @ e1b6677（closeout）success；`site-ci` 52657168687（tag `v6.10.2`，`ACCEPTANCE_REQUIRE_MASTER=1`）success。Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.10.2
 
 ## 回滚
 
