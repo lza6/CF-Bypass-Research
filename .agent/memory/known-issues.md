@@ -114,3 +114,4 @@
 - [已修·未发版] `/v1` `request.get` + `returnOnlyCookies:true` 对无盾站曾进求解跑满 maxTimeout 后 500 → 探测条件放宽为「无 proxy 即探测」（`_flare_request_get`）；`[Unreleased]` 收录，随下一版发布。
 - [UI/P3] 状态页顶栏无「清除 token」按钮（控制台有），两页顶栏不对称；控制台「研究资产 · 上次快照」日期易被误读为过期。
 - [边界·已实测] GitHub Pages `Cache-Control: max-age=600`（改内容后最坏 10 分钟陈旧；本轮实测部署后 ~25s 即见新内容）；master 无分支保护/rulesets（`site-ci` paths 过滤的 Pending 风险当前不适用）。
+- [限制·有意] `/v1` `returnOnlyCookies:true` + **带 proxy** 的无盾站点：有 proxy 时不探测（探测会绕过代理直连目标、破坏同出口承诺），仍会进求解、等满 maxTimeout；仅无 proxy 路径在修后走「无盾不求解」（service 复审 post r1 P2 记录）。
