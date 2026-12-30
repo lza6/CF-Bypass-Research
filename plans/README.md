@@ -11,6 +11,7 @@
 | `archive/plans-20261217/参考的结果计划指南.md` | 2026-12-12 Phase A 参考对标路线图（WP-01..WP-09 全部已处置；2026-12-17 用户拍板归档删除，副本与 `archive-manifest.md` 在同目录） |
 | `archive/plans-20261217/验证码求解参考的结果计划指南.md` | 2026-12-12 Phase A 上游↔副本差分审计（B-P1-1/B-P2-1/B-P2-2 已落地；B-P2-3 许可确认用户拍板不再追；2026-12-17 归档删除，副本与 `archive-manifest.md` 在同目录） |
 | `archive/plans-20261228/FlareSolverr兼容参考的结果计划指南.md` | 2026-12-27 Phase A 参考对标（GoAndBypassCloudflare）+ Phase B 记录（B-P1-1 FlareSolverr 兼容层 DONE，commit `5c4431d`；B-P2-1 条件触发 BLOCKED；2026-12-28 用户拍板归档删除，副本与 `archive-manifest.md` 在同目录） |
+| `archive/plans-20261230/v6.10.0发布摘要与发布计划.md` | v6.10.0 发布摘要 + v6.10.1 任务表 T-04..T-13（10/10 已闭环；2026-12-30 终局审计轮归档删除，副本与 `archive-manifest.md` 在同目录，审计报告 `计划书/计划文档审计-20261230.md`） |
 | `archive/下一步改进指南-v4.7→v5.0-20261103.md` | v5.0 那一版（已全部落地并归档，结论勿再当待办） |
 | `archive/下一步改进指南-v3.0→v4.0-20261101.md` | 更早一版（T-09~T-42，已落地） |
 | `archive/下一步改进指南-v2.5→v3.0-20261101.md` | 归档（17 张卡只落地 1 张，结论勿再引用） |
