@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.10.1",
+      title: "版本记录 — CF Solver｜6.10.2",
       description:
-        "6.10.1：FlareSolverr /v1 复审收口（TLS 握手前对端校验、会话回滚与 LRU、cookie 删除语义、统一 Internal error），新增 TLS 指纹回放选项与 /v1 压测基线。",
+        "6.10.2：修 FlareSolverr /v1 的 returnOnlyCookies 对无盾站点跑满超时后 500 的问题（无 proxy 时先探测），新增 /v1 真进程 E2E 脚本与发布后深度复核。",
     },
   },
   nav: {
@@ -438,6 +438,11 @@ const zh: Dict = {
     lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.10.2",
+        date: "2026-12-30",
+        body: "修 FlareSolverr /v1：request.get + returnOnlyCookies:true 对无盾站点不再进求解（此前会跑满 maxTimeout 后回 500），无 proxy 时先探测、无盾直接回空页面信封。新增 scripts/e2e_flare_v1.py（/v1 真进程 E2E 18 项，补 e2e_local/realcalls/smoke 均不打 /v1 的盲区）；发布后深度复核（人眼逐图审 + GitHub Pages/CDN 与账号级设置实测）。",
+      },
+      {
         version: "6.10.1",
         date: "2026-12-30",
         body: "FlareSolverr /v1 兼容层复审收口：HTTPS 直连回放把对端 IP 校验前置到 TLS 握手前；returnOnlyCookies 严格布尔；隐式空会话失败回滚（显式 create、带 proxy、并发在途的不删）+ 满员 LRU 淘汰无代理空闲会话；cookie 按 RFC 6265 合并删除（Max-Age<=0 / 过期 Expires）；回放 HTTPError 体超时与逐跳重定向 deadline 收敛为超时信封；未预期异常统一固定 Internal error。新增 gocfsolve 选项式 TLS 指纹回放客户端（firefox 档，不入默认路径）与 scripts/bp21_tls_ab.py 同出口 A/B 编排；scripts/loadtest.py 新增 flare 模式压测基线（假求解后端离线基线）。Python 用例 1510。",
@@ -596,9 +601,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.10.1",
+      title: "Changelog — CF Solver | 6.10.2",
       description:
-        "6.10.1: FlareSolverr /v1 hardening (pre-TLS peer check, session rollback/LRU, cookie deletion, Internal error), opt-in TLS fingerprint replay, /v1 loadtest.",
+        "6.10.2: fixes FlareSolverr /v1 returnOnlyCookies timing out on unprotected sites (probe when no proxy); adds a real-process /v1 E2E script and deep review.",
     },
   },
   nav: {
@@ -864,6 +869,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.10.2",
+        date: "2026-12-30",
+        body: "Fixes FlareSolverr /v1: request.get with returnOnlyCookies:true no longer enters solving on unprotected sites (it used to run the full maxTimeout and return 500); with no proxy the target is probed first and unprotected sites get an empty-page envelope without solving. Adds scripts/e2e_flare_v1.py (18 real-process /v1 E2E checks, closing the gap that e2e_local/realcalls/smoke never hit /v1) and a post-release deep review (human-eye screenshot review + GitHub Pages/CDN and account-level settings measured).",
+      },
       {
         version: "6.10.1",
         date: "2026-12-30",

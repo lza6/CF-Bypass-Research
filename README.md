@@ -402,10 +402,10 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 （`passed / partial / failed`）。缺任一轨、axe 违规、复审 FAIL 都不算通过；`--skip-review` /
 `--skip-browser` 会写 SKIPPED 标记并把汇总判为 `partial`（不冒充完整验收）。
 
-最近一轮（2026-12-30，v6.10.1）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
-（12 域：6 实审 / 6 SKIP），Python 1510 项（1502 passed / 8 skipped）、solver 覆盖率 91.48%、
+最近一轮（2026-12-30，v6.10.2）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
+（12 域：3 实审 / 9 SKIP），Python 1510 项（1502 passed / 8 skipped）、solver 覆盖率 91.48%、
 Go 60 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；站点 content 24/24、E2E 55/55、线上 live
-14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。报告见 `reports/release-6.10.1.md`、
+14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。报告见 `reports/release-6.10.2.md`、
 `evidence/acceptance.json` 与 `evidence/site-acceptance.json`。
 
 `run.bat` 是同一套子命令的 cmd 包装。
