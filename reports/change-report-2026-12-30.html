@@ -26,12 +26,42 @@ nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 24px;
 nav.toc a{color:var(--ok);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 nav.toc a:hover,nav.toc a:focus-visible{text-decoration:underline}
 a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+a{color:var(--ok)}
+.result{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:12px 16px;margin:0 0 18px}
+.result h2{border-top:0;margin:0 0 6px;padding-top:0;font-size:17px}
+.result ul{margin:6px 0 0;padding-left:20px}
+.result li{margin:6px 0}
+details.earlier{background:none;border:0;padding:0;margin:8px 0}
+details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
+.totop{display:inline-flex;align-items:center;min-height:44px;font-size:14px;padding:0 2px}
+.result a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+@media (max-width:600px){
+  .tw{overflow-x:visible}
+  .tw table{min-width:0}
+  table,tbody,tr,th,td{display:block}
+  tr{border-top:1px solid var(--line);padding:6px 0}
+  th,td{border-bottom:0;padding:2px 10px}
+  tr:first-child th{display:none}
+  td:first-child{color:var(--muted);font-weight:600}
+}
 </style>
 </head>
 <body><main>
 <h1>变更报告 · 2026-12-30</h1>
-<div class="sub">v6.10.1 — FlareSolverr /v1 复审收口 + gocfsolve TLS 指纹回放选项 + /v1 压测基线 · tag <code>v6.10.1</code> @ <code>b56a1d2</code> · 站点导出 <code>964911a</code> / gh-pages <code>50ef8c5</code> · https://lza6.github.io/CF-Bypass-Research/ · 第二部分 v6.10.2（同日）· 第三部分 计划文档审计与清理</div>
-<nav class="toc" aria-label="目录"><a href="#s1">1 上下文</a><a href="#s2">2 决策</a><a href="#s3">3 做了什么</a><a href="#s4">4 检查链</a><a href="#s5">5 验证</a><a href="#s6">6 风险回滚</a><a href="#s7">7 已知限制</a><a href="#s8">8 测验</a><a href="#s9">9 v6.10.2</a><a href="#s10">10 计划文档清理</a></nav>
+<div class="sub">本轮：终局计划文档审计与清理（§10）· 同日早前：v6.10.1（§1–§8）与 v6.10.2（§9）· <a href="https://lza6.github.io/CF-Bypass-Research/">https://lza6.github.io/CF-Bypass-Research/</a></div>
+<section class="result">
+<h2 id="result">本轮结果：计划文档审计与清理</h2>
+<ul>
+<li><b>计划书/ 删 1 份（16 → 15）</b>：v6.10.0 发布计划归档删除（另新增本审计报告 1 份）；副本与 <a href="../plans/archive/plans-20261230/archive-manifest.md">archive-manifest.md</a> 同在 <code>plans/archive/plans-20261230/</code>，sha256 <code>7a4ba132…559e</code> 与原件全等（<a href="../plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md">归档原件</a>）。</li>
+<li><b>六份 2026-12-16 原件保留</b>（D-07；未闭环/待决策项仍在）；<code>backlog-2026-12-12.md</code> 与 8 份历史审计保留。</li>
+<li><b>门禁</b>：<code>validate-docs</code> 13 处一致 · <code>check-acceptance</code> OK · <code>verify</code> exit 0（1502 passed / 8 skipped）· CI success。</li>
+<li>审计报告 <a href="../计划书/计划文档审计-20261230.md">计划书/计划文档审计-20261230.md</a> · 证据 <a href="../evidence/plan-doc-cleanup-2026-12-30.json">evidence/plan-doc-cleanup-2026-12-30.json</a> · 细目见 §10。</li>
+</ul>
+</section>
+<nav class="toc" aria-label="目录"><a href="#result">本轮结果</a><a href="#s10">10 计划文档审计与清理</a><a href="#earlier">同日早前：v6.10.1 / v6.10.2（§1–§9 折叠）</a></nav>
+
+<details class="earlier" id="earlier">
+<summary>同日早前：v6.10.1 与 v6.10.2（§1–§9 全文，点击展开）</summary>
 
 <h2 id="s1">1. 上下文：为什么做这次变更</h2>
 <p>v6.10.0 把 FlareSolverr 服务端兼容层 <code>POST /v1</code> 发了出去，但复审在它身上留下了 4 条未修 P2（<code>returnOnlyCookies</code> 非布尔真值、会话无回滚/LRU、cookie <code>expires</code> 未过滤、HTTPS 直连 TLS 握手后才校验对端），加上 HTTPError 体超时、generic except 回显、redirect 逐跳 deadline 等遗留项。用户在 2026-12-29 拍板 D-1..D-10，形成 T-04..T-13 任务表（<code>plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md</code>）：一次全部修完，并补 <code>/v1</code> 压测基线（T-08）、backlog CI-2..CI-5 评估（T-12）、gocfsolve 选项式 TLS 指纹回放客户端 + 真机 A/B（T-13，预算 12 次）。</p>
@@ -112,12 +142,12 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 <h2 id="s8">8. 测验</h2>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配　B. HTTPS 直连回放的对端 IP 是否为公网　C. SNI 一致性　D. 代理鉴权</li>
-<li><b>选择</b>：<code>returnOnlyCookies</code> 传字符串 <code>"false"</code> 时，现在的行为是？<br>A. 当 truthy 跳过回放　B. 当作 true　C. 按严格布尔解析 → 回放　D. 返回 400</li>
+<li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配<br>B.HTTPS 直连回放的对端 IP 是否为公网<br>C.SNI 一致性<br>D.代理鉴权</li>
+<li><b>选择</b>：<code>returnOnlyCookies</code> 传字符串 <code>"false"</code> 时，现在的行为是？<br>A. 当 truthy 跳过回放<br>B.当作 true<br>C.按严格布尔解析 → 回放<br>D.返回 400</li>
 <li><b>判断</b>：隐式新建的空会话在失败回滚时，带 proxy 的会话也会被删掉。</li>
 <li><b>判断</b>：bp21 直连模式下必须给子进程剥掉 <code>HTTP(S)_PROXY/ALL_PROXY/BP21_PROXY</code>，因为 Go 默认 Transport 走 <code>ProxyFromEnvironment</code>。</li>
 <li><b>简答</b>：为什么 <code>FingerprintReplayClient("firefox")</code> 保持选项式、不入默认路径？</li>
-<li><b>选择</b>：T-13 真机 A/B 的台账最终状态是？<br>A. 用 12/12，失败 3/5　B. 用 8/12，台账 77/100，失败 5/5 触停　C. 用 0/12　D. 用 8/12，失败 2/5</li>
+<li><b>选择</b>：T-13 真机 A/B 的台账最终状态是？<br>A. 用 12/12，失败 3/5<br>B.用 8/12，台账 77/100，失败 5/5 触停<br>C.用 0/12<br>D.用 8/12，失败 2/5</li>
 <li><b>简答</b>：accept #3 时 service 或 scripts 域各被指出的 P1 各举一条。</li>
 <li><b>简答</b>：站点复审 r11 的 2 条 P2 是什么、怎么处理？</li>
 </ol>
@@ -135,7 +165,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 <p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
 </details>
 </div>
-<h2 id="s9">9. 第二部分：v6.10.2 补丁版本（同日）</h2>
+<h2 id="s9">9. v6.10.2 补丁版本（同日）</h2>
 <p><b>上下文</b>：v6.10.1 发布后补审里新建了 <code>scripts/e2e_flare_v1.py</code>（/v1 真进程 E2E 18 项）。首跑抓到真缺陷：<code>request.get</code> + <code>returnOnlyCookies:true</code> 对无盾站点会进求解、跑满 <code>maxTimeout</code> 后回 500 超时信封（探测条件只看「要回放」，该组合被跳过）。修复为「无 proxy 即探测」，以补丁版本 v6.10.2 发布。</p>
 <div class="tw"><table>
 <tr><th>项</th><th>内容</th></tr>
@@ -148,20 +178,22 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 </table></div>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：v6.10.2 修复后，<code>request.get</code>+<code>returnOnlyCookies:true</code> 的探测条件变成？<br>A. 总是探测　B. 无 proxy 时探测　C. 带 proxy 时探测　D. 移除探测</li>
+<li><b>选择</b>：v6.10.2 修复后，<code>request.get</code>+<code>returnOnlyCookies:true</code> 的探测条件变成？<br>A. 总是探测<br>B.无 proxy 时探测<br>C.带 proxy 时探测<br>D.移除探测</li>
 <li><b>判断</b>：带 proxy 的 <code>returnOnlyCookies</code> 对无盾站点仍会进求解（已知限制，同出口承诺）。</li>
 <li><b>简答</b>：站点复审 r13 的 P2「site.ts CRLF 整文件 diff 噪声」为什么必须修？</li>
 </ol>
 <details><summary>答案与通过标准</summary>
 <ol>
-<li>B。`if not proxy:`（有 proxy 时不探测——探测会绕过代理直连目标，破坏同出口承诺）。</li>
+<li>B。<code>if not proxy:</code>（有 proxy 时不探测——探测会绕过代理直连目标，破坏同出口承诺）。</li>
 <li>对。无 proxy 才探测；带 proxy 的 returnOnlyCookies+无盾站仍会等满 maxTimeout，记 known-issues。</li>
 <li>CRLF 改写让 1006 行全量进出 diff（实际改动 ~10 行），把真实改动（~10 行）淹没在 2000+ 行噪声里，评审、git blame 与对账都受损；还原 LF 后 diff 变为 14 insertions / 4 deletions，r14 复审可读并 PASS。</li>
 </ol>
 <p>通过标准：2/3 及以上。自测结果：3/3 正确（100%）。</p>
 </details>
 </div>
-<h2 id="s10">10. 第三部分：终局计划文档审计与清理（同日）</h2>
+</details>
+
+<h2 id="s10">10. 终局计划文档审计与清理（本轮）</h2>
 <p><b>上下文</b>：<code>计划书/</code> 16 份文档（6 份 2026-12-16 原件 + backlog + 8 份历史审计 + 1 份 v6.10.0 发布计划）逐份过 plan-doc-audit 四条删除门。只有 <code>v6.10.0发布摘要与发布计划.md</code>（T-04..T-13）全部闭环可归档删除；其余仍含未闭环/待决策项，保留。</p>
 <div class="tw"><table>
 <tr><th>项</th><th>内容</th></tr>
@@ -173,10 +205,10 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 </table></div>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：v6.10.0 发布计划可以归档删除的决定性条件是？<br>A. 文档自己写了「已完成」　B. T-04..T-13 全部有独立闭环证据且无未决项　C. 文档比较旧　D. 文件名带日期</li>
+<li><b>选择</b>：v6.10.0 发布计划可以归档删除的决定性条件是？<br>A. 文档自己写了「已完成」<br>B.T-04..T-13 全部有独立闭环证据且无未决项<br>C.文档比较旧<br>D.文件名带日期</li>
 <li><b>判断</b>：六份 2026-12-16 原件仍保留，是因为删除门①（全部任务闭环）与②（无未决策项）仍不满足。</li>
 <li><b>简答</b>：为什么删除前要在 v6.10.0 计划 §14 末尾补一行时点注记？</li>
-<li><b>选择</b>：归档副本与原件的一致如何证明？<br>A. 看文件大小　B. sha256 逐份比对　C. git diff　D. 人工肉眼</li>
+<li><b>选择</b>：归档副本与原件的一致如何证明？<br>A. 看文件大小<br>B.sha256 逐份比对<br>C.git diff<br>D.人工肉眼</li>
 </ol>
 <details><summary>答案与通过标准</summary>
 <ol>
@@ -188,4 +220,5 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 <p>通过标准：3/4 及以上。自测结果：4/4 正确（100%）。</p>
 </details>
 </div>
+<p><a class="totop" href="#result">↑ 回目录</a></p>
 </main></body></html>
