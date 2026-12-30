@@ -47,3 +47,4 @@
 - 未提交改动在 `review_diff.py --base` 下只记 NOTE 不阻断——审工作树改动要先 commit 再跑，或人工看 `git diff`。
 - 子代理容易把跨域文件判成"不存在"（见上文路径归属）。
 - 站点 `site/**` 在 `PROD_PATHS` 内，改站点代码后旧 `site-acceptance.json` 立即失效，需重做站点部署与复审。
+- Windows 下用 Python `Path.write_text` 改已跟踪文本文件会把 LF 写成 CRLF（整文件进出 diff，`git blame`/复审全被噪声淹没；v6.10.2 的 `site/content/site.ts` 踩过，r13 抓出）——改完先看 `git diff --stat` 是否整文件重写；要保留 LF 用二进制读写或 `open(..., newline='')`。
