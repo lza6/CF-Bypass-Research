@@ -1,21 +1,19 @@
 # 独立代码复审
 
-- generated_at: 2026-12-30T03:42:45
-- duration_sec: 512.0
-- diff_bytes: 38737
+- generated_at: 2026-12-30T08:34:18
+- duration_sec: 183.0
+- diff_bytes: 13697
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P0: none
-P1: none
-P2 | scripts/bp21_tls_ab.py:488 | `trigger_observed`/`conclusion` ignore the echo comparison (`ja3_differs`/`ja4_differs`), so a site can be reported as “触发条件出现” even when echo measured identical JA3 and JA4 for both arms | Operator reads the documented headline fields and attributes a 403→200 difference to TLS fingerprinting while the echo result contradicts that; the record itself is internally inconsistent | Make conclusion/trigger_observed reflect echo explicitly (e.g., set an `echo_mismatch`/`tls_variant_unverified` flag and caveat/status, or downgrade trigger when both JA3 and JA4 are proven equal)
-P2 | scripts/bp21_tls_ab.py:446 | `ua = sv.get("user_agent") or ""` is never validated before replay, unlike the explicit no-cookie guard at :450; a solver response missing `user_agent` silently replays both arms with an empty/incorrect UA | With cf_clearance bound to UA, both arms get rejected identically, `classify` returns `same`, paired++ and conclusion says “未观察到触发条件” — a false negative from a solver response defect | Treat empty `user_agent` as solve-failed (same as missing credential) before spending the two replay requests
-P2 | scripts/bp21_tls_ab.py:114 | `_proxy_identity` compares only scheme/host/port and discards userinfo, while `/health` proxy snapshots are masked, so “same egress” cannot detect credential/session mismatch | With a proxy service where user:pass selects the upstream exit, solver can exit via a different IP than `--proxy` while the preflight still passes, invalidating the A/B attribution | Compare a credential/session identity (e.g., health exposes a non-reversible proxy-config digest or username hash) or refuse when userinfo cannot be verified
-P2 | scripts/bp21_tls_ab.py:254 | `proxies.get("entries", [])` makes a `proxies` object with any unexpected shape look like an empty list; in direct mode (`--proxy ""`) this returns success “无代理池 + 回放直连” | A solver returning `{"proxies": {...}}` without `entries` (schema drift) can actually be proxied while the script reports direct/direct and proceeds, breaking the egress precondition fail-open | Require `"entries" in proxies` and fail closed on unknown shapes instead of defaulting to `[]`
-P2 | scripts/bp21_tls_ab.py:203 | `urllib.request.Request(...)` is constructed outside the `try` in `solve()` and `check_egress()` (:243), and `--solver` is not normalized; a scheme-less value (e.g. `127.0.0.1:8895`) raises `ValueError: unknown url type` outside any handler, and a trailing slash produces `//solve`/`//health` | Operator gets a raw traceback and Python exit 1 (documented as “no paired sample”) instead of the documented preflight refusal exit 2, or 404s from doubled slashes | Normalize `solver_base` (prepend `http://` if missing scheme, `rstrip("/")`) and build the Request inside the guarded `try`
-P2 | scripts/bp21_tls_ab.py:96 | Temp cookie removal ignores `OSError`; on Windows/timeout/AV-lock a `cf_clearance` temp file can be left behind silently | Credential file (owner-readable but containing a live cf_clearance) persists in the temp directory after the run, contradicting the stated cookie-handling discipline | Retry removal briefly and emit a warning to stderr (scrubbed) if the cookie file cannot be deleted
-P2 | scripts/loadtest.py:479 | Flare workers are non-daemon and only joined on the success path; on `t.start()` failure or KeyboardInterrupt during `join()`, `finally` tears down the server/solver and restores `Handler` globals while workers are still looping until `stop_at` | Workers keep hitting a closed server and mutating shared counters after cleanup, and non-daemon threads can keep the process alive for the remainder of `duration`, delaying exit | Mark worker threads `daemon=True`, track/join started threads in `finally`, and force `stop_at = 0` on teardown
-P2 | scripts/loadtest.py:418 | Worker validates only HTTP 200 plus envelope `status == "ok"`; for `request.get` it never checks the returned solution actually contains the fake `cf_clearance` cookie | If the `/v1` handler accepts the request but returns an empty/broken solution (router mismatch or early-return bug), the loadtest still counts it as success and can report the ≥50 QPS D-4 baseline while the compatibility layer is functionally broken | For the `request.get` body, assert the response contains `cf_clearance=LOADTEST-CLEARANCE` and count mismatches as errors
+P0: none  
+P1: none  
+P2 | scripts/e2e_flare_v1.py:256 | V16 does not validate the post-destroy `sessions.list` response (`st2`/`b2.status`); a 401/500 error envelope has no `sessions` key, so `[]` makes the membership check pass. | If sessions.list breaks after destroy, V16 still reports PASS and hides the regression. | Require `st2 == 200` and `b2.get("status") == "ok"` before asserting `"e2e-s1" not in ...`.  
+P2 | scripts/e2e_flare_v1.py:163 | `tempfile.mkdtemp(...)` is never cleaned up, including on the early `return 2` path. | Repeated runs leak temporary service state/token files under the OS temp directory. | Use `TemporaryDirectory()` or remove the directory in a `finally` block.  
+P2 | scripts/e2e_flare_v1.py:172 | Early startup failure returns 2 before `write_evidence`, even when `--json-out` was supplied. | CI/evidence consumers get no JSON artifact for environment-start failures, although that is a documented outcome. | Write a structured failure evidence record before returning 2.  
+P2 | scripts/e2e_flare_v1.py:275 | `argv or sys.argv[1:]` treats an explicit empty `argv=[]` as absent and records unrelated process arguments. | Programmatic `main([])` records the caller's `sys.argv` in `commands_executed.cmd`. | Use `sys.argv[1:] if argv is None else argv`.  
+P2 | scripts/e2e_flare_v1.py:107 | `v1()` catches only `HTTPError`; `URLError`/timeout/connection reset aborts the whole run with a traceback and no evidence file. | A stalled or resetting service causes an uncontrolled exit instead of a recorded failed check. | Catch transport errors and record them as failed checks or return a controlled failure result.  
+
 VERDICT: PASS

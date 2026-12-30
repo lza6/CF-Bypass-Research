@@ -7,14 +7,14 @@
 | core-detect | SKIP | `evidence/code-review-core-detect.md` |
 | core-mcp | SKIP | `evidence/code-review-core-mcp.md` |
 | core-runtime | SKIP | `evidence/code-review-core-runtime.md` |
-| runtime-go | PASS | `evidence/code-review-runtime-go.md` |
+| runtime-go | SKIP | `evidence/code-review-runtime-go.md` |
 | site-app | SKIP | `evidence/code-review-site-app.md` |
 | site-tooling | SKIP | `evidence/code-review-site-tooling.md` |
 | scripts | PASS | `evidence/code-review-scripts.md` |
-| tests-core | PASS | `evidence/code-review-tests-core.md` |
-| tests-a | PASS | `evidence/code-review-tests-a.md` |
+| tests-core | SKIP | `evidence/code-review-tests-core.md` |
+| tests-a | SKIP | `evidence/code-review-tests-a.md` |
 | tests-b | PASS | `evidence/code-review-tests-b.md` |
 
 VERDICT: PASS
 
-（6 个领域有实 diff 参审，6 个领域空 diff 记 SKIP）
+（3 个领域有实 diff 参审，9 个领域空 diff 记 SKIP）
