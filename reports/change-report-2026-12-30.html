@@ -11,26 +11,31 @@ main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
 h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
 .sub{color:var(--muted);font-size:14px;margin-bottom:28px}
 h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
-code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px}
-table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0;table-layout:fixed}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
 th{color:var(--muted);font-weight:600}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
-summary{cursor:pointer;color:var(--muted)}
+summary{cursor:pointer;color:var(--muted);padding:9px 0}
 pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
 .quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 24px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+nav.toc a{color:var(--ok);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+nav.toc a:hover,nav.toc a:focus-visible{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 </style>
 </head>
 <body><main>
 <h1>变更报告 · 2026-12-30</h1>
 <div class="sub">v6.10.1 — FlareSolverr /v1 复审收口 + gocfsolve TLS 指纹回放选项 + /v1 压测基线 · tag <code>v6.10.1</code> @ <code>b56a1d2</code> · 站点导出 <code>964911a</code> / gh-pages <code>50ef8c5</code> · https://lza6.github.io/CF-Bypass-Research/</div>
+<nav class="toc" aria-label="目录"><a href="#s1">1 上下文</a><a href="#s2">2 决策</a><a href="#s3">3 做了什么</a><a href="#s4">4 检查链</a><a href="#s5">5 验证</a><a href="#s6">6 风险回滚</a><a href="#s7">7 已知限制</a><a href="#s8">8 测验</a><a href="#s9">9 v6.10.2</a><a href="#s10">10 计划文档清理</a></nav>
 
-<h2>1. 上下文：为什么做这次变更</h2>
+<h2 id="s1">1. 上下文：为什么做这次变更</h2>
 <p>v6.10.0 把 FlareSolverr 服务端兼容层 <code>POST /v1</code> 发了出去，但复审在它身上留下了 4 条未修 P2（<code>returnOnlyCookies</code> 非布尔真值、会话无回滚/LRU、cookie <code>expires</code> 未过滤、HTTPS 直连 TLS 握手后才校验对端），加上 HTTPError 体超时、generic except 回显、redirect 逐跳 deadline 等遗留项。用户在 2026-12-29 拍板 D-1..D-10，形成 T-04..T-13 任务表（<code>plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md</code>）：一次全部修完，并补 <code>/v1</code> 压测基线（T-08）、backlog CI-2..CI-5 评估（T-12）、gocfsolve 选项式 TLS 指纹回放客户端 + 真机 A/B（T-13，预算 12 次）。</p>
 <p>本轮把 T-04..T-13 全部落地，经 10 轮独立复审（<code>claude -p</code>，12 域）+ accept #4 聚合 PASS 后发布：tag <code>v6.10.1</code>、GitHub Release、gh-pages 重新部署、CI 与 site-ci 双绿。发布后又按主控编排提示词做了一轮终局审计：在最终 HEAD <code>f83497d</code> 上重跑完整 <code>run.py verify</code>（exit 0）、核对文档/技能/记忆无过期数字、补齐本篇变更报告与测验、启动只读调研子代理做 Agent 管 Agent 的实践检索。</p>
 
-<h2>2. 直觉：关键决策与取舍</h2>
+<h2 id="s2">2. 直觉：关键决策与取舍</h2>
 <table>
 <tr><th>决策</th><th>取舍</th></tr>
 <tr><td>会话失败回滚按「谁建谁删」：<code>_implicit</code> 标记 + <code>discard_if_empty</code> 五重守卫</td><td>不再用 <code>sess_was_new</code> 门控（并发 join 的失败方永远清不掉）；改为任何未持久化失败都尝试 discard，由守卫保证只删「隐式新建 + 仍空 + 无 proxy + 无在途 + 本实例 token」的会话——显式 <code>sessions.create</code> 的、带 proxy 出口粘性的、并发在途的、已存凭证的都不删</td></tr>
@@ -41,7 +46,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>站点 P2 修完重新导出部署，而不是记账放过</td><td>与 v6.10.0 r10 同口径：改 <code>site/content</code> 就让 <code>site-acceptance.json</code> 绑定失效，必须连带重新 build+部署+r12 复审+重签；r11 的两条 P2 合入 <code>964911a</code> 后重走整条链</td></tr>
 </table>
 
-<h2>3. 做了什么</h2>
+<h2 id="s3">3. 做了什么</h2>
 <table>
 <tr><th>类别</th><th>变更</th><th>落点</th></tr>
 <tr><td>修 /v1（T-04..T-07/T-09..T-11）</td><td>HTTPS 直连握手前对端校验（connect → <code>_assert_peer_sock</code> → wrap_socket）；<code>returnOnlyCookies</code> 严格布尔；隐式空会话回滚 + 满员 LRU 淘汰无代理空闲会话；RFC 6265 cookie 合并删除（<code>delete: True</code> 标记，Max-Age&lt;=0 / 过期 Expires）；HTTPError 体读超时 → 超时信封；redirect 逐跳 deadline 复检 + 下一跳 timeout 收紧；generic except 固定 <code>"Internal error"</code>（<code>INTERNAL_ERROR_COPY</code>），详情只进 <code>_log_internal</code></td><td><code>solver/flaresolverr_compat.py</code>、<code>solver/service.py</code></td></tr>
@@ -55,7 +60,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>收尾与发布</td><td>CHANGELOG 验收段、<code>reports/release-6.10.1.md</code>、<code>evidence/release-6.10.1.json</code>、workflow_status 批次、总状态 §13、计划书 §14 执行结果、.agent/memory 6 份；tag + GitHub Release</td><td><code>b56a1d2</code>、<code>f83497d</code></td></tr>
 </table>
 
-<h2>4. 检查链</h2>
+<h2 id="s4">4. 检查链</h2>
 <pre>起点 01d2447（r8 单域复审 PASS）
   ├─ r9 修复：_implicit 回滚五重守卫 / max-age 判空 / bp21 凭证回落+脱敏+离线单测   → 9110b5e
   ├─ 预审 service PASS · scripts FAIL(P1 环境代理) · tests-a PASS
@@ -71,7 +76,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
   ├─ CI：ci 52619686196 @ f83497d success · site-ci 52617522564（tag）success         → f83497d
   └─ 终局审计：verify @ f83497d exit 0 · 本报告 + 测验 8/8 · 调研子代理 backlog</pre>
 
-<h2>5. 验证证据</h2>
+<h2 id="s5">5. 验证证据</h2>
 <table>
 <tr><th>项</th><th>命令 / 方式</th><th>结果</th></tr>
 <tr><td>四类验收</td><td><code>run.py accept --review-base v6.10.0 --skip-research-doctor</code>（accept #4）</td><td class="ok">UI 70/70（17 张，axe 0）· 真实调用 46/46 · E2E 40/40 · 复审聚合 PASS（6 实审 / 6 SKIP）；<code>evidence/acceptance.json</code> overall=passed</td></tr>
@@ -86,7 +91,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <tr><td>GitHub CI</td><td><code>gh run list/view</code></td><td class="ok">ci 52619686196 @ f83497d success · ci 52617352772 @ b56a1d2 success · site-ci 52617522564（tag v6.10.1）success；site-ci 52610992294 @ 964911a 判红属预期（当时 site-acceptance 尚未重签，门禁按设计生效）</td></tr>
 </table>
 
-<h2>6. 风险与回滚</h2>
+<h2 id="s6">6. 风险与回滚</h2>
 <ul>
 <li>代码：<code>git revert 9110b5e ec8e009 175e0e7 644ef66 964911a 487683d b56a1d2</code> 可整体回退到 v6.10.0 状态（<code>01d2447</code>）。</li>
 <li>站点：gh-pages 回退到 <code>5f52154</code>（导出 175e0e7）或 <code>abe0e0e</code>（v6.10.0 最终），或对旧 SHA 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</li>
@@ -94,7 +99,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <li>真机台账已用 77/100，失败 5/5 触停；后续真机实验需用户重新批预算。</li>
 </ul>
 
-<h2>7. 已知限制</h2>
+<h2 id="s7">7. 已知限制</h2>
 <ul>
 <li>复审 P2 记录未改（<code>.agent/memory/known-issues.md</code>）：<code>_purge_locked</code> 跳过 active&gt;0 的过期会话，但 create/names 在租约释放前仍把该过期实例当活；随机 session 名 + 无挑战页会留下 UA-only 隐式空会话（无默认 TTL）；bp21 <code>--solver</code> 尾斜杠未归一、direct 模式 /health 无 schema 校验；loadtest flare 未覆盖 401 分支。</li>
 <li>T-13 只取得 1 站配对样本且未观察到触发条件——「TLS 指纹差异本身已由 echo 端点证实（JA3/JA4 两臂不同），但未找到默认 Transport 被拒而指纹客户端通过的站点」；选项保持选项式。</li>
@@ -102,7 +107,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <li>本轮未重跑站点 Lighthouse 与 <code>test:load</code>（非本轮改动范围）；smoke 依赖出网，经本机 10808 代理偶发 TLS 握手超时，重试或单独复跑。</li>
 </ul>
 
-<h2>8. 测验</h2>
+<h2 id="s8">8. 测验</h2>
 <div class="quiz">
 <ol>
 <li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配　B. HTTPS 直连回放的对端 IP 是否为公网　C. SNI 一致性　D. 代理鉴权</li>
@@ -128,7 +133,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
 </details>
 </div>
-<h2>9. 第二部分：v6.10.2 补丁版本（同日）</h2>
+<h2 id="s9">9. 第二部分：v6.10.2 补丁版本（同日）</h2>
 <p><b>上下文</b>：v6.10.1 发布后补审里新建了 <code>scripts/e2e_flare_v1.py</code>（/v1 真进程 E2E 18 项）。首跑抓到真缺陷：<code>request.get</code> + <code>returnOnlyCookies:true</code> 对无盾站点会进求解、跑满 <code>maxTimeout</code> 后回 500 超时信封（探测条件只看「要回放」，该组合被跳过）。修复为「无 proxy 即探测」，以补丁版本 v6.10.2 发布。</p>
 <table>
 <tr><th>项</th><th>内容</th></tr>
@@ -154,7 +159,7 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <p>通过标准：2/3 及以上。自测结果：3/3 正确（100%）。</p>
 </details>
 </div>
-<h2>10. 第三部分：终局计划文档审计与清理（同日）</h2>
+<h2 id="s10">10. 第三部分：终局计划文档审计与清理（同日）</h2>
 <p><b>上下文</b>：<code>计划书/</code> 16 份文档（6 份 2026-12-16 原件 + backlog + 8 份历史审计 + 1 份 v6.10.0 发布计划）逐份过 plan-doc-audit 四条删除门。只有 <code>v6.10.0发布摘要与发布计划.md</code>（T-04..T-13）全部闭环可归档删除；其余仍含未闭环/待决策项，保留。</p>
 <table>
 <tr><th>项</th><th>内容</th></tr>
