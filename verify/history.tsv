@@ -1,0 +1,9 @@
+ts	id	event	commit	hash	note	result
+2026-12-30T20:49:56Z	waived-solver	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-captchas	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-scripts	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-gocfsolve	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-site	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-tools	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-claude-helpers	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived
+2026-12-30T20:49:56Z	waived-run-py	waive	c21f73c		2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	waived

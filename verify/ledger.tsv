@@ -1,0 +1,9 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+waived-solver	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	solver	065c1565391e696f				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-captchas	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	captchas	2c69153a43868aad				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-scripts	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	scripts	d85af264c4b2eb25				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-gocfsolve	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	gocfsolve	aff13e6849ad039b				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-site	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	site	21eeabf30dfb2a58				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-tools	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	tools	c7766389bb939478				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-claude-helpers	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	.claude/helpers	2d68fa76a64a69d1				waived	2026-12-30T20:49:56Z	c21f73c	
+waived-run-py	waived	2026-12-30 终局计划文档审计轮零代码改动：fbf258c..HEAD 只含 md/html/evidence 文档；这些路径自 v6.10.2 发布后未改，行为由既有 pytest 1502 / Go 60 / 站点门禁覆盖，本轮无新逻辑可写属性	run.py	83f33f218cb9c81d				waived	2026-12-30T20:49:56Z	c21f73c	
