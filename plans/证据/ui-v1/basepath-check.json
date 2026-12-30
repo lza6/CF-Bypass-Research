@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-29T21:04:59.982Z",
+  "generatedAt": "2026-12-30T01:13:14.756Z",
   "pages": [
     {
       "route": "/",
@@ -235,5 +235,5 @@
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-29T21:05:00.743Z"
+  "measuredAt": "2026-12-30T01:13:15.295Z"
 }

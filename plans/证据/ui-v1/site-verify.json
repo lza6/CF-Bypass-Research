@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-29T20:58:26.078Z",
+  "generatedAt": "2026-12-30T01:06:48.449Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.10.1",
+      "title": "版本记录 — CF Solver｜6.10.2",
       "h1": 1,
-      "description": "6.10.1：FlareSolverr /v1 复审收口（TLS 握手前对端校验、会话回滚与 LRU、cookie 删除语义、统一 Internal error），新增 TLS 指纹回放选项与 /v1 压测基线。",
+      "description": "6.10.2：修 FlareSolverr /v1 的 returnOnlyCookies 对无盾站点跑满超时后 500 的问题（无 proxy 时先探测），新增 /v1 真进程 E2E 脚本与发布后深度复核。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.10.1",
+      "title": "Changelog — CF Solver | 6.10.2",
       "h1": 1,
-      "description": "6.10.1: FlareSolverr /v1 hardening (pre-TLS peer check, session rollback/LRU, cookie deletion, Internal error), opt-in TLS fingerprint replay, /v1 loadtest.",
+      "description": "6.10.2: fixes FlareSolverr /v1 returnOnlyCookies timing out on unprotected sites (probe when no proxy); adds a real-process /v1 E2E script and deep review.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",
