@@ -154,4 +154,31 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <p>通过标准：2/3 及以上。自测结果：3/3 正确（100%）。</p>
 </details>
 </div>
+<h2>10. 第三部分：终局计划文档审计与清理（同日）</h2>
+<p><b>上下文</b>：<code>计划书/</code> 16 份文档（6 份 2026-12-16 原件 + backlog + 8 份历史审计 + 1 份 v6.10.0 发布计划）逐份过 plan-doc-audit 四条删除门。只有 <code>v6.10.0发布摘要与发布计划.md</code>（T-04..T-13）全部闭环可归档删除；其余仍含未闭环/待决策项，保留。</p>
+<table>
+<tr><th>项</th><th>内容</th></tr>
+<tr><td>扫描</td><td><code>计划书/</code> 16 份逐文档判定 + <code>docs/</code>（20 份 md）、<code>reports/</code>（15 份 md）、根目录同类扫描——无其它计划类文档</td></tr>
+<tr><td>判定</td><td>6 份原件维持 D-07（台账 12 未完成 / 34 部分完成 / 11 阻塞；D-1/D-2/D-3/R-3/历史 key/stealth 口径/captchas 许可仍开放）；backlog 保留；8 份历史审计保留</td></tr>
+<tr><td>归档删除</td><td><code>计划书/v6.10.0发布摘要与发布计划.md</code> → <code>plans/archive/plans-20261230/</code>（sha256 <code>7a4ba132…559e</code> 全等，22959 B，mtime 保留）；§14 补时点注记后删除</td></tr>
+<tr><td>引用解耦</td><td>总状态 §12/§13、<code>workflow_status.md</code> v6.10.1 批次、change-report 第二部分共 4 处改指归档路径；<code>plans/README.md</code> 归档行；CHANGELOG <code>[Unreleased]</code></td></tr>
+<tr><td>验证</td><td>旧路径全仓 grep 0 命中；<code>validate-docs</code> 13 处一致；<code>check-acceptance</code> OK；<code>verify</code> exit 0（见 <code>evidence/plan-doc-cleanup-2026-12-30.json</code>）</td></tr>
+</table>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：v6.10.0 发布计划可以归档删除的决定性条件是？<br>A. 文档自己写了「已完成」　B. T-04..T-13 全部有独立闭环证据且无未决项　C. 文档比较旧　D. 文件名带日期</li>
+<li><b>判断</b>：六份 2026-12-16 原件仍保留，是因为删除门①（全部任务闭环）与②（无未决策项）仍不满足。</li>
+<li><b>简答</b>：为什么删除前要在 v6.10.0 计划 §14 末尾补一行时点注记？</li>
+<li><b>选择</b>：归档副本与原件的一致如何证明？<br>A. 看文件大小　B. sha256 逐份比对　C. git diff　D. 人工肉眼</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。T-04..T-13 逐项对到 commit（<code>9110b5e</code>）、tests、evidence JSON（loadtest 3119.5 QPS / bp21 A/B）与 backlog 结论；§11 未决=无。</li>
+<li>对。2026-12-16 台账 275 点仍有 12 未完成 / 34 部分完成 / 11 阻塞；D-1/D-2/D-3/R-3/历史 key 改写/stealth 默认口径/captchas 许可仍未拍板。</li>
+<li>§9/§12/§13 写于 2026-12-29 的「待修 / 未满足 / 阻塞（未变）/ 待确认（未变）」是当日时点快照，与 §14 收口记录并存会被误读为未闭环；补一行注记指认 §14 为收口记录，归档副本才自洽。</li>
+<li>B。<code>sha256sum</code> 原件与 <code>cp -p</code> 副本全等（7a4ba132…559e）后才 <code>git rm</code>。</li>
+</ol>
+<p>通过标准：3/4 及以上。自测结果：4/4 正确（100%）。</p>
+</details>
+</div>
 </main></body></html>

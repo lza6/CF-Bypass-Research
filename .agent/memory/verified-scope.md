@@ -35,3 +35,5 @@
 
 
 时间：2026-12-30（v6.10.2 补丁发版：code_sha a81b7d8 / deploy gh-pages 85e1f02 / tag v6.10.2）。- accept #5：UI 70/70、真实调用 46/46、E2E 40/40、复审聚合 PASS（3 实审 / 9 SKIP，0 P0/P1）；verify exit 0（pytest 1502+8/1510、solver 91.48%、validate-docs 13、openapi 15、gates 26/26、Go 60、findings 54、e2e 40/40、smoke）。- `scripts/e2e_flare_v1.py` 18/18（真进程 /v1）。- 站点：content 24/24、CSP 17/18、bundle 144,249/155,000 B、verify:site axe 0、Playwright 55/55、matrix 6/0、ui-shots 132、basepath 14/29；live-e2e 14 路由/39 视口/axe 0、HTTP 24/24；r14 PASS；site-acceptance 重签。
+
+时间：2026-12-30（终局计划文档审计与清理，`7f9901f`）。- 归档/删除：`计划书/v6.10.0发布摘要与发布计划.md` → `plans/archive/plans-20261230/`（sha256 `7a4ba132…559e` 全等，22959 B，mtime 保留）；§14 补时点注记后删除；4 处引用改指归档路径。- 门禁：validate-docs 13 处一致、check-acceptance OK、verify exit 0（pytest 1502+8/1510、solver 91.48%、openapi 15、gates 26/26、findings 54、e2e 40/40、Go ok、hygiene 1551 文件）。

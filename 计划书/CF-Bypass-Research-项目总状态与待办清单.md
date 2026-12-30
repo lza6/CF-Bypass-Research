@@ -460,6 +460,13 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **验收**：accept #5 overall=passed（UI 70 / realcalls 46 / E2E 40）；verify exit 0（pytest 1510、1502+8、solver 91.48%）；站点导出 `a81b7d8` → gh-pages `85e1f02`，live-e2e 14/39/axe 0、HTTP 24/24，`site-acceptance.json` 重签。
 - **发布**：`ci` 52644428606 @ e628eac / 52648504813 @ 058cd1b / 52650015948 @ a81b7d8 success；tag `v6.10.2` + GitHub Release（`reports/release-6.10.2.md`、`evidence/release-6.10.2.json`）。
 
+## 15. 2026-12-30 终局计划文档审计与清理
+
+- **扫描**：`计划书/` 16 份 → 6 份 2026-12-16 原件保留（D-07 维持：删除门①台账仍含 12 未完成 / 34 部分完成 / 11 阻塞，②D-1/D-2/D-3/R-3/历史 key 改写/stealth 口径/captchas 许可仍开放）、`backlog-2026-12-12.md` 保留、8 份历史审计保留、1 份归档删除；`docs/`、`reports/`、根目录无计划类文档。
+- **归档删除**：`计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 10/10 已闭环，§11 无未决）→ `plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md`（sha256 `7a4ba132…559e`，mtime 保留）后删除；manifest 同目录。
+- **引用**：§12 第 444 行、§13 第 448 行、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG `[Unreleased]`。
+- **证据**：`计划书/计划文档审计-20261230.md`、`evidence/plan-doc-cleanup-2026-12-30.json`；validate-docs 13 处一致。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*

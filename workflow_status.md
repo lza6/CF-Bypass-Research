@@ -682,3 +682,14 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 站点发布轮 | 导出 `058cd1b`→gh-pages `3ff34b3`；r13 PASS（2 P2：site.ts CRLF 整文件噪声 / zh 限定）→ `a81b7d8` 修 → 重部署 gh-pages `85e1f02` → 最终树本地门禁全绿 → r14 PASS → 重签 | `ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK` | Done | `3260ec8` |
 | 复审 | service r1 FAIL 的 P1 复验不成立（回放仍受 `if not only_cookies:` 门控）→ r2 PASS；scripts / tests-b PASS | 0 P0/P1 | Done | `evidence/code-review*-2026-12-30-post*.md` |
 | CI / 发布 | `ci` 52644428606/52648504813/52650015948 success（site-ci 在 058cd1b/a81b7d8 判红属预期）；tag `v6.10.2` + GitHub Release | 见 evidence/release-6.10.2.json | Done | `reports/release-6.10.2.md` |
+
+## 批次：终局计划文档审计与清理（2026-12-30 终局审计轮）
+
+> 输入：`计划书/` 16 份 + `docs/`/`reports/`/根目录同类扫描；前轮 D-07 复核。审计报告 `计划书/计划文档审计-20261230.md`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 扫描与台账 | `计划书/` 16 份逐文档判定：6 原件保留（D-07 维持）、backlog 保留、8 历史审计保留、1 份归档删除；`docs/`/`reports/`/根目录无计划类文档 | 审计报告落盘 | Done | `计划书/计划文档审计-20261230.md` |
+| 归档删除 | `计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 10/10 闭环）→ `plans/archive/plans-20261230/`（sha256 `7a4ba132…559e` 全等，mtime 保留），§14 补时点注记后删除 | 归档副本 + manifest | Done | `plans/archive/plans-20261230/archive-manifest.md` |
+| 引用解耦 | 总状态 §12/§13、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG [Unreleased] | 旧路径全仓 grep 0 命中 | Done | `7f9901f` |
+| 文档门禁 | `node scripts/validate-docs.mjs --coverage-json=coverage.json` 13 处一致；`ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs` OK | 见证据 | Done | `evidence/plan-doc-cleanup-2026-12-30.json` |
