@@ -34,7 +34,6 @@ a{color:var(--ok)}
 details.earlier{background:none;border:0;padding:0;margin:8px 0}
 details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
 .totop{display:inline-flex;align-items:center;min-height:44px;font-size:14px;padding:0 2px}
-.result a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
 @media (max-width:600px){
   .tw{overflow-x:visible}
   .tw table{min-width:0}
@@ -47,18 +46,19 @@ details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
 </style>
 </head>
 <body><main>
-<h1>变更报告 · 2026-12-30</h1>
+<h1>变更报告 · <span style="white-space:nowrap">2026-12-30</span></h1>
 <div class="sub">本轮：终局计划文档审计与清理（§10）· 同日早前：v6.10.1（§1–§8）与 v6.10.2（§9）· <a href="https://lza6.github.io/CF-Bypass-Research/">https://lza6.github.io/CF-Bypass-Research/</a></div>
 <section class="result">
 <h2 id="result">本轮结果：计划文档审计与清理</h2>
 <ul>
-<li><b>计划书/ 删 1 份（16 → 15）</b>：v6.10.0 发布计划归档删除（另新增本审计报告 1 份）；副本与 <a href="../plans/archive/plans-20261230/archive-manifest.md">archive-manifest.md</a> 同在 <code>plans/archive/plans-20261230/</code>，sha256 <code>7a4ba132…559e</code> 与原件全等（<a href="../plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md">归档原件</a>）。</li>
+<li><b>计划书/ 删 1 份（16 → 15）</b>：v6.10.0 发布计划归档删除（另新增本审计报告 1 份）；归档副本与 manifest 同在 <code>plans/archive/plans-20261230/</code>，sha256 <code>7a4ba132…559e</code> 与原件全等：<br><a href="../plans/archive/plans-20261230/archive-manifest.md">plans/archive/plans-20261230/archive-manifest.md</a><br><a href="../plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md">plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md</a></li>
 <li><b>六份 2026-12-16 原件保留</b>（D-07；未闭环/待决策项仍在）；<code>backlog-2026-12-12.md</code> 与 8 份历史审计保留。</li>
 <li><b>门禁</b>：<code>validate-docs</code> 13 处一致 · <code>check-acceptance</code> OK · <code>verify</code> exit 0（1502 passed / 8 skipped）· CI success。</li>
-<li>审计报告 <a href="../计划书/计划文档审计-20261230.md">计划书/计划文档审计-20261230.md</a> · 证据 <a href="../evidence/plan-doc-cleanup-2026-12-30.json">evidence/plan-doc-cleanup-2026-12-30.json</a> · 细目见 §10。</li>
+<li>审计报告：<a href="../计划书/计划文档审计-20261230.md">计划书/计划文档审计-20261230.md</a></li>
+<li>证据：<a href="../evidence/plan-doc-cleanup-2026-12-30.json">evidence/plan-doc-cleanup-2026-12-30.json</a>；细目见 §10。</li>
 </ul>
 </section>
-<nav class="toc" aria-label="目录"><a href="#result">本轮结果</a><a href="#s10">10 计划文档审计与清理</a><a href="#earlier">同日早前：v6.10.1 / v6.10.2（§1–§9 折叠）</a></nav>
+<nav class="toc" aria-label="目录"><a href="#result">本轮结果</a><a href="#s10">10 计划文档审计与清理</a><a href="#s1">同日早前：v6.10.1 / v6.10.2（§1–§9 折叠）</a></nav>
 
 <details class="earlier" id="earlier">
 <summary>同日早前：v6.10.1 与 v6.10.2（§1–§9 全文，点击展开）</summary>
@@ -142,12 +142,12 @@ details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
 <h2 id="s8">8. 测验</h2>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配<br>B.HTTPS 直连回放的对端 IP 是否为公网<br>C.SNI 一致性<br>D.代理鉴权</li>
-<li><b>选择</b>：<code>returnOnlyCookies</code> 传字符串 <code>"false"</code> 时，现在的行为是？<br>A. 当 truthy 跳过回放<br>B.当作 true<br>C.按严格布尔解析 → 回放<br>D.返回 400</li>
+<li><b>选择</b>：T-04 把哪项校验前置到了 TLS 握手前？<br>A. Cookie 域匹配<br>B. HTTPS 直连回放的对端 IP 是否为公网<br>C. SNI 一致性<br>D. 代理鉴权</li>
+<li><b>选择</b>：<code>returnOnlyCookies</code> 传字符串 <code>"false"</code> 时，现在的行为是？<br>A. 当 truthy 跳过回放<br>B. 当作 true<br>C. 按严格布尔解析 → 回放<br>D. 返回 400</li>
 <li><b>判断</b>：隐式新建的空会话在失败回滚时，带 proxy 的会话也会被删掉。</li>
 <li><b>判断</b>：bp21 直连模式下必须给子进程剥掉 <code>HTTP(S)_PROXY/ALL_PROXY/BP21_PROXY</code>，因为 Go 默认 Transport 走 <code>ProxyFromEnvironment</code>。</li>
 <li><b>简答</b>：为什么 <code>FingerprintReplayClient("firefox")</code> 保持选项式、不入默认路径？</li>
-<li><b>选择</b>：T-13 真机 A/B 的台账最终状态是？<br>A. 用 12/12，失败 3/5<br>B.用 8/12，台账 77/100，失败 5/5 触停<br>C.用 0/12<br>D.用 8/12，失败 2/5</li>
+<li><b>选择</b>：T-13 真机 A/B 的台账最终状态是？<br>A. 用 12/12，失败 3/5<br>B. 用 8/12，台账 77/100，失败 5/5 触停<br>C. 用 0/12<br>D. 用 8/12，失败 2/5</li>
 <li><b>简答</b>：accept #3 时 service 或 scripts 域各被指出的 P1 各举一条。</li>
 <li><b>简答</b>：站点复审 r11 的 2 条 P2 是什么、怎么处理？</li>
 </ol>
@@ -178,7 +178,7 @@ details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
 </table></div>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：v6.10.2 修复后，<code>request.get</code>+<code>returnOnlyCookies:true</code> 的探测条件变成？<br>A. 总是探测<br>B.无 proxy 时探测<br>C.带 proxy 时探测<br>D.移除探测</li>
+<li><b>选择</b>：v6.10.2 修复后，<code>request.get</code>+<code>returnOnlyCookies:true</code> 的探测条件变成？<br>A. 总是探测<br>B. 无 proxy 时探测<br>C. 带 proxy 时探测<br>D. 移除探测</li>
 <li><b>判断</b>：带 proxy 的 <code>returnOnlyCookies</code> 对无盾站点仍会进求解（已知限制，同出口承诺）。</li>
 <li><b>简答</b>：站点复审 r13 的 P2「site.ts CRLF 整文件 diff 噪声」为什么必须修？</li>
 </ol>
@@ -200,15 +200,15 @@ details.earlier>summary{font-size:16px;color:var(--ok);padding:12px 0}
 <tr><td>扫描</td><td><code>计划书/</code> 16 份逐文档判定 + <code>docs/</code>（20 份 md）、<code>reports/</code>（15 份 md）、根目录同类扫描 + 范围外 <code>git ls-files '*.md'</code> 复扫：仅 <code>captchas/aliyun/MOSS-号池集成-验收与缺口总表.md</code> 1 份命中（保留，含未闭环下一步）</td></tr>
 <tr><td>判定</td><td>6 份原件维持 D-07（2026-12-16 台账快照 12 未完成 / 34 部分完成 / 11 阻塞；D-1/D-2/D-3/R-3/历史 key/captchas 许可仍开放）；backlog 保留；8 份历史审计保留</td></tr>
 <tr><td>归档删除</td><td><code>计划书/v6.10.0发布摘要与发布计划.md</code> → <code>plans/archive/plans-20261230/</code>（sha256 <code>7a4ba132…559e</code> 全等，22959 B，mtime 保留）；§14 补时点注记后删除</td></tr>
-<tr><td>引用解耦</td><td>总状态 §12/§13、<code>workflow_status.md</code> v6.10.1 批次、change-report 第二部分共 4 处改指归档路径；<code>plans/README.md</code> 归档行；CHANGELOG <code>[Unreleased]</code></td></tr>
+<tr><td>引用解耦</td><td>总状态 §12/§13、<code>workflow_status.md</code> v6.10.1 批次、change-report（§1–§9）共 4 处改指归档路径；<code>plans/README.md</code> 归档行；CHANGELOG <code>[Unreleased]</code></td></tr>
 <tr><td>验证</td><td>旧路径命中全在 12 个记录文件（whitelist），无活引用；<code>validate-docs</code> 13 处一致；<code>check-acceptance</code> OK；<code>verify</code> exit 0（见 <code>evidence/plan-doc-cleanup-2026-12-30.json</code>）</td></tr>
 </table></div>
 <div class="quiz">
 <ol>
-<li><b>选择</b>：v6.10.0 发布计划可以归档删除的决定性条件是？<br>A. 文档自己写了「已完成」<br>B.T-04..T-13 全部有独立闭环证据且无未决项<br>C.文档比较旧<br>D.文件名带日期</li>
+<li><b>选择</b>：v6.10.0 发布计划可以归档删除的决定性条件是？<br>A. 文档自己写了「已完成」<br>B. T-04..T-13 全部有独立闭环证据且无未决项<br>C. 文档比较旧<br>D. 文件名带日期</li>
 <li><b>判断</b>：六份 2026-12-16 原件仍保留，是因为删除门①（全部任务闭环）与②（无未决策项）仍不满足。</li>
 <li><b>简答</b>：为什么删除前要在 v6.10.0 计划 §14 末尾补一行时点注记？</li>
-<li><b>选择</b>：归档副本与原件的一致如何证明？<br>A. 看文件大小<br>B.sha256 逐份比对<br>C.git diff<br>D.人工肉眼</li>
+<li><b>选择</b>：归档副本与原件的一致如何证明？<br>A. 看文件大小<br>B. sha256 逐份比对<br>C. git diff<br>D. 人工肉眼</li>
 </ol>
 <details><summary>答案与通过标准</summary>
 <ol>
