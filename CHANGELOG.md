@@ -8,6 +8,13 @@
 
 - 新增 `scripts/e2e_flare_v1.py`：`/v1` 兼容层真进程 E2E（18 项：401/错 Bearer、x-auth-token 独立鉴权、sessions.create/list/destroy、request.get(returnOnlyCookies)、request.get 回放 + 302 逐跳 Set-Cookie、带 session 复用、request.post 拒绝信封、未知 cmd 信封、畸形 JSON 400、`/shutdown` 退出码 0、日志无 Traceback）。补上「/v1 不在 e2e_local / realcalls / smoke 任一真进程轨」的盲区；证据 `evidence/e2e-flare-v1-2026-12-30.json`。
 
+### 验收
+
+- 四类验收（accept #5，`--review-base v6.10.1`）：UI 70/70（17 张，axe 0）/ 真实调用 46/46 / 真进程 E2E 40/40 / 独立复审 12 域聚合 PASS（service / scripts / tests-b 三域实审 PASS，9 域空 diff SKIP）；`evidence/acceptance.json` overall=passed。
+- `python run.py verify --skip-research-doctor`：pytest 1510 项（1502 passed / 8 skipped）/ solver 覆盖率 91.48%（70 模块门禁全过）/ validate-docs 13 处一致 / openapi 15 操作 / gates 26/26 / ruff E,F / Go vet+test 60 / findings 54 / e2e 40/40 / smoke / 卫生 / service-report 全过。
+- 站点：本地门禁（content 24/24、build+CSP 17 HTML/18 hash、bundle 最大路由 144,249/155,000 B、verify:site axe 0、Playwright 55/55、matrix 6 控件 0 失败、basepath 14 页 29 链 0 失败、ui-shots 132 张）→ 导出 `a81b7d8` 部署 gh-pages `85e1f02`；复审 r13 PASS（2 P2：site.ts CRLF 整文件 diff 噪声 / zh 文案限定）→ `a81b7d8` 修正 → 重新导出部署 → 线上 live-e2e 14 路由 / 39 视口 / axe 0 / failures=0、HTTP 矩阵 24/24 → 复审 r14 PASS → `evidence/site-acceptance.json` 重签（code_sha `a81b7d8` / gh-pages `85e1f02`）。
+- CI：`ci` 52644428606 @ `e628eac`、52648504813 @ `058cd1b`、52650015948 @ `a81b7d8` success（`site-ci` 在 058cd1b/a81b7d8 判红属预期：当时 site-acceptance 尚未重签）；tag `v6.10.2` 的 ci/site-ci 见 `evidence/release-6.10.2.json`。
+
 ## [6.10.1] - 2026-12-30
 
 ### 修复

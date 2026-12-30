@@ -452,6 +452,14 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **CI/发布**：`ci` 52614085221 @ `487683d` success、`ci` 52610992347 @ `964911a` success；tag `v6.10.1` + GitHub Release（说明 `reports/release-6.10.1.md`），证据 `evidence/release-6.10.1.json`、站点证据 `evidence/site-acceptance.json`。
 - **遗留（P2 记录未改）**：`_purge_locked` 过期但 active>0 的会话在 create/names 仍视为活（等租约释放后 purge）；随机 session 名 + 无挑战页会留 UA-only 隐式会话（无默认 TTL）；bp21 `solve()`/`check_egress()` 未归一 `--solver` 尾斜杠；direct 模式 /health 无 schema 校验；loadtest flare 未覆盖 401 分支。
 
+## 14. 2026-12-30 v6.10.2 补丁发版（/v1 returnOnlyCookies 无盾修复 + /v1 真进程 E2E + 发布后深度复核）
+
+- **修复**：`_flare_request_get` 探测条件改为「无 proxy 即探测」——`request.get` + `returnOnlyCookies:true` 对无盾站点此前会进求解、跑满 `maxTimeout` 后 500（`scripts/e2e_flare_v1.py` V09 实抓）；带 proxy 的 `returnOnlyCookies` 仍不探测（同出口承诺，known-issues 已知限制）。
+- **新增**：`scripts/e2e_flare_v1.py`（/v1 真进程 E2E 18 项，补 e2e_local/realcalls/smoke 都不打 /v1 的盲区）；`reports/deep-review-2026-12-30.md` + `evidence/ui-visual-audit-2026-12-30.json`（人眼审后端 5 + 站点 6 张；Pages/CDN 与账号级设置实测）。
+- **复审**：`--review-base v6.10.1` 12 域：service / scripts / tests-b 实审 PASS（service r1 的 P1 复验不成立 → r2 PASS），9 域 SKIP；站点 r13 PASS（2 P2）→ `a81b7d8` 修 → r14 PASS。
+- **验收**：accept #5 overall=passed（UI 70 / realcalls 46 / E2E 40）；verify exit 0（pytest 1510、1502+8、solver 91.48%）；站点导出 `a81b7d8` → gh-pages `85e1f02`，live-e2e 14/39/axe 0、HTTP 24/24，`site-acceptance.json` 重签。
+- **发布**：`ci` 52644428606 @ e628eac / 52648504813 @ 058cd1b / 52650015948 @ a81b7d8 success；tag `v6.10.2` + GitHub Release（`reports/release-6.10.2.md`、`evidence/release-6.10.2.json`）。
+
 ---
 
 *版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*

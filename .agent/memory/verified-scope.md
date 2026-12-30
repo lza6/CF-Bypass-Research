@@ -32,3 +32,6 @@
 
 
 时间：2026-12-30（v6.10.1 发版：code_sha 964911a / deploy gh-pages 50ef8c5 / tag v6.10.1）。- 四类验收：UI 70/70（17 张，axe 0）、真实调用 46/46、E2E 40/40、12 域复审聚合 PASS（6 实审 / 6 SKIP，0 P0/P1），`evidence/acceptance.json` overall=passed。- verify：pytest 1510（1502+8）、solver 覆盖率 91.48%（70 模块门禁全过）、validate-docs 13 处一致、openapi 15 操作、gates 26/26、Go vet+test 60、findings 54、e2e 40/40、smoke。- 站点：content 24/24、Playwright 55/55、matrix 6/0、basepath 14/29、ui-shots 132、verify:site axe 0；线上 live-e2e 14 路由/39 视口/axe 0、HTTP 矩阵 24/24；r12 PASS；site-acceptance 重签（code_sha 964911a / gh-pages 50ef8c5）。- 真机 A/B：`evidence/bp21-tls-fingerprint-ab.json`（used 8/12，ledger 77/100，失败 5/5 触停；trigger_observed=false）。
+
+
+时间：2026-12-30（v6.10.2 补丁发版：code_sha a81b7d8 / deploy gh-pages 85e1f02 / tag v6.10.2）。- accept #5：UI 70/70、真实调用 46/46、E2E 40/40、复审聚合 PASS（3 实审 / 9 SKIP，0 P0/P1）；verify exit 0（pytest 1502+8/1510、solver 91.48%、validate-docs 13、openapi 15、gates 26/26、Go 60、findings 54、e2e 40/40、smoke）。- `scripts/e2e_flare_v1.py` 18/18（真进程 /v1）。- 站点：content 24/24、CSP 17/18、bundle 144,249/155,000 B、verify:site axe 0、Playwright 55/55、matrix 6/0、ui-shots 132、basepath 14/29；live-e2e 14 路由/39 视口/axe 0、HTTP 24/24；r14 PASS；site-acceptance 重签。

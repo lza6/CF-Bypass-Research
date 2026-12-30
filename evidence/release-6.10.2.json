@@ -1,0 +1,102 @@
+{
+  "task_id": "release-6.10.2",
+  "version": "6.10.2",
+  "date": "2026-12-30",
+  "status": "passed",
+  "changes": {
+    "code": {
+      "solver/service.py": "T-04-style fix: _flare_request_get probe condition `not only_cookies and not proxy` -> `not proxy` (request.get + returnOnlyCookies on unprotected sites no longer solves to maxTimeout then 500; empty-page envelope instead)",
+      "scripts/e2e_flare_v1.py": "new: 18-check real-process /v1 E2E (401/x-auth-token/sessions.*/request.get replay+302/request.post+unknown cmd envelopes/malformed 400/shutdown exit 0)",
+      "tests/test_flaresolverr_compat.py": "assertions synced (probe-on-returnOnlyCookies counts, maxTimeout clamp with instant probe, no-challenge only_cookies sub-assertions)"
+    },
+    "site": [
+      "changelog head item 6.10.2 (zh/en), meta title/description, updatedAt 2026-12-30",
+      "r13 P2 fixes in a81b7d8: site.ts line endings restored to LF; zh note qualified with 无 proxy 时"
+    ]
+  },
+  "verification": {
+    "accept_command": "python run.py accept --review-base v6.10.1 --skip-research-doctor",
+    "accept_overall": "passed",
+    "ui": "70/70 (17 screenshots, axe 0)",
+    "realcalls": "46/46",
+    "e2e": "40/40",
+    "independent_review": {
+      "aggregate": "PASS",
+      "domains_reviewed": 3,
+      "domains_skipped": 9,
+      "report": "evidence/code-review.md",
+      "note": "service r1 FAIL -> P1 adjudicated not-holding (replay still gated by if not only_cookies) -> r2 PASS; scripts PASS; tests-b PASS"
+    },
+    "verify_command": "python run.py verify --skip-research-doctor",
+    "pytest": {
+      "collected": 1510,
+      "passed": 1502,
+      "skipped": 8
+    },
+    "coverage": {
+      "solver_percent": 91.48,
+      "modules_gated": 70,
+      "all_gates": "pass"
+    },
+    "validate_docs": "13 consistent",
+    "openapi_ops": 15,
+    "gates_selftest": "26/26",
+    "go_tests": 60,
+    "findings": 54,
+    "service_py_lines": 3994,
+    "e2e_flare_v1": {
+      "checks": 18,
+      "passed": 18,
+      "evidence": "evidence/e2e-flare-v1-2026-12-30.json"
+    },
+    "site": {
+      "export_sha": "a81b7d8",
+      "gh_pages": "85e1f02",
+      "content": "24/24",
+      "csp": "17 html / 18 hashes",
+      "bundle_max_route": "144249/155000 B",
+      "verify_site": "14 routes, axe 0",
+      "playwright_e2e": "55/55",
+      "button_matrix": "6 controls, 0 failures",
+      "basepath": "14 pages / 29 links, 0 failures",
+      "ui_shots": "132 images",
+      "live_e2e": "14 routes / 39 viewports / axe 0 / failures=0",
+      "http_matrix": "24/24",
+      "site_review": {
+        "round": "r14",
+        "base": "964911a",
+        "head": "a81b7d8",
+        "verdict": "PASS",
+        "p0": 0,
+        "p1": 0,
+        "p2": 1,
+        "report": "evidence/code-review-site-2026-12-30-r14.md"
+      },
+      "acceptance_gate": "ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK"
+    }
+  },
+  "deployment": {
+    "service": "self-hosted; no production host in this repo; none performed",
+    "release": "git tag v6.10.2 + GitHub release (see reports/release-6.10.2.md)",
+    "site": "export a81b7d8 -> gh-pages 85e1f02 (Pages build success)",
+    "site_acceptance": "evidence/site-acceptance.json",
+    "commits": {
+      "flaresolverr_fix_and_e2e": "8f7bb3f",
+      "review_closure_evidence": "e628eac",
+      "acceptance_evidence_accept5": "a06e82d",
+      "version_bump": "058cd1b",
+      "site_p2_fix": "a81b7d8",
+      "site_round_evidence": "3260ec8"
+    },
+    "ci": {
+      "ci_run_e628eac": 52644428606,
+      "ci_conclusion_e628eac": "success",
+      "ci_run_058cd1b": 52648504813,
+      "ci_conclusion_058cd1b": "success",
+      "ci_run_a81b7d8": 52650015948,
+      "ci_conclusion_a81b7d8": "success",
+      "site_ci_run_058cd1b_failure_expected": 52648504485,
+      "site_ci_run_a81b7d8_failure_expected": 52650016089
+    }
+  }
+}

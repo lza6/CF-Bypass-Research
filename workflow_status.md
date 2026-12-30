@@ -670,3 +670,15 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | /v1 真进程 E2E | 新增 `scripts/e2e_flare_v1.py`（18 项）；**首跑抓到真缺陷 V09**：`request.get` + `returnOnlyCookies` 对无盾站进求解、等满 maxTimeout 后 500 → 修 `_flare_request_get` 探测条件（无 proxy 即探测） | 修后 18/18（6.1s）；pytest compat+service 121 passed；全量 verify exit 0 | Done | `evidence/e2e-flare-v1-2026-12-30.json`、`tests/test_flaresolverr_compat.py` |
 | 边界补证 | GitHub Pages 实测：`Cache-Control: max-age=600`、ETag、Last-Modified=Pages build 时刻、`x-proxy-cache: MISS`、Age 0、HSTS max-age=31556952；账号级：master 无分支保护（404）、rulesets []、pages status=built、build_type=legacy | 实测记录入 deep-review §4 | Done | `reports/deep-review-2026-12-30.md` |
 | 未做（外部） | D-2 Search Console（需账号）、D-3 英文母语审校签字（需人工）、R-3 上游 PR（需上游） | 记录 | Blocked（外部） | 总状态 §3.5 |
+
+## 批次：v6.10.2 补丁发版——/v1 returnOnlyCookies 无盾修复 + /v1 真进程 E2E + 发布后深度复核（2026-12-30）
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 修复 | `_flare_request_get` 探测条件 `not only_cookies and not proxy` → `not proxy`（无盾站 + returnOnlyCookies 不再等满 maxTimeout 后 500）；测试 3 处断言同步 + 无盾用例折入 only_cookies 断言 | compat+service 121 passed；e2e_flare_v1 V09 通过（18/18） | Done | `8f7bb3f` |
+| 新 E2E 脚本 | `scripts/e2e_flare_v1.py` 18 项真进程 /v1 E2E（401/x-auth-token/sessions.*/request.get 回放+302/信封/400/shutdown 0） | 18/18（6.1s） | Done | `evidence/e2e-flare-v1-2026-12-30.json` |
+| 四类验收（accept #5） | `--review-base v6.10.1`：12 域 3 实审 PASS（service/scripts/tests-b）/ 9 SKIP；UI 70 / realcalls 46 / E2E 40 | `evidence/acceptance.json` overall=passed | Done | `a06e82d` |
+| 版本锚点 6.10.2 | [Unreleased]→[6.10.2]；facts/openapi/Dockerfile/compose/规格/site.ts/README/test_ledger | validate-docs 13 处；content 24/24 | Done | `058cd1b` |
+| 站点发布轮 | 导出 `058cd1b`→gh-pages `3ff34b3`；r13 PASS（2 P2：site.ts CRLF 整文件噪声 / zh 限定）→ `a81b7d8` 修 → 重部署 gh-pages `85e1f02` → 最终树本地门禁全绿 → r14 PASS → 重签 | `ACCEPTANCE_REQUIRE_MASTER=1 check-acceptance OK` | Done | `3260ec8` |
+| 复审 | service r1 FAIL 的 P1 复验不成立（回放仍受 `if not only_cookies:` 门控）→ r2 PASS；scripts / tests-b PASS | 0 P0/P1 | Done | `evidence/code-review*-2026-12-30-post*.md` |
+| CI / 发布 | `ci` 52644428606/52648504813/52650015948 success（site-ci 在 058cd1b/a81b7d8 判红属预期）；tag `v6.10.2` + GitHub Release | 见 evidence/release-6.10.2.json | Done | `reports/release-6.10.2.md` |

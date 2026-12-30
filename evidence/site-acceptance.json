@@ -24,14 +24,14 @@
         "evidence/site-http-2026-12-30.json",
         "plans/证据/ui-v1/site-verify.json",
         "plans/证据/ui-v1/basepath-check.json",
-        "evidence/button-matrix-2026-12-29.json"
+        "evidence/button-matrix-2026-12-30.json"
       ]
     },
     "ui": {
       "status": "passed",
       "note": "132 张（plans/证据/site-v2-2026-12-30/，最终树重拍，failures=0）：16 路由面 × 320/768/1024/1440 × dark/light，另 4 个交互态；按键矩阵 6 控件真实点击 0 失败。线上 14 路由/39 视口 axe 0 无回归。",
       "evidence": [
-        "evidence/button-matrix-2026-12-29.json",
+        "evidence/button-matrix-2026-12-30.json",
         "evidence/site-http-2026-12-30.json"
       ],
       "screenshots": "plans/证据/site-v2-2026-12-30/"

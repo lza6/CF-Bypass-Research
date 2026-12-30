@@ -128,4 +128,30 @@ pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;pad
 <p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
 </details>
 </div>
+<h2>9. 第二部分：v6.10.2 补丁版本（同日）</h2>
+<p><b>上下文</b>：v6.10.1 发布后补审里新建了 <code>scripts/e2e_flare_v1.py</code>（/v1 真进程 E2E 18 项）。首跑抓到真缺陷：<code>request.get</code> + <code>returnOnlyCookies:true</code> 对无盾站点会进求解、跑满 <code>maxTimeout</code> 后回 500 超时信封（探测条件只看「要回放」，该组合被跳过）。修复为「无 proxy 即探测」，以补丁版本 v6.10.2 发布。</p>
+<table>
+<tr><th>项</th><th>内容</th></tr>
+<tr><td>代码修复</td><td><code>solver/service.py::_flare_request_get</code>：<code>if not only_cookies and not proxy:</code> → <code>if not proxy:</code>；<code>tests/test_flaresolverr_compat.py</code> 3 处断言同步 + 无盾用例折入 only_cookies 子断言；docs 两处口径同步</td></tr>
+<tr><td>新增 E2E</td><td><code>scripts/e2e_flare_v1.py</code> 18/18（真进程 + 本地无盾目标站；V09 修复后 200/response_len=0）</td></tr>
+<tr><td>验收</td><td>accept #5（base v6.10.1）：UI 70/70 · realcalls 46/46 · E2E 40/40 · 复审 3 实审 PASS / 9 SKIP；verify exit 0（1502+8、91.48%、validate-docs 13、openapi 15）</td></tr>
+<tr><td>站点</td><td>导出 <code>a81b7d8</code> → gh-pages <code>85e1f02</code>；r13 PASS（2 P2：site.ts CRLF 整文件 diff 噪声 / zh 文案缺限定）→ <code>a81b7d8</code> 修 → r14 PASS；live 14 路由/39 视口/axe 0、HTTP 24/24</td></tr>
+<tr><td>复审教训</td><td>service r1 FAIL 的 P1（“no_challenge 分支可能回放”）复验不成立——回放仍受 <code>if not only_cookies:</code> 门控；带裁决上下文重跑 r2 PASS（0 P0/P1/P2）</td></tr>
+<tr><td>发布</td><td>tag <code>v6.10.2</code> @ closeout；CI 见 <code>evidence/release-6.10.2.json</code></td></tr>
+</table>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：v6.10.2 修复后，<code>request.get</code>+<code>returnOnlyCookies:true</code> 的探测条件变成？<br>A. 总是探测　B. 无 proxy 时探测　C. 带 proxy 时探测　D. 移除探测</li>
+<li><b>判断</b>：带 proxy 的 <code>returnOnlyCookies</code> 对无盾站点仍会进求解（已知限制，同出口承诺）。</li>
+<li><b>简答</b>：站点复审 r13 的 P2「site.ts CRLF 整文件 diff 噪声」为什么必须修？</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。`if not proxy:`（有 proxy 时不探测——探测会绕过代理直连目标，破坏同出口承诺）。</li>
+<li>对。无 proxy 才探测；带 proxy 的 returnOnlyCookies+无盾站仍会等满 maxTimeout，记 known-issues。</li>
+<li>CRLF 改写让 1006 行全量进出 diff（实际改动 ~10 行），把真实改动（~10 行）淹没在 2000+ 行噪声里，评审、git blame 与对账都受损；还原 LF 后 diff 变为 14 insertions / 4 deletions，r14 复审可读并 PASS。</li>
+</ol>
+<p>通过标准：2/3 及以上。自测结果：3/3 正确（100%）。</p>
+</details>
+</div>
 </main></body></html>

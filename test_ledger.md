@@ -7,7 +7,7 @@
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1510** | `python -m pytest tests/ -q` | 1502 passed + 8 skipped（2026-12-30 复跑；v6.10.1，.venv Python 3.13.12） |
+| Python 用例 | **1510** | `python -m pytest tests/ -q` | 1502 passed + 8 skipped（2026-12-30 复跑；v6.10.2，.venv Python 3.13.12） |
 | Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.48%（2026-12-30 复跑） |
 | Go 用例 | **60 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-12-29 复跑，含 fingerprint 选项用例） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
@@ -21,11 +21,11 @@
 ## 1.5 公开站（site/）台账（2026-12-16）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2026-12-30 v6.10.1 站点发布轮（本机 Windows，无前缀导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1`；导出 `964911a` → 部署 `50ef8c5`，复审 r12 PASS）。
+> 最近一次全链实测：2026-12-30 v6.10.2 站点发布轮（本机 Windows，无前缀导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1`；导出 `a81b7d8` → 部署 `85e1f02`，复审 r14 PASS）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|
-| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-30 本地复跑；v6.10.1） |
+| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-30 本地复跑；v6.10.2） |
 | 构建 | `NODE_ENV=production NEXT_PUBLIC_SITE_URL=... npm run build` | 全站 | 通过，12 可索引 + 2 noindex + 404，OG 冻结 |
 | CSP | `npm run csp && npm run verify:csp` | 17 HTML | 通过，18 hash |
 | 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1510 对齐） |
@@ -39,16 +39,16 @@
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
 | 全路由窄屏/字号 | 320 全 14 路由 + 200% 根字号（/、/docs/） | `site/tests/e2e/robustness.spec.ts` | 通过 |
 | 按钮级矩阵 | 5 用例：场景↔表格联动、内链落地、复制失败、关键词承载、skip-link+主题 | `site/tests/e2e/controls.spec.ts` | 5/5 通过 |
-| 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-30 本地复跑；v6.10.1） |
-| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-29.json`） |
+| 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-30 本地复跑；v6.10.2） |
+| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-30.json`） |
 | 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 29 内链 0 失败（2026-12-30；Docs CTA `/docs/#api` 计入内链） |
-| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-30.json`，部署 `50ef8c5` / 导出 `964911a`） |
+| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-30.json`，部署 `85e1f02` / 导出 `a81b7d8`） |
 | 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-30.json`） |
 | 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 1,731.6 RPS / p95 28.71ms / p99 35.22ms（2026-12-16） |
 | Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 320·287 ms、TBT 0、CLS 0；2026-12-16） |
 | Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100 / 99 / 100 / 100（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0；2026-12-16） |
 | UI 截图 | `node scripts/ui-shots.mjs http://127.0.0.1:3100 ../plans/证据/site-v2-2026-12-30` | `plans/证据/site-v2-2026-12-30/` | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0（2026-12-30） |
-| 独立代码复审 | `review_diff.py --base 2032e87 --paths site`（claude -p） | `evidence/code-review-site-2026-12-30-r12.md` | r12 PASS（0 P0/P1/P2；58.1 s，diff 5,299 B）；r11 的 2 条 P2 已在 964911a 修正 |
+| 独立代码复审 | `review_diff.py --base 964911a --paths site`（claude -p） | `evidence/code-review-site-2026-12-30-r14.md` | r14 PASS（964911a..a81b7d8，仅 site.ts；1 条文案 nitpick 记录）；r13 的 2 条 P2（CRLF 整文件噪声 / zh 限定）已在 a81b7d8 修正 |
 | 四轨汇总 | `node scripts/check-acceptance.mjs` | `evidence/site-acceptance.json` | 新鲜度校验（code_sha/export/deploy/facts/审查覆盖） |
 ## 2. 验收项 → 用例映射| 验收项 | 用例 | 文件 | 状态 |
 |---|---|---|---|
