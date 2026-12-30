@@ -440,7 +440,7 @@ const zh: Dict = {
       {
         version: "6.10.2",
         date: "2026-12-30",
-        body: "修 FlareSolverr /v1：request.get + returnOnlyCookies:true 对无盾站点不再进求解（此前会跑满 maxTimeout 后回 500），无 proxy 时先探测、无盾直接回空页面信封。新增 scripts/e2e_flare_v1.py（/v1 真进程 E2E 18 项，补 e2e_local/realcalls/smoke 均不打 /v1 的盲区）；发布后深度复核（人眼逐图审 + GitHub Pages/CDN 与账号级设置实测）。",
+        body: "修 FlareSolverr /v1：request.get + returnOnlyCookies:true 对无盾站点（无 proxy 时）不再进求解（此前会跑满 maxTimeout 后回 500），无 proxy 时先探测、无盾直接回空页面信封。新增 scripts/e2e_flare_v1.py（/v1 真进程 E2E 18 项，补 e2e_local/realcalls/smoke 均不打 /v1 的盲区）；发布后深度复核（人眼逐图审 + GitHub Pages/CDN 与账号级设置实测）。",
       },
       {
         version: "6.10.1",
