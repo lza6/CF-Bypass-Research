@@ -2,9 +2,9 @@
   "task_id": "e2e-local",
   "status": "done",
   "result": "passed",
-  "timestamp": "2026-12-31T01:54:26+0800",
-  "baseline_commit": "4de419e",
-  "duration_sec": 29.1,
+  "timestamp": "2026-12-31T03:15:44+0800",
+  "baseline_commit": "9fa01f2",
+  "duration_sec": 37.9,
   "commands_executed": [
     {
       "cmd": "python scripts/e2e_local.py --json-out evidence/e2e-local.json",
@@ -18,7 +18,7 @@
       "name": "A01_service_ready",
       "type": "e2e",
       "status": "pass",
-      "evidence": "port=63224 token_file=有"
+      "evidence": "port=51178 token_file=有"
     },
     {
       "name": "A02_token_file_created",
@@ -42,7 +42,7 @@
       "name": "A05_health_auth_full_view",
       "type": "e2e",
       "status": "pass",
-      "evidence": "cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-e2e-8_2l90p6\\cache solves=0"
+      "evidence": "cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-e2e-v5m1xgqo\\cache solves=0"
     },
     {
       "name": "A06_metrics_without_token_401",
@@ -114,13 +114,13 @@
       "name": "A19_request_id_in_header",
       "type": "e2e",
       "status": "pass",
-      "evidence": "x-request-id='6dceb4420e89'"
+      "evidence": "x-request-id='68238e7a8e49'"
     },
     {
       "name": "A20_request_id_in_envelope",
       "type": "e2e",
       "status": "pass",
-      "evidence": "envelope='6dceb4420e89' header='6dceb4420e89'"
+      "evidence": "envelope='68238e7a8e49' header='68238e7a8e49'"
     },
     {
       "name": "A21_statuspage_public_html",
@@ -180,7 +180,7 @@
       "name": "B01_service_ready",
       "type": "e2e",
       "status": "pass",
-      "evidence": "port=63398"
+      "evidence": "port=51627"
     },
     {
       "name": "B02_detect_plain_site_is_direct",
@@ -259,7 +259,7 @@
     {
       "name": "A01_service_ready",
       "ok": true,
-      "detail": "port=63224 token_file=有"
+      "detail": "port=51178 token_file=有"
     },
     {
       "name": "A02_token_file_created",
@@ -279,7 +279,7 @@
     {
       "name": "A05_health_auth_full_view",
       "ok": true,
-      "detail": "cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-e2e-8_2l90p6\\cache solves=0"
+      "detail": "cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-e2e-v5m1xgqo\\cache solves=0"
     },
     {
       "name": "A06_metrics_without_token_401",
@@ -339,12 +339,12 @@
     {
       "name": "A19_request_id_in_header",
       "ok": true,
-      "detail": "x-request-id='6dceb4420e89'"
+      "detail": "x-request-id='68238e7a8e49'"
     },
     {
       "name": "A20_request_id_in_envelope",
       "ok": true,
-      "detail": "envelope='6dceb4420e89' header='6dceb4420e89'"
+      "detail": "envelope='68238e7a8e49' header='68238e7a8e49'"
     },
     {
       "name": "A21_statuspage_public_html",
@@ -394,7 +394,7 @@
     {
       "name": "B01_service_ready",
       "ok": true,
-      "detail": "port=63398"
+      "detail": "port=51627"
     },
     {
       "name": "B02_detect_plain_site_is_direct",
