@@ -28,7 +28,7 @@
 |---|---|---|
 | `计划书/CF-Bypass-Research-项目总状态与待办清单.md` | 2 | §12（第 444 行）、§13（第 448 行）改指归档路径 |
 | `workflow_status.md` | 1 | v6.10.1 批次输入行（第 650 行）改指归档路径 |
-| `reports/change-report-2026-12-30.html` | 1 | 第二部分（第 30 行）任务表链接改指归档路径 |
+| `reports/change-report-2026-12-30.html` | 1 | §1–§9（折叠区，原第二部分）任务表链接改指归档路径 |
 | `plans/README.md` | 1 | 目录约定表新增归档行 |
 | `CHANGELOG.md` | 1 | `[Unreleased]` 文档段追加归档句 |
 | `.agent/memory/{audit-history,change-index,decisions}.md` | 3 | 追加记录 |
