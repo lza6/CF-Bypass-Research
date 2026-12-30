@@ -691,5 +691,5 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 |---|---|---|---|---|
 | 扫描与台账 | `计划书/` 16 份逐文档判定：6 原件保留（D-07 维持）、backlog 保留、8 历史审计保留、1 份归档删除；`docs/`/`reports/`/根目录无计划类文档 | 审计报告落盘 | Done | `计划书/计划文档审计-20261230.md` |
 | 归档删除 | `计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 10/10 闭环）→ `plans/archive/plans-20261230/`（sha256 `7a4ba132…559e` 全等，mtime 保留），§14 补时点注记后删除 | 归档副本 + manifest | Done | `plans/archive/plans-20261230/archive-manifest.md` |
-| 引用解耦 | 总状态 §12/§13、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG [Unreleased] | 旧路径全仓 grep 0 命中 | Done | `7f9901f` |
+| 引用解耦 | 总状态 §12/§13、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG [Unreleased] | 旧路径命中全在 12 个记录文件（whitelist），无活引用（text-check no-dangling-refs） | Done | `7f9901f` |
 | 文档门禁 | `node scripts/validate-docs.mjs --coverage-json=coverage.json` 13 处一致；`ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs` OK | 见证据 | Done | `evidence/plan-doc-cleanup-2026-12-30.json` |

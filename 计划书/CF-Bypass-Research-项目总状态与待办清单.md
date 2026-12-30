@@ -462,7 +462,7 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 
 ## 15. 2026-12-30 终局计划文档审计与清理
 
-- **扫描**：`计划书/` 16 份 → 6 份 2026-12-16 原件保留（D-07 维持：删除门①台账仍含 12 未完成 / 34 部分完成 / 11 阻塞，②D-1/D-2/D-3/R-3/历史 key 改写/stealth 口径/captchas 许可仍开放）、`backlog-2026-12-12.md` 保留、8 份历史审计保留、1 份归档删除；`docs/`、`reports/`、根目录无计划类文档。
+- **扫描**：`计划书/` 16 份 → 6 份 2026-12-16 原件保留（D-07 维持：删除门①2026-12-16 台账快照仍含 12 未完成 / 34 部分完成 / 11 阻塞，②D-1/D-2/D-3/R-3/历史 key 改写/captchas 许可仍开放）、`backlog-2026-12-12.md` 保留、8 份历史审计保留、1 份归档删除；`docs/`、`reports/`、根目录无计划类文档；范围外 `git ls-files '*.md'` 命中 `captchas/aliyun/MOSS-号池集成-验收与缺口总表.md`（保留，含未闭环下一步）。
 - **归档删除**：`计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 10/10 已闭环，§11 无未决）→ `plans/archive/plans-20261230/v6.10.0发布摘要与发布计划.md`（sha256 `7a4ba132…559e`，mtime 保留）后删除；manifest 同目录。
 - **引用**：§12 第 444 行、§13 第 448 行、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG `[Unreleased]`。
 - **证据**：`计划书/计划文档审计-20261230.md`、`evidence/plan-doc-cleanup-2026-12-30.json`；validate-docs 13 处一致。

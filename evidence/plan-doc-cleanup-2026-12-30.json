@@ -1,6 +1,6 @@
 {
   "task_id": "plan-doc-cleanup-2026-12-30",
-  "generated_at": "2026-12-30T12:00:00+08:00",
+  "generated_at": "2026-12-30T11:44:00+08:00",
   "base_commit": "fbf258c",
   "archive_commit": "7f9901f",
   "bookkeeping_commit": "f969877",
@@ -12,14 +12,15 @@
     "plan_docs_dir_md": 16,
     "docs_md": 20,
     "reports_md": 15,
-    "plan_like_outside_plan_docs": 0,
+    "plan_like_outside_plan_docs": 1,
+    "plan_like_outside_hits": ["captchas/aliyun/MOSS-号池集成-验收与缺口总表.md（keep：含未闭环「三、下一步」D1 收码号池筛选；不在 计划书/ 清理范围）"],
     "kept_docs": 15,
     "deleted_docs": 1,
     "new_audit_report": 1
   },
   "documents": [
     {"doc": "计划书/CF-Bypass-Research-项目总状态与待办清单.md", "ledger_points": 57, "status_counts": {"真实完成": 31, "部分完成": 7, "未完成": 1, "文档滞后": 9, "无法验证": 2, "阻塞": 5, "不适用": 2, "需澄清": 0}, "verdict": "keep", "reason": "D-07：删除门①（未完成/部分/阻塞）与②（未决策项）不满足；唯一状态源"},
-    {"doc": "计划书/Turnstile交互参考的结果计划指南.md", "ledger_points": 36, "status_counts": {"真实完成": 25, "部分完成": 0, "未完成": 0, "文档滞后": 2, "无法验证": 2, "阻塞": 0, "不适用": 7, "需澄清": 0}, "verdict": "keep", "reason": "D-07；含未决阻塞项（真机 stealth 口径等）"},
+    {"doc": "计划书/Turnstile交互参考的结果计划指南.md", "ledger_points": 36, "status_counts": {"真实完成": 25, "部分完成": 0, "未完成": 0, "文档滞后": 2, "无法验证": 2, "阻塞": 0, "不适用": 7, "需澄清": 0}, "verdict": "keep", "reason": "D-07；台账 2 文档滞后（DOC2-P13/P32）+ 2 无法验证（DOC2-P28/P31），无 部分/未完成/阻塞"},
     {"doc": "计划书/下一步改进指南.md", "ledger_points": 56, "status_counts": {"真实完成": 30, "部分完成": 11, "未完成": 7, "文档滞后": 3, "无法验证": 0, "阻塞": 3, "不适用": 2, "需澄清": 0}, "verdict": "keep", "reason": "D-07；7 未完成 / 11 部分完成 / 3 阻塞"},
     {"doc": "计划书/前端性能审计与优化计划-20261212.md", "ledger_points": 24, "status_counts": {"真实完成": 17, "部分完成": 1, "未完成": 1, "文档滞后": 1, "无法验证": 1, "阻塞": 2, "不适用": 0, "需澄清": 1}, "verdict": "keep", "reason": "D-07；含未完成/部分/阻塞/需澄清"},
     {"doc": "计划书/站点前端架构与UIUX审查指南-20261212.md", "ledger_points": 30, "status_counts": {"真实完成": 17, "部分完成": 3, "未完成": 3, "文档滞后": 2, "无法验证": 2, "阻塞": 1, "不适用": 2, "需澄清": 0}, "verdict": "keep", "reason": "D-07；3 未完成 / 3 部分完成 / 1 阻塞"},
@@ -69,6 +70,8 @@
   "verification": {
     "validate_docs": {"cmd": "node scripts/validate-docs.mjs --coverage-json=coverage.json", "result": "13 处文档数字与事实源一致", "exit": 0},
     "check_acceptance": {"cmd": "ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs", "result": "check-acceptance OK: overall=passed, tracks=gate/ui/realcalls/e2e/review", "exit": 0},
+    "ci": {"52674690981": "success @ b7ee33f", "52701168581": "success @ 7044b6f"},
+    "review_round1_verify": "review round 1 re-ran run.py verify @ 7044b6f: exit 0, 1502 passed / 8 skipped, validate-docs 13, check-acceptance OK (.100x/review/findings.md)",
     "verify": {
       "cmd": "PATH=$PWD/.venv/Scripts:$PATH .venv/Scripts/python.exe run.py verify --skip-research-doctor",
       "exit": 0,
