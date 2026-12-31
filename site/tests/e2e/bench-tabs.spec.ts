@@ -10,13 +10,17 @@ test.describe("benchmark tabs (client view switcher)", () => {
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false");
 
-    const rows = page.locator(".bench-tabs [role=tabpanel] .bench-tabs__row");
+    const panel = page.locator(".bench-tabs [role=tabpanel]");
+    const rows = panel.locator(".bench-tabs__row");
     await expect(rows).toHaveCount(4);
+    await expect(panel).toContainText("18.43 s");
 
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "false");
     await expect(rows).toHaveCount(3);
+    await expect(panel).toContainText("Python 测试");
+    await expect(panel).toContainText("1510");
     const panelId = await tabs.nth(1).getAttribute("aria-controls");
     expect(panelId, "active tab must control the rendered panel").toBeTruthy();
     await expect(page.locator(`[role=tabpanel][id="${panelId}"]`)).toBeVisible();
@@ -49,7 +53,39 @@ test.describe("benchmark tabs (client view switcher)", () => {
     const page = await context.newPage();
     await page.goto("/benchmarks/", { waitUntil: "load" });
     await expect(page.locator(".bench-tabs")).toHaveCount(0);
-    await expect(page.locator("figure svg[role=img]").first()).toBeVisible();
+    const figure = page
+      .locator("figure", { has: page.locator('svg[role="img"]') })
+      .first();
+    await expect(figure).toBeVisible();
+    await expect(figure.locator("figcaption")).toHaveText(
+      "求解延迟（秒，数值越低越好）",
+    );
+    await expect(figure.locator("svg")).toContainText("18.43 s");
     await context.close();
+  });
+
+  test("chunk fetch failure keeps the static chart fallback", async ({
+    page,
+  }) => {
+    await page.goto("/benchmarks/", { waitUntil: "networkidle" });
+    await expect(page.locator(".bench-tabs")).toBeVisible({ timeout: 8000 });
+    const chunkUrl = await page.evaluate(async () => {
+      const urls = performance
+        .getEntriesByType("resource")
+        .map((entry) => entry.name);
+      for (const url of urls) {
+        if (!url.endsWith(".js")) continue;
+        const text = await fetch(url)
+          .then((response) => (response.ok ? response.text() : ""))
+          .catch(() => "");
+        if (text.includes("bench-tabs")) return url;
+      }
+      return null;
+    });
+    expect(chunkUrl, "dynamic BenchTabs chunk must be discoverable").toBeTruthy();
+    await page.route(chunkUrl as string, (route) => route.abort());
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".bench-tabs")).toHaveCount(0);
+    await expect(page.locator('figure svg[role="img"]').first()).toBeVisible();
   });
 });

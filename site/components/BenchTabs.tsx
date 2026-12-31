@@ -91,11 +91,12 @@ export default function BenchTabs({
             </m.button>
           ))}
         </div>
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           <m.div
             key={current.id}
             className="bench-tabs__panel"
             role="tabpanel"
+            tabIndex={0}
             id={`${base}-panel-${currentIndex}`}
             aria-labelledby={`${base}-tab-${currentIndex}`}
             exit={{ opacity: 0, y: -6 }}
@@ -110,7 +111,7 @@ export default function BenchTabs({
                   <span className="bench-tabs__track" aria-hidden="true">
                     <m.span
                       className="bench-tabs__fill"
-                      initial={false}
+                      initial={reduce ? false : { scaleX: 0 }}
                       animate={{ scaleX: item.value / max }}
                       transition={
                         reduce

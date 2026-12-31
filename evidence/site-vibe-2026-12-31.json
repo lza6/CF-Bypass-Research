@@ -1,0 +1,157 @@
+{
+  "task_id": "site-vibe-2026-12-31",
+  "status": "completed",
+  "timestamp": "2026-12-31T15:16:29.472Z",
+  "baseline": {
+    "commit": "2683b3f",
+    "note": "Vibe UI/UX 指南 P1–P6（计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md v2.0）"
+  },
+  "code_commits": [
+    "a0dd771",
+    "716800f"
+  ],
+  "files_changed": [
+    "site/app/globals.css",
+    "site/app/sitemap.ts",
+    "site/components/BenchTabs.tsx (new)",
+    "site/components/BenchTabsShell.tsx (new)",
+    "site/components/Related.tsx (new)",
+    "site/components/pages/Benchmarks.tsx",
+    "site/components/pages/How.tsx",
+    "site/components/pages/Docs.tsx",
+    "site/components/pages/Security.tsx",
+    "site/components/pages/Changelog.tsx",
+    "site/seo/keywords.json",
+    "site/package.json",
+    "site/package-lock.json",
+    "site/tests/e2e/bench-tabs.spec.ts (new)",
+    "计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md"
+  ],
+  "commands_executed": [
+    {
+      "cmd": "npx tsc --noEmit",
+      "exit_code": 0,
+      "raw_output_tail": "clean"
+    },
+    {
+      "cmd": "npm run lint",
+      "exit_code": 0,
+      "raw_output_tail": "eslint . (clean)"
+    },
+    {
+      "cmd": "npm run test:content",
+      "exit_code": 0,
+      "raw_output_tail": "pass 24 / fail 0"
+    },
+    {
+      "cmd": "npm run test:tokens",
+      "exit_code": 0,
+      "raw_output_tail": "token check OK: 42 files scanned, 0 hardcoded colors"
+    },
+    {
+      "cmd": "npm run test:contrast",
+      "exit_code": 0,
+      "raw_output_tail": "contrast OK (dark 11.83/11.17, light 5.05/5.42)"
+    },
+    {
+      "cmd": "npm run test:seo",
+      "exit_code": 0,
+      "raw_output_tail": "SEO freshness OK: 25 rows, reviewed 0 days ago (limit 120)"
+    },
+    {
+      "cmd": "NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1 npm run build",
+      "exit_code": 0,
+      "raw_output_tail": "check-out OK: 12 indexable pages, 2 noindex, 404 noindex, OG 1200x630"
+    },
+    {
+      "cmd": "npm run csp && npm run verify:csp",
+      "exit_code": 0,
+      "raw_output_tail": "CSP OK: 17 html files, 18 hashes, cache rules OK"
+    },
+    {
+      "cmd": "npm run test:bundle",
+      "exit_code": 0,
+      "raw_output_tail": "bundle OK: max route 144247/155000, three 243420/266240, css 8050/12000, fonts 71580/90000, all-chunk 472839"
+    },
+    {
+      "cmd": "npm run verify:site",
+      "exit_code": 0,
+      "raw_output_tail": "routes checked: 14; axe violations: 0; reduced-motion static canvas 0; webgl-disabled static"
+    },
+    {
+      "cmd": "npm run test:e2e",
+      "exit_code": 0,
+      "raw_output_tail": "58 passed (1.5m)"
+    },
+    {
+      "cmd": "npm run test:matrix",
+      "exit_code": 0,
+      "raw_output_tail": "button-matrix: controls=6 failures=0"
+    },
+    {
+      "cmd": "npm run lighthouse",
+      "exit_code": 0,
+      "raw_output_tail": "All results processed: desktop 100/100/100/100 both pages, LCP 0.3-0.4s, TBT 20-40ms, CLS 0"
+    },
+    {
+      "cmd": "npm run lighthouse:mobile",
+      "exit_code": 0,
+      "raw_output_tail": "mobile 98-99 / 100 / 100 / 100, LCP 1.2-1.3s, TBT 130-170ms, CLS 0"
+    },
+    {
+      "cmd": "node scripts/ui-shots.mjs http://127.0.0.1:3100 <root>/plans/证据/site-v2-2026-12-31",
+      "exit_code": 0,
+      "raw_output_tail": "ui-shots: 132 images, failures=0"
+    },
+    {
+      "cmd": "npm run test:load",
+      "exit_code": 0,
+      "raw_output_tail": "6000 requests / 32 concurrency: 0 errors, 1661 rps, p95 30.04ms, p99 36.73ms"
+    },
+    {
+      "cmd": "npm run test:basepath",
+      "exit_code": 0,
+      "raw_output_tail": "basepath-check: pages=14 links=30 failures=0"
+    },
+    {
+      "cmd": "uv run python scripts/review_diff.py --paths site --base 2683b3f --out evidence/code-review-site-2026-12-31.md --effort medium --timeout 1800",
+      "exit_code": 0,
+      "raw_output_tail": "VERDICT: PASS (0 P0/P1, 8 P2)"
+    }
+  ],
+  "tests": {
+    "e2e_local": 58,
+    "content": 24,
+    "axe_violations": 0,
+    "lighthouse_desktop": "100/100/100/100 x2",
+    "lighthouse_mobile": "98-99/100/100/100",
+    "ui_shots": 132,
+    "load": {
+      "requests": 6000,
+      "errors": 0,
+      "rps": 1661,
+      "p95": 30.04,
+      "p99": 36.73
+    }
+  },
+  "artifacts": [
+    "plans/证据/site-v2-2026-12-31/ (132 jpg)",
+    "evidence/button-matrix-2026-12-31.json",
+    "evidence/site-loadtest-2026-12-31.json",
+    "plans/证据/ui-v1/site-verify.json",
+    "plans/证据/ui-v1/basepath-check.json",
+    "evidence/code-review-site-2026-12-31.md (r1)",
+    "reports/release-site-2026-12-31.md"
+  ],
+  "pending_after_deploy": [
+    "gh-pages deploy",
+    "live-e2e",
+    "site-http-matrix",
+    "acceptance sign-off"
+  ],
+  "limitations": [
+    "npm audit endpoint unavailable on npmmirror registry; deps pinned exact (motion@15.1.0 -> framer-motion@15.1.0)",
+    "一次 e2e 重跑出现 1 skipped（既有 tier !== \"full\" 环境条件跳过，重跑 58/58）",
+    "两次压测 rps 2274 vs 1661 为机器负载波动"
+  ]
+}

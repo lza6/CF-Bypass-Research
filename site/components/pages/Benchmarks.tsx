@@ -21,6 +21,11 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     byId("tests.go"),
     byId("findings.total"),
   ].filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const latencyItems = latency.map((b) => ({
+    label: b.label[locale],
+    value: b.valueMax ?? b.value,
+    display: formatValue(b, locale),
+  }));
   const tabs = [
     {
       id: "latency",
@@ -28,11 +33,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
         locale === "zh"
           ? "求解延迟（秒，越低越好）"
           : "Solve latency (seconds, lower is better)",
-      items: latency.map((b) => ({
-        label: b.label[locale],
-        value: b.valueMax ?? b.value,
-        display: formatValue(b, locale),
-      })),
+      items: latencyItems,
     },
     {
       id: "scale",
@@ -79,11 +80,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                   ? "求解延迟（秒，数值越低越好）"
                   : "Solve latency (seconds, lower is better)"
               }
-              fallbackItems={latency.map((b) => ({
-                label: b.label[locale],
-                value: b.valueMax ?? b.value,
-                display: formatValue(b, locale),
-              }))}
+              fallbackItems={latencyItems}
             />
           </Card>
         </div>
