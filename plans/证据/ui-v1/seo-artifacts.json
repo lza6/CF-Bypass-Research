@@ -1,7 +1,7 @@
 {
-  "measuredAt": "2026-12-30",
-  "siteUrl": "https://ci.cf-solver.dev/CF-Bypass-Research",
-  "placeholder": false,
+  "measuredAt": "2026-12-31",
+  "siteUrl": "http://localhost:3000",
+  "placeholder": true,
   "indexable": [
     "/",
     "/how-it-works/",

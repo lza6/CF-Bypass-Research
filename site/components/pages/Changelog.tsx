@@ -2,6 +2,7 @@ import { DICT, type Locale } from '@/content/site';
 import { breadcrumb } from '@/lib/jsonld';
 import JsonLd from '@/components/JsonLd';
 import { Card, Section } from '@/components/ui';
+import Related from '@/components/Related';
 
 export default function Changelog({ locale }: { locale: Locale }) {
   const d = DICT[locale];
@@ -19,6 +20,7 @@ export default function Changelog({ locale }: { locale: Locale }) {
           ))}
         </div>
       </Section>
+      <Related locale={locale} page="changelog" />
     </>
   );
 }

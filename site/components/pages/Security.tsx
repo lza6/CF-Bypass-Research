@@ -3,6 +3,7 @@ import { withBasePath } from "@/lib/paths";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import { Card, Notice, Section } from "@/components/ui";
+import Related from "@/components/Related";
 
 export default function Security({ locale }: { locale: Locale }) {
   const d = DICT[locale];
@@ -30,6 +31,7 @@ export default function Security({ locale }: { locale: Locale }) {
           </a>
         </p>
       </Section>
+      <Related locale={locale} page="security" />
     </>
   );
 }

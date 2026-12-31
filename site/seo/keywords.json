@@ -1,7 +1,10 @@
 {
-  "lastReviewed": "2026-12-12",
+  "lastReviewed": "2026-12-31",
   "reviewIntervalDays": 120,
-  "locales": ["zh", "en"],
+  "locales": [
+    "zh",
+    "en"
+  ],
   "rows": [
     {
       "tier": "head",
@@ -146,6 +149,62 @@
       "intent": "support",
       "page": "/docs/",
       "placement": "H2, code"
+    },
+    {
+      "tier": "body",
+      "zh": "cloudflare 403 解决",
+      "en": "cloudflare 403 fix",
+      "intent": "support",
+      "page": "/how-it-works/",
+      "placement": "FAQ"
+    },
+    {
+      "tier": "body",
+      "zh": "5 秒盾 原理",
+      "en": "cloudflare 5 second challenge",
+      "intent": "technical",
+      "page": "/how-it-works/",
+      "placement": "H2, mechanism"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "playwright 过盾",
+      "en": "playwright cloudflare bypass",
+      "intent": "technical",
+      "page": "/how-it-works/",
+      "placement": "H2, comparison"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "自建 Cloudflare 求解器",
+      "en": "self-hosted cloudflare solver",
+      "intent": "integration",
+      "page": "/docs/",
+      "placement": "H2, code"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "求解器 基准 方法",
+      "en": "cloudflare solver benchmark methodology",
+      "intent": "research",
+      "page": "/benchmarks/",
+      "placement": "H2, data table"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "授权 安全测试 边界",
+      "en": "authorized testing scope",
+      "intent": "support",
+      "page": "/security/",
+      "placement": "H2, policy"
+    },
+    {
+      "tier": "long-tail",
+      "zh": "cloudflare 求解器 更新日志",
+      "en": "cloudflare solver changelog",
+      "intent": "support",
+      "page": "/changelog/",
+      "placement": "H1, meta"
     }
   ]
 }

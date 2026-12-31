@@ -3,26 +3,26 @@
 :root {
   /* OKLCH keeps gradient/color-mix interpolation out of the sRGB grey band;
      values round-trip to the original hexes exactly (per-channel delta 0). */
-  --bg: oklch(0.1343 0.0122 264.7);
-  --surface: oklch(0.1771 0.0204 261.9);
-  --surface-2: oklch(0.2160 0.0266 258.3);
-  --line: oklch(0.3046 0.0363 253.7);
-  --ink: oklch(0.9549 0.0120 248.0);
-  --muted: oklch(0.7502 0.0333 251.2);
-  --primary: oklch(0.8281 0.1352 174.6);
-  --secondary: oklch(0.7090 0.1592 293.5);
+  --bg: oklch(0.1380 0.0100 250.0);
+  --surface: oklch(0.1820 0.0140 250.0);
+  --surface-2: oklch(0.2220 0.0180 248.0);
+  --line: oklch(0.3100 0.0220 247.0);
+  --ink: oklch(0.9560 0.0080 240.0);
+  --muted: oklch(0.7450 0.0250 245.0);
+  --primary: oklch(0.8340 0.1450 82.0);
+  --secondary: oklch(0.7600 0.1250 215.0);
   --success: oklch(0.8003 0.1821 151.7);
-  --warning: oklch(0.8369 0.1644 84.4);
+  --warning: oklch(0.7700 0.1500 52.0);
   --danger: oklch(0.7192 0.1690 13.4);
-  --info: oklch(0.7137 0.1434 254.6);
-  --on-primary: oklch(0.1670 0.0231 174.3);
+  --info: oklch(0.7100 0.1600 260.0);
+  --on-primary: oklch(0.1800 0.0300 82.0);
   --shadow: 0 18px 60px rgb(0 0 0 / 0.35);
   --glow-primary: color-mix(in oklch, var(--primary) 35%, transparent);
   --glow-secondary: color-mix(in oklch, var(--secondary) 30%, transparent);
   --radius: var(--radius-lg);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -40,16 +40,16 @@
 }
 
 html[data-theme="light"] {
-  --bg: oklch(0.9750 0.0062 255.5);
+  --bg: oklch(0.9760 0.0050 85.0);
   --surface: oklch(1.0000 0.0000 89.9);
-  --surface-2: oklch(0.9594 0.0108 256.7);
-  --line: oklch(0.9019 0.0203 250.4);
-  --ink: oklch(0.1831 0.0309 263.4);
-  --muted: oklch(0.5216 0.0358 252.9);
-  --primary: oklch(0.5341 0.0974 176.2);
-  --secondary: oklch(0.5356 0.2153 287.5);
+  --surface-2: oklch(0.9600 0.0080 85.0);
+  --line: oklch(0.9000 0.0120 85.0);
+  --ink: oklch(0.1900 0.0180 260.0);
+  --muted: oklch(0.5200 0.0250 250.0);
+  --primary: oklch(0.5300 0.1150 70.0);
+  --secondary: oklch(0.5100 0.1300 225.0);
   --success: oklch(0.5273 0.1371 150.1);
-  --warning: oklch(0.5538 0.1207 66.4);
+  --warning: oklch(0.5400 0.1400 45.0);
   --danger: oklch(0.5143 0.1978 16.9);
   --info: oklch(0.4882 0.2172 264.4);
   --on-primary: oklch(1.0000 0.0000 89.9);
@@ -438,3 +438,33 @@ tr.is-linked td:first-child { box-shadow: inset 2px 0 0 var(--primary); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* BenchTabs — client-only interactive view switcher over the benchmark chart. */
+.bench-tabs { display: grid; gap: var(--space-3); }
+.bench-tabs__list { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.bench-tabs__tab {
+  min-height: 44px; padding: 10px 12px; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.bench-tabs__tab:hover { color: var(--ink); }
+.bench-tabs__tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+.bench-tabs__panel { display: grid; gap: 10px; animation: fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bench-tabs__bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bench-tabs__row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.bench-tabs__label { color: var(--muted); overflow-wrap: anywhere; }
+.bench-tabs__track { display: block; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bench-tabs__fill {
+  display: block; height: 100%; width: 100%; border-radius: 999px; transform-origin: left center;
+  background: linear-gradient(90deg, var(--primary), color-mix(in oklch, var(--secondary) 65%, var(--primary)));
+}
+.bench-tabs__value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+@media (max-width: 480px) {
+  .bench-tabs__row { grid-template-columns: 1fr auto; }
+  .bench-tabs__track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Related — internal-link block shared by subpages. */
+.related__title { margin: 0 0 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.related__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.related__list a { display: inline-block; padding: 10px 0; }

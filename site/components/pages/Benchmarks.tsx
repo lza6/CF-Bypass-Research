@@ -3,23 +3,44 @@ import { withBasePath } from "@/lib/paths";
 import { BENCHMARKS, formatValue, sourceUrl } from "@/data/benchmarks";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
-import BarChart from "@/components/BarChart";
+import BenchTabsShell from "@/components/BenchTabsShell";
+import Related from "@/components/Related";
 import { Card, Notice, Section, TableWrap } from "@/components/ui";
 
 export default function Benchmarks({ locale }: { locale: Locale }) {
   const d = DICT[locale];
-  const chart = [
-    BENCHMARKS.find((b) => b.id === "solve.cfsolve.same-site"),
-    BENCHMARKS.find((b) => b.id === "solve.camoufox.same-site"),
-    BENCHMARKS.find((b) => b.id === "route.auto.no-shield"),
-    BENCHMARKS.find((b) => b.id === "turnstile.official"),
-  ]
-    .filter((b): b is NonNullable<typeof b> => Boolean(b))
-    .map((b) => ({
-      label: b.label[locale],
-      value: b.valueMax ?? b.value,
-      display: formatValue(b, locale),
-    }));
+  const byId = (id: string) => BENCHMARKS.find((b) => b.id === id);
+  const latency = [
+    byId("solve.cfsolve.same-site"),
+    byId("solve.camoufox.same-site"),
+    byId("turnstile.official"),
+    byId("route.auto.no-shield"),
+  ].filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const scale = [
+    byId("tests.python"),
+    byId("tests.go"),
+    byId("findings.total"),
+  ].filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const tabs = [
+    {
+      id: "latency",
+      label: locale === "zh" ? "求解延迟（秒）" : "Solve latency (seconds)",
+      items: latency.map((b) => ({
+        label: b.label[locale],
+        value: b.valueMax ?? b.value,
+        display: formatValue(b, locale),
+      })),
+    },
+    {
+      id: "scale",
+      label: locale === "zh" ? "工程规模（项）" : "Engineering scale (count)",
+      items: scale.map((b) => ({
+        label: b.label[locale],
+        value: b.value,
+        display: formatValue(b, locale),
+      })),
+    },
+  ];
 
   return (
     <>
@@ -43,13 +64,23 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
           </Card>
           <Card>
             <h3>{d.benchmarks.chartTitle}</h3>
-            <BarChart
-              items={chart}
+            <BenchTabsShell
+              tabs={tabs}
               title={
+                locale === "zh"
+                  ? "基准数据视图切换"
+                  : "Benchmark data view switcher"
+              }
+              fallbackTitle={
                 locale === "zh"
                   ? "求解延迟（秒，数值越低越好）"
                   : "Solve latency (seconds, lower is better)"
               }
+              fallbackItems={latency.map((b) => ({
+                label: b.label[locale],
+                value: b.valueMax ?? b.value,
+                display: formatValue(b, locale),
+              }))}
             />
           </Card>
         </div>
@@ -112,6 +143,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
           </ul>
         </Notice>
       </Section>
+      <Related locale={locale} page="benchmarks" />
     </>
   );
 }

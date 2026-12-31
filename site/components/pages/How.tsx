@@ -4,6 +4,7 @@ import JsonLd from '@/components/JsonLd';
 import CodeBlock from '@/components/CodeBlock';
 import Reveal from '@/components/Reveal';
 import { Card, Section } from '@/components/ui';
+import Related from '@/components/Related';
 
 const AUTO = `curl -X POST http://127.0.0.1:8878/solve \\
   -H "Authorization: Bearer $TOKEN" \\
@@ -39,6 +40,7 @@ export default function How({ locale }: { locale: Locale }) {
           <CodeBlock code={TURNSTILE} label="turnstile" copyLabel={locale === 'zh' ? '复制' : 'Copy'} copiedLabel={locale === 'zh' ? '已复制' : 'Copied'} failedLabel={locale === 'zh' ? '复制失败' : 'Copy failed'} />
         </div>
       </Section>
+      <Related locale={locale} page="how" />
     </>
   );
 }

@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-30T01:13:14.756Z",
+  "generatedAt": "2026-12-31T14:17:48.827Z",
   "pages": [
     {
       "route": "/",
@@ -19,7 +19,7 @@
       "route": "/benchmarks/",
       "url": "http://127.0.0.1:3103/CF-Bypass-Research/benchmarks/",
       "status": 200,
-      "links": 18
+      "links": 19
     },
     {
       "route": "/docs/",
@@ -61,7 +61,7 @@
       "route": "/en/benchmarks/",
       "url": "http://127.0.0.1:3103/CF-Bypass-Research/en/benchmarks/",
       "status": 200,
-      "links": 18
+      "links": 19
     },
     {
       "route": "/en/docs/",
@@ -94,7 +94,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/3hdf82kp1f-ce.css",
+      "href": "/CF-Bypass-Research/_next/static/chunks/1z5eqks90oj3q.css",
       "status": 200
     },
     {
@@ -118,7 +118,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/3qfy96eoyh-ek.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/1ua2kfq9s-me6.js",
       "status": 200
     },
     {
@@ -178,6 +178,10 @@
       "status": 200
     },
     {
+      "href": "/CF-Bypass-Research/_next/static/chunks/1ul-1i3ofvhkk.js",
+      "status": 200
+    },
+    {
       "href": "/CF-Bypass-Research/en/benchmarks/",
       "status": 200
     },
@@ -217,13 +221,13 @@
     "url": "http://127.0.0.1:3103/CF-Bypass-Research/does-not-exist-check/",
     "status": 404,
     "hrefs": [
-      "/CF-Bypass-Research/_next/static/chunks/3hdf82kp1f-ce.css",
+      "/CF-Bypass-Research/_next/static/chunks/1z5eqks90oj3q.css",
       "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js",
       "/CF-Bypass-Research/_next/static/chunks/40wec9cq5kuxs.js",
       "/CF-Bypass-Research/_next/static/chunks/23e6jep2anmtk.js",
       "/CF-Bypass-Research/_next/static/chunks/2dgomwkxu2e4v.js",
       "/CF-Bypass-Research/_next/static/chunks/turbopack-31a7019egelp3.js",
-      "/CF-Bypass-Research/_next/static/chunks/1tuklb3whi74d.js",
+      "/CF-Bypass-Research/_next/static/chunks/309ff1hio48io.js",
       "/CF-Bypass-Research/_next/static/chunks/0cz1d0mv5g_q7.js",
       "/CF-Bypass-Research/",
       "/CF-Bypass-Research/how-it-works/",
@@ -235,5 +239,5 @@
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-30T01:13:15.295Z"
+  "measuredAt": "2026-12-31T14:17:49.448Z"
 }

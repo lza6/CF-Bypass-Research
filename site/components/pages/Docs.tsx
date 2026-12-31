@@ -4,6 +4,7 @@ import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
 import CodeBlock from "@/components/CodeBlock";
 import { Section, TableWrap } from "@/components/ui";
+import Related from "@/components/Related";
 
 export default function Docs({ locale }: { locale: Locale }) {
   const d = DICT[locale];
@@ -70,6 +71,7 @@ export default function Docs({ locale }: { locale: Locale }) {
           ))}
         </ul>
       </Section>
+      <Related locale={locale} page="docs" />
     </>
   );
 }

@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         languages: {
           'zh-CN': `${SITE_URL}${PAGES[route.key].zh}`,
           en: `${SITE_URL}${PAGES[route.key].en}`,
+          'x-default': `${SITE_URL}${PAGES[route.key].zh}`,
         },
       },
     }));
