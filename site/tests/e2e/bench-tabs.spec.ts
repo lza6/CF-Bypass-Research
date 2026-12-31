@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { BENCHMARKS, formatValue } from "../../data/benchmarks";
+
+const solveRow = BENCHMARKS.find((b) => b.id === "solve.cfsolve.same-site");
+const pyTests = BENCHMARKS.find((b) => b.id === "tests.python");
+if (!solveRow || !pyTests) throw new Error("benchmark fixture ids missing");
 
 test.describe("benchmark tabs (client view switcher)", () => {
   test("clicking a tab switches the panel and ARIA state", async ({ page }) => {
@@ -13,7 +18,7 @@ test.describe("benchmark tabs (client view switcher)", () => {
     const panel = page.locator(".bench-tabs [role=tabpanel]");
     const rows = panel.locator(".bench-tabs__row");
     await expect(rows).toHaveCount(4);
-    await expect(panel).toContainText("18.43 s");
+    await expect(panel).toContainText(formatValue(solveRow, "zh"));
 
     // Ratio scale: the fastest row (0.55 s) fills the bar, the slow pair stays
     // small (0.55 / 18.43 ≈ 0.030) instead of a misleadingly long bar.
@@ -37,8 +42,8 @@ test.describe("benchmark tabs (client view switcher)", () => {
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "false");
     await expect(rows).toHaveCount(3);
-    await expect(panel).toContainText("Python 测试");
-    await expect(panel).toContainText("1510");
+    await expect(panel).toContainText(pyTests.label.zh);
+    await expect(panel).toContainText(formatValue(pyTests, "zh"));
     // Log scale: 60 and 54 must stay readable around ~0.55 (log10 ratio) —
     // the old linear-to-max ramp crushed both into the same 5% stub.
     await expect

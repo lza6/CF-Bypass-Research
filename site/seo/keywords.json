@@ -16,7 +16,7 @@
     },
     {
       "tier": "head",
-      "zh": "CF 挑战求解",
+      "zh": "挑战 求解",
       "en": "Cloudflare challenge solver",
       "intent": "commercial",
       "page": "/",
@@ -24,7 +24,7 @@
     },
     {
       "tier": "head",
-      "zh": "cf_clearance 获取",
+      "zh": "cf_clearance cookie",
       "en": "cf_clearance cookie",
       "intent": "technical",
       "page": "/how-it-works/",
@@ -32,7 +32,7 @@
     },
     {
       "tier": "body",
-      "zh": "盾类型 检测",
+      "zh": "盾的类型 检测",
       "en": "detect shield type",
       "intent": "technical",
       "page": "/how-it-works/",
@@ -64,7 +64,7 @@
     },
     {
       "tier": "body",
-      "zh": "无头浏览器 过盾",
+      "zh": "无头环境",
       "en": "headless browser Cloudflare",
       "intent": "comparison",
       "page": "/how-it-works/",
@@ -80,16 +80,16 @@
     },
     {
       "tier": "long-tail",
-      "zh": "纯协议 过盾 耗时",
-      "en": "pure protocol solver benchmark",
+      "zh": "纯协议 过盾",
+      "en": "solver benchmark data table",
       "intent": "research",
       "page": "/benchmarks/",
       "placement": "H2, data table"
     },
     {
       "tier": "long-tail",
-      "zh": "cf_clearance 多久过期",
-      "en": "cf_clearance expiry",
+      "zh": "cf_clearance 成对",
+      "en": "cf_clearance UA pair",
       "intent": "support",
       "page": "/how-it-works/",
       "placement": "FAQ"
@@ -112,7 +112,7 @@
     },
     {
       "tier": "body",
-      "zh": "Cloudflare 机器人管理识别",
+      "zh": "bot management 识别",
       "en": "cloudflare bot management",
       "intent": "technical",
       "page": "/how-it-works/",
@@ -131,7 +131,7 @@
       "zh": "curl_cffi ja3 指纹",
       "en": "curl_cffi ja3 fingerprint",
       "intent": "research",
-      "page": "/benchmarks/",
+      "page": "/how-it-works/",
       "placement": "H2, data table"
     },
     {
@@ -152,7 +152,7 @@
     },
     {
       "tier": "body",
-      "zh": "cloudflare 403 解决",
+      "zh": "静默 403",
       "en": "cloudflare 403 fix",
       "intent": "support",
       "page": "/how-it-works/",
@@ -160,8 +160,8 @@
     },
     {
       "tier": "body",
-      "zh": "5 秒盾 原理",
-      "en": "cloudflare 5 second challenge",
+      "zh": "失败模式",
+      "en": "failure modes",
       "intent": "technical",
       "page": "/how-it-works/",
       "placement": "H2, mechanism"
@@ -176,8 +176,8 @@
     },
     {
       "tier": "long-tail",
-      "zh": "自建 Cloudflare 求解器",
-      "en": "self-hosted cloudflare solver",
+      "zh": "快速开始 API",
+      "en": "quickstart api",
       "intent": "integration",
       "page": "/docs/",
       "placement": "H2, code"
@@ -185,22 +185,22 @@
     {
       "tier": "long-tail",
       "zh": "实测数据 日期 条件 来源",
-      "en": "measured data date conditions source",
+      "en": "dated conditioned data source",
       "intent": "research",
       "page": "/benchmarks/",
       "placement": "H2, data table"
     },
     {
       "tier": "long-tail",
-      "zh": "授权 安全测试 边界",
-      "en": "authorized testing scope",
+      "zh": "授权 边界",
+      "en": "authorized testing boundary",
       "intent": "support",
       "page": "/security/",
       "placement": "H2, policy"
     },
     {
       "tier": "long-tail",
-      "zh": "cloudflare 求解器 更新日志",
+      "zh": "版本记录",
       "en": "cloudflare solver changelog",
       "intent": "support",
       "page": "/changelog/",

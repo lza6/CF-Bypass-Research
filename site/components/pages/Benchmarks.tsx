@@ -36,7 +36,8 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     label: b.label[locale],
     display: formatValue(b, locale),
     // Log scale: mapping linearly to the max crushed 60 vs 54 into one 5% stub.
-    weight: Math.log10(scaleValues[index]) / Math.log10(scaleMax),
+    weight:
+      scaleMax > 1 ? Math.log10(scaleValues[index]) / Math.log10(scaleMax) : 1,
   }));
   const tabs = [
     {

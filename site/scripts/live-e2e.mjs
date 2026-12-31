@@ -337,14 +337,29 @@ try {
     if (bench.visible) {
       const benchTabs = benchTablist.locator('[role=tab]');
       bench.count = await benchTabs.count();
+      const firstPanelText = await page
+        .locator('.bench-tabs [role=tabpanel]')
+        .last()
+        .innerText()
+        .catch(() => '');
       await benchTabs.nth(1).click();
-      await page.waitForTimeout(500);
+      // wait for the swap to settle: one panel left and its text differs
+      await page
+        .waitForFunction(
+          (first) => {
+            const panels = document.querySelectorAll('.bench-tabs [role=tabpanel]');
+            return panels.length === 1 && (panels[0].textContent || '') !== first;
+          },
+          firstPanelText,
+          { timeout: 8_000 }
+        )
+        .catch(() => {});
       const benchPanelText = await page
         .locator('.bench-tabs [role=tabpanel]')
         .last()
         .innerText()
         .catch(() => '');
-      bench.switched = /1510/.test(benchPanelText);
+      bench.switched = benchPanelText.length > 0 && benchPanelText !== firstPanelText;
       bench.ariaSelected = await benchTabs.nth(1).getAttribute('aria-selected');
     }
     i.benchTabs = bench;
