@@ -46,11 +46,40 @@ test.describe("benchmark tabs (client view switcher)", () => {
     await expect(tabs.nth(0)).toBeFocused();
   });
 
-  test("without JavaScript the static chart fallback is still shown", async ({
-    browser,
+  test("chunk fetch failure keeps the static chart fallback", async ({
+    page,
   }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
+    await page.goto("/benchmarks/", { waitUntil: "networkidle" });
+    await expect(page.locator(".bench-tabs")).toBeVisible({ timeout: 8000 });
+    // "bench-tabs__bars" exists only in the BenchTabs chunk (the shell chunk
+    // carries just the console.warn text), so content is the reliable marker —
+    // Next injects a <script> tag for async chunks, so document.scripts cannot
+    // tell initial scripts from lazily-loaded ones.
+    const chunkUrl = await page.evaluate(async () => {
+      const urls = performance
+        .getEntriesByType("resource")
+        .map((entry) => entry.name);
+      for (const url of urls) {
+        if (!url.endsWith(".js")) continue;
+        const text = await fetch(url)
+          .then((response) => (response.ok ? response.text() : ""))
+          .catch(() => "");
+        if (text.includes("bench-tabs__bars")) return url;
+      }
+      return null;
+    });
+    expect(chunkUrl, "dynamic BenchTabs chunk must be discoverable").toBeTruthy();
+    await page.route(chunkUrl as string, (route) => route.abort());
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".bench-tabs")).toHaveCount(0);
+    await expect(page.locator('figure svg[role="img"]').first()).toBeVisible();
+  });
+});
+
+test.describe("benchmark tabs without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("static chart fallback is still shown", async ({ page }) => {
     await page.goto("/benchmarks/", { waitUntil: "load" });
     await expect(page.locator(".bench-tabs")).toHaveCount(0);
     const figure = page
@@ -61,31 +90,5 @@ test.describe("benchmark tabs (client view switcher)", () => {
       "求解延迟（秒，数值越低越好）",
     );
     await expect(figure.locator("svg")).toContainText("18.43 s");
-    await context.close();
-  });
-
-  test("chunk fetch failure keeps the static chart fallback", async ({
-    page,
-  }) => {
-    await page.goto("/benchmarks/", { waitUntil: "networkidle" });
-    await expect(page.locator(".bench-tabs")).toBeVisible({ timeout: 8000 });
-    const chunkUrl = await page.evaluate(async () => {
-      const urls = performance
-        .getEntriesByType("resource")
-        .map((entry) => entry.name);
-      for (const url of urls) {
-        if (!url.endsWith(".js")) continue;
-        const text = await fetch(url)
-          .then((response) => (response.ok ? response.text() : ""))
-          .catch(() => "");
-        if (text.includes("bench-tabs")) return url;
-      }
-      return null;
-    });
-    expect(chunkUrl, "dynamic BenchTabs chunk must be discoverable").toBeTruthy();
-    await page.route(chunkUrl as string, (route) => route.abort());
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator(".bench-tabs")).toHaveCount(0);
-    await expect(page.locator('figure svg[role="img"]').first()).toBeVisible();
   });
 });

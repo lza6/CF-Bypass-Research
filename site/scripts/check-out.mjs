@@ -117,6 +117,13 @@ if (!existsSync(sitemapPath)) {
   }
   if (locs.some((loc) => /\/styleguide\/?$/.test(new URL(loc).pathname))) fail('sitemap must not include /styleguide/');
   if (!xml.includes('<lastmod>')) fail('sitemap has no lastmod values');
+  for (const block of xml.split('<url>').slice(1)) {
+    for (const lang of ['zh-CN', 'en', 'x-default']) {
+      if (!block.includes(`hreflang="${lang}"`)) {
+        fail(`sitemap entry is missing hreflang ${lang}`);
+      }
+    }
+  }
 }
 
 // --- llms.txt mirrors the indexable surface and machine-readable entrypoints ---

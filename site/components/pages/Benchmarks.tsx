@@ -21,10 +21,20 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     byId("tests.go"),
     byId("findings.total"),
   ].filter((b): b is NonNullable<typeof b> => Boolean(b));
-  const latencyItems = latency.map((b) => ({
+  const latencyValues = latency.map((b) => b.valueMax ?? b.value);
+  const latencyMax = Math.max(1, ...latencyValues);
+  const latencyItems = latency.map((b, index) => ({
     label: b.label[locale],
-    value: b.valueMax ?? b.value,
     display: formatValue(b, locale),
+    // Lower is better: invert so the fastest result gets the longest bar.
+    weight: Math.max(0.05, 1 - latencyValues[index] / latencyMax),
+  }));
+  const scaleValues = scale.map((b) => b.valueMax ?? b.value);
+  const scaleMax = Math.max(1, ...scaleValues);
+  const scaleItems = scale.map((b, index) => ({
+    label: b.label[locale],
+    display: formatValue(b, locale),
+    weight: Math.max(0.05, scaleValues[index] / scaleMax),
   }));
   const tabs = [
     {
@@ -38,11 +48,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     {
       id: "scale",
       label: locale === "zh" ? "工程规模（项）" : "Engineering scale (count)",
-      items: scale.map((b) => ({
-        label: b.label[locale],
-        value: b.valueMax ?? b.value,
-        display: formatValue(b, locale),
-      })),
+      items: scaleItems,
     },
   ];
 
@@ -80,7 +86,11 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                   ? "求解延迟（秒，数值越低越好）"
                   : "Solve latency (seconds, lower is better)"
               }
-              fallbackItems={latencyItems}
+              fallbackItems={latencyItems.map((item) => ({
+                label: item.label,
+                value: item.weight,
+                display: item.display,
+              }))}
             />
           </Card>
         </div>

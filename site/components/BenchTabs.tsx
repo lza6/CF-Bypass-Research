@@ -1,19 +1,52 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import {
   AnimatePresence,
   LazyMotion,
   domAnimation,
   m,
+  useIsPresent,
   useReducedMotion,
 } from "motion/react";
 
-export type BenchTabItem = { label: string; display: string; value: number };
+// weight is the 0..1 bar length computed by the caller (already inverted for
+// lower-is-better metrics, so a longer bar always reads as the better result).
+export type BenchTabItem = { label: string; display: string; weight: number };
 export type BenchTabData = { id: string; label: string; items: BenchTabItem[] };
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function Panel({
+  id,
+  labelledBy,
+  reduce,
+  children,
+}: {
+  id: string;
+  labelledBy: string;
+  reduce: boolean | null;
+  children: ReactNode;
+}) {
+  // The exiting (stale) panel stays in the DOM during the 160ms exit; hide it
+  // from assistive tech and the tab order so two tabpanels never compete.
+  const isPresent = useIsPresent();
+  return (
+    <m.div
+      className="bench-tabs__panel"
+      role="tabpanel"
+      id={id}
+      aria-labelledby={labelledBy}
+      tabIndex={isPresent ? 0 : -1}
+      aria-hidden={isPresent ? undefined : true}
+      exit={{ opacity: 0, y: -6 }}
+      transition={reduce ? { duration: 0 } : { duration: 0.16, ease: EASE }}
+    >
+      {children}
+    </m.div>
+  );
+}
 
 export default function BenchTabs({
   tabs,
@@ -58,7 +91,6 @@ export default function BenchTabs({
   const currentIndex = Math.min(active, tabs.length - 1);
   const current = tabs[currentIndex];
   if (!current) return null;
-  const max = Math.max(1, ...current.items.map((item) => item.value));
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -92,17 +124,11 @@ export default function BenchTabs({
           ))}
         </div>
         <AnimatePresence>
-          <m.div
+          <Panel
             key={current.id}
-            className="bench-tabs__panel"
-            role="tabpanel"
-            tabIndex={0}
             id={`${base}-panel-${currentIndex}`}
-            aria-labelledby={`${base}-tab-${currentIndex}`}
-            exit={{ opacity: 0, y: -6 }}
-            transition={
-              reduce ? { duration: 0 } : { duration: 0.16, ease: EASE }
-            }
+            labelledBy={`${base}-tab-${currentIndex}`}
+            reduce={reduce}
           >
             <ul className="bench-tabs__bars">
               {current.items.map((item) => (
@@ -112,7 +138,7 @@ export default function BenchTabs({
                     <m.span
                       className="bench-tabs__fill"
                       initial={reduce ? false : { scaleX: 0 }}
-                      animate={{ scaleX: item.value / max }}
+                      animate={{ scaleX: Math.min(1, Math.max(0, item.weight)) }}
                       transition={
                         reduce
                           ? { duration: 0 }
@@ -124,7 +150,7 @@ export default function BenchTabs({
                 </li>
               ))}
             </ul>
-          </m.div>
+          </Panel>
         </AnimatePresence>
       </div>
     </LazyMotion>
