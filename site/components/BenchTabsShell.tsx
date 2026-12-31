@@ -24,9 +24,14 @@ export default function BenchTabsShell({
 
   useEffect(() => {
     let alive = true;
-    import("@/components/BenchTabs").then((mod) => {
-      if (alive) setTabs(() => mod.default);
-    });
+    import("@/components/BenchTabs")
+      .then((mod) => {
+        if (alive) setTabs(() => mod.default);
+      })
+      .catch(() => {
+        // Chunk fetch failed (e.g. a stale page against a new deploy): the
+        // static chart fallback is the designed degraded state.
+      });
     return () => {
       alive = false;
     };

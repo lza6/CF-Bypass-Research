@@ -55,7 +55,9 @@ export default function BenchTabs({
     select(next);
   };
 
-  const current = tabs[active];
+  const currentIndex = Math.min(active, tabs.length - 1);
+  const current = tabs[currentIndex];
+  if (!current) return null;
   const max = Math.max(1, ...current.items.map((item) => item.value));
 
   return (
@@ -73,16 +75,16 @@ export default function BenchTabs({
               type="button"
               role="tab"
               id={`${base}-tab-${index}`}
-              aria-selected={index === active}
+              aria-selected={index === currentIndex}
               aria-controls={
-                index === active ? `${base}-panel-${index}` : undefined
+                index === currentIndex ? `${base}-panel-${index}` : undefined
               }
-              tabIndex={index === active ? 0 : -1}
+              tabIndex={index === currentIndex ? 0 : -1}
               className="bench-tabs__tab"
               ref={(node) => {
                 tabRefs.current[index] = node;
               }}
-              onClick={() => setActive(index)}
+              onClick={() => select(index)}
               whileTap={reduce ? undefined : { scale: 0.97 }}
             >
               {tab.label}
@@ -94,8 +96,8 @@ export default function BenchTabs({
             key={current.id}
             className="bench-tabs__panel"
             role="tabpanel"
-            id={`${base}-panel-${active}`}
-            aria-labelledby={`${base}-tab-${active}`}
+            id={`${base}-panel-${currentIndex}`}
+            aria-labelledby={`${base}-tab-${currentIndex}`}
             exit={{ opacity: 0, y: -6 }}
             transition={
               reduce ? { duration: 0 } : { duration: 0.16, ease: EASE }

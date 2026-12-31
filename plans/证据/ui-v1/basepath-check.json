@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-31T14:17:48.827Z",
+  "generatedAt": "2026-12-31T15:11:50.612Z",
   "pages": [
     {
       "route": "/",
@@ -178,7 +178,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/1ul-1i3ofvhkk.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/3fz_vabvbjced.js",
       "status": 200
     },
     {
@@ -239,5 +239,5 @@
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-31T14:17:49.448Z"
+  "measuredAt": "2026-12-31T15:11:51.518Z"
 }

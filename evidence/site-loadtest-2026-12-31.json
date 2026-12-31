@@ -1,19 +1,19 @@
 {
   "target": "http://127.0.0.1:3101",
-  "generatedAt": "2026-12-31T14:13:28.323Z",
+  "generatedAt": "2026-12-31T15:10:39.111Z",
   "requests": 6000,
   "concurrency": 32,
-  "elapsedSec": 2.64,
-  "rps": 2274,
+  "elapsedSec": 3.61,
+  "rps": 1661,
   "errors": 0,
   "errorRate": 0,
   "errorKinds": {},
-  "bytesTotal": 268650000,
+  "bytesTotal": 268680000,
   "latencyMs": {
-    "p50": 12.84,
-    "p95": 23.1,
-    "p99": 31.01,
-    "max": 51.19
+    "p50": 17.93,
+    "p95": 30.04,
+    "p99": 36.73,
+    "max": 44.28
   },
   "note": "Local node static server (scripts/serve-static.mjs, no gzip) on the static export; production is a GitHub CDN, so this is a floor, not a production capacity claim."
 }

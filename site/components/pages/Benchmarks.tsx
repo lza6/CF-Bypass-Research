@@ -24,7 +24,10 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
   const tabs = [
     {
       id: "latency",
-      label: locale === "zh" ? "求解延迟（秒）" : "Solve latency (seconds)",
+      label:
+        locale === "zh"
+          ? "求解延迟（秒，越低越好）"
+          : "Solve latency (seconds, lower is better)",
       items: latency.map((b) => ({
         label: b.label[locale],
         value: b.valueMax ?? b.value,
@@ -36,7 +39,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
       label: locale === "zh" ? "工程规模（项）" : "Engineering scale (count)",
       items: scale.map((b) => ({
         label: b.label[locale],
-        value: b.value,
+        value: b.valueMax ?? b.value,
         display: formatValue(b, locale),
       })),
     },

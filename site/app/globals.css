@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  /* OKLCH keeps gradient/color-mix interpolation out of the sRGB grey band;
-     values round-trip to the original hexes exactly (per-channel delta 0). */
+  /* OKLCH keeps gradient/color-mix interpolation out of the sRGB grey band.
+     2026-12-31 "Signal Instrument" retune: amber primary / cyan secondary,
+     values verified by scripts/check-contrast.mjs on both themes. */
   --bg: oklch(0.1380 0.0100 250.0);
   --surface: oklch(0.1820 0.0140 250.0);
   --surface-2: oklch(0.2220 0.0180 248.0);
