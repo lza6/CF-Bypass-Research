@@ -22,32 +22,45 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     byId("findings.total"),
   ].filter((b): b is NonNullable<typeof b> => Boolean(b));
   const latencyValues = latency.map((b) => b.valueMax ?? b.value);
-  const latencyMax = Math.max(1, ...latencyValues);
+  const latencyMin = Math.max(0.001, Math.min(...latencyValues));
   const latencyItems = latency.map((b, index) => ({
     label: b.label[locale],
     display: formatValue(b, locale),
-    // Lower is better: invert so the fastest result gets the longest bar.
-    weight: Math.max(0.05, 1 - latencyValues[index] / latencyMax),
+    // Ratio scale: bar = fastest / this value. Longer still means faster, and
+    // fast-side differences remain readable (a linear-to-max ramp flattened them).
+    weight: latencyMin / latencyValues[index],
   }));
   const scaleValues = scale.map((b) => b.valueMax ?? b.value);
   const scaleMax = Math.max(1, ...scaleValues);
   const scaleItems = scale.map((b, index) => ({
     label: b.label[locale],
     display: formatValue(b, locale),
-    weight: Math.max(0.05, scaleValues[index] / scaleMax),
+    // Log scale: mapping linearly to the max crushed 60 vs 54 into one 5% stub.
+    weight: Math.log10(scaleValues[index]) / Math.log10(scaleMax),
   }));
   const tabs = [
     {
       id: "latency",
       label:
         locale === "zh"
-          ? "求解延迟（秒，越低越好）"
+          ? "求解延迟（秒，数值越低越好）"
           : "Solve latency (seconds, lower is better)",
+      note:
+        locale === "zh"
+          ? "条长 = 最快值 ÷ 该值（最快为 1）"
+          : "Bar = fastest ÷ value (fastest = 1)",
       items: latencyItems,
     },
     {
       id: "scale",
-      label: locale === "zh" ? "工程规模（项）" : "Engineering scale (count)",
+      label:
+        locale === "zh"
+          ? "工程规模（项，对数刻度）"
+          : "Engineering scale (count, log scale)",
+      note:
+        locale === "zh"
+          ? "条长 = log10(值) ÷ log10(最大值)"
+          : "Bar = log10(value) ÷ log10(max)",
       items: scaleItems,
     },
   ];

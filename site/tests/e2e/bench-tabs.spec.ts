@@ -15,12 +15,40 @@ test.describe("benchmark tabs (client view switcher)", () => {
     await expect(rows).toHaveCount(4);
     await expect(panel).toContainText("18.43 s");
 
+    // Ratio scale: the fastest row (0.55 s) fills the bar, the slow pair stays
+    // small (0.55 / 18.43 ≈ 0.030) instead of a misleadingly long bar.
+    const fillScale = async () =>
+      page
+        .locator(".bench-tabs [role=tabpanel] .bench-tabs__fill")
+        .evaluateAll((elements) =>
+          elements.map(
+            (element) =>
+              new DOMMatrixReadOnly(getComputedStyle(element).transform).a,
+          ),
+        );
+    await expect
+      .poll(async () => (await fillScale())[3] ?? 0, { timeout: 5000 })
+      .toBeGreaterThan(0.95);
+    const latencyScales = await fillScale();
+    expect(latencyScales[0]).toBeLessThan(0.1);
+    await expect(panel).toContainText("最快值");
+
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "false");
     await expect(rows).toHaveCount(3);
     await expect(panel).toContainText("Python 测试");
     await expect(panel).toContainText("1510");
+    // Log scale: 60 and 54 must stay readable around ~0.55 (log10 ratio) —
+    // the old linear-to-max ramp crushed both into the same 5% stub.
+    await expect
+      .poll(async () => (await fillScale())[0] ?? 0, { timeout: 5000 })
+      .toBeGreaterThan(0.95);
+    await expect.poll(async () => (await fillScale()).length, { timeout: 5000 }).toBe(3);
+    const scaleScales = await fillScale();
+    expect(scaleScales[1]).toBeGreaterThan(0.4);
+    expect(scaleScales[2]).toBeGreaterThan(0.4);
+    await expect(panel).toContainText("log10");
     const panelId = await tabs.nth(1).getAttribute("aria-controls");
     expect(panelId, "active tab must control the rendered panel").toBeTruthy();
     await expect(page.locator(`[role=tabpanel][id="${panelId}"]`)).toBeVisible();

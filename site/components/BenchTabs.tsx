@@ -11,10 +11,16 @@ import {
   useReducedMotion,
 } from "motion/react";
 
-// weight is the 0..1 bar length computed by the caller (already inverted for
-// lower-is-better metrics, so a longer bar always reads as the better result).
+// weight is the 0..1 bar length computed by the caller; for lower-is-better
+// metrics it is the ratio of the fastest value to this one, so a longer bar
+// always reads as the better result.
 export type BenchTabItem = { label: string; display: string; weight: number };
-export type BenchTabData = { id: string; label: string; items: BenchTabItem[] };
+export type BenchTabData = {
+  id: string;
+  label: string;
+  note?: string;
+  items: BenchTabItem[];
+};
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -67,13 +73,14 @@ export default function BenchTabs({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const last = tabs.length - 1;
+    const cur = Math.min(active, last);
     let next: number;
     switch (event.key) {
       case "ArrowRight":
-        next = active === last ? 0 : active + 1;
+        next = cur === last ? 0 : cur + 1;
         break;
       case "ArrowLeft":
-        next = active === 0 ? last : active - 1;
+        next = cur === 0 ? last : cur - 1;
         break;
       case "Home":
         next = 0;
@@ -130,6 +137,9 @@ export default function BenchTabs({
             labelledBy={`${base}-tab-${currentIndex}`}
             reduce={reduce}
           >
+            {current.note && (
+              <p className="bench-tabs__note">{current.note}</p>
+            )}
             <ul className="bench-tabs__bars">
               {current.items.map((item) => (
                 <li className="bench-tabs__row" key={item.label}>

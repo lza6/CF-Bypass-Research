@@ -12,6 +12,7 @@ import { gzipSync } from 'node:zlib';
 const BUDGETS = {
   maxRouteInitialJsGzipBytes: 155000,
   threeChunkGzipBytes: 266240,
+  maxLazyChunkGzipBytes: 48000,
   cssMaxRouteGzipBytes: 12000,
   fontsRawBytes: 90000,
 };
@@ -74,6 +75,7 @@ if (htmlPages.length === 0) {
 
 const broken = [];
 const rows = [];
+const referencedScripts = new Set();
 let totalExportJsGzipBytes = 0;
 for (const html of htmlPages) {
   const doc = readFileSync(html, 'utf8');
@@ -92,6 +94,7 @@ for (const html of htmlPages) {
       broken.push(`${html}: unresolved script ${src}`);
       return sum;
     }
+    referencedScripts.add(file);
     return sum + gz(file);
   }, 0);
 
@@ -149,6 +152,14 @@ const cssMaxRouteGzipBytes = rows.reduce((max, row) => Math.max(max, row.cssGzip
 const maxRouteInlineScriptGzipBytes = rows.reduce((max, row) => Math.max(max, row.inlineScriptGzipBytes), 0);
 const maxRouteHtmlGzipBytes = rows.reduce((max, row) => Math.max(max, row.htmlGzipBytes), 0);
 const cssExportGzipBytes = files.filter((f) => f.endsWith('.css')).reduce((sum, f) => sum + gz(f), 0);
+// Async chunks (referenced by no HTML <script>) sit outside the first-visit
+// budget; cap the largest non-three one so a growing lazy chunk (e.g. the
+// motion bundle) cannot hide in the trend line.
+const lazyChunks = jsFiles
+  .filter((f) => !referencedScripts.has(f) && !threeChunks.includes(f))
+  .map((f) => ({ file: f, gzipBytes: gz(f) }))
+  .sort((a, b) => b.gzipBytes - a.gzipBytes);
+const maxLazyChunkGzipBytes = lazyChunks[0]?.gzipBytes ?? 0;
 // Kept for trend continuity with the old ledger (initialJsGzipBytes). It includes
 // the nomodule bundle, so it is not a first-visit cost.
 const allChunksJsGzipBytes = jsFiles.reduce((sum, f) => sum + gz(f), 0);
@@ -167,6 +178,8 @@ const report = {
   routes: rows,
   threeChunkGzipBytes,
   threeChunks,
+  maxLazyChunkGzipBytes,
+  lazyChunks: lazyChunks.slice(0, 5),
   cssMaxRouteGzipBytes,
   cssExportGzipBytes,
   fontsRawBytes,
@@ -178,6 +191,7 @@ console.log(JSON.stringify(report, null, 2));
 const over = [
   ['maxRouteInitialJsGzipBytes', maxRouteInitialJsGzipBytes, BUDGETS.maxRouteInitialJsGzipBytes],
   ['threeChunkGzipBytes', threeChunkGzipBytes, BUDGETS.threeChunkGzipBytes],
+  ['maxLazyChunkGzipBytes', maxLazyChunkGzipBytes, BUDGETS.maxLazyChunkGzipBytes],
   ['cssMaxRouteGzipBytes', cssMaxRouteGzipBytes, BUDGETS.cssMaxRouteGzipBytes],
   ['fontsRawBytes', fontsRawBytes, BUDGETS.fontsRawBytes],
 ].filter(([, value, budget]) => value > budget);
@@ -195,7 +209,7 @@ if (over.length) {
   process.exit(1);
 }
 console.log(
-  `bundle OK: max route ${maxRouteInitialJsGzipBytes} / ${BUDGETS.maxRouteInitialJsGzipBytes} B, three ${threeChunkGzipBytes} / ${BUDGETS.threeChunkGzipBytes} B, ` +
+  `bundle OK: max route ${maxRouteInitialJsGzipBytes} / ${BUDGETS.maxRouteInitialJsGzipBytes} B, three ${threeChunkGzipBytes} / ${BUDGETS.threeChunkGzipBytes} B, lazy ${maxLazyChunkGzipBytes} / ${BUDGETS.maxLazyChunkGzipBytes} B, ` +
     `css ${cssMaxRouteGzipBytes} / ${BUDGETS.cssMaxRouteGzipBytes} B, fonts ${fontsRawBytes} / ${BUDGETS.fontsRawBytes} B, ` +
     `trend: route-sum ${totalExportJsGzipBytes} B, all-chunk ${allChunksJsGzipBytes} B, css-export ${cssExportGzipBytes} B, ` +
     `inline-max ${maxRouteInlineScriptGzipBytes} B, html-max ${maxRouteHtmlGzipBytes} B`,

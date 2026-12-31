@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2026-12-31T16:28:59.227Z",
+  "generatedAt": "2026-12-31T18:28:26.262Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.10.2",
+      "title": "版本记录 — CF Solver｜6.11.0",
       "h1": 1,
-      "description": "6.10.2：修 FlareSolverr /v1 的 returnOnlyCookies 对无盾站点跑满超时后 500 的问题（无 proxy 时先探测），新增 /v1 真进程 E2E 脚本与发布后深度复核。",
+      "description": "6.11.0：站点换新视觉「信号仪表」——暗/亮双主题 OKLCH 色板、BenchTabs 交互基准图（motion 懒加载）与 Related 内链；keywords 25 行、sitemap x-default；复审 r1–r4 收口。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.10.2",
+      "title": "Changelog — CF Solver | 6.11.0",
       "h1": 1,
-      "description": "6.10.2: fixes FlareSolverr /v1 returnOnlyCookies timing out on unprotected sites (probe when no proxy); adds a real-process /v1 E2E script and deep review.",
+      "description": "6.11.0: Signal Instrument site redesign — dual-theme OKLCH palette, lazy BenchTabs charts (motion), Related links, 25 keyword rows, x-default sitemap.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",

@@ -103,6 +103,7 @@ const PROD_PATHS = [
   'site/lib',
   'site/public',
   'site/scripts',
+  'site/seo',
   'site/tests',
   'site/next.config.ts',
   'site/tsconfig.json',

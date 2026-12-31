@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 const DAY = 86_400_000;
 const data = JSON.parse(readFileSync('seo/keywords.json', 'utf8'));
@@ -31,3 +32,39 @@ if (days > limit) {
   process.exit(1);
 }
 console.log(`SEO freshness OK: ${data.rows.length} rows, reviewed ${days} days ago (limit ${limit})`);
+
+// Content anchor: a row must point at copy that actually exists. All words of
+// the English phrase must appear in the page corpus, and at least one zh token
+// too. components/three is skipped — its strings are canvas labels, not copy.
+// This is the gate that would have caught the 2026-12-31 rows whose pages never
+// mentioned the term (placement fiction).
+const corpusFiles = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) {
+      if (p.replace(/\\/g, '/').includes('components/three')) continue;
+      walk(p);
+    } else if (/\.(ts|tsx)$/.test(name)) corpusFiles.push(p);
+  }
+};
+for (const dir of ['content', 'components', 'app']) if (existsSync(dir)) walk(dir);
+const corpus = corpusFiles.map((f) => readFileSync(f, 'utf8')).join('\n').toLowerCase();
+const anchorFails = [];
+for (const row of data.rows) {
+  const enWords = (row.en.toLowerCase().match(/[a-z0-9_]+/g) ?? []).filter((w) => w.length >= 2);
+  const enMissing = enWords.filter((w) => !corpus.includes(w));
+  const zhHit = String(row.zh)
+    .split(/\s+/)
+    .filter(Boolean)
+    .some((t) => corpus.includes(t.toLowerCase()));
+  if (enMissing.length || !zhHit) {
+    anchorFails.push(`${row.zh} / ${row.en} (${row.page}): en-missing=${JSON.stringify(enMissing)} zhHit=${zhHit}`);
+  }
+}
+if (anchorFails.length) {
+  console.error('seo/keywords.json: rows whose page copy never mentions the term:');
+  for (const line of anchorFails) console.error('  - ' + line);
+  process.exit(1);
+}

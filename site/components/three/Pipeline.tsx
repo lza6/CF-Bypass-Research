@@ -10,10 +10,10 @@ import {
 } from "three";
 
 const NODES = [
-  { label: "Domain", x: -2.4, color: "#4DE3C1" },
-  { label: "Detect", x: -1.2, color: "#60A5FA" },
-  { label: "Backend", x: 0, color: "#A78BFA" },
-  { label: "Token", x: 1.2, color: "#FBBF24" },
+  { label: "Domain", x: -2.4, color: "#F7BE49" },
+  { label: "Detect", x: -1.2, color: "#64A0FF" },
+  { label: "Backend", x: 0, color: "#2FC5E2" },
+  { label: "Token", x: 1.2, color: "#FE9652" },
   { label: "Replay", x: 2.4, color: "#4ADE80" },
 ];
 
@@ -141,7 +141,7 @@ export default function Pipeline({
       <Entrance />
       <ambientLight intensity={0.75} />
       <directionalLight position={[2, 4, 5]} intensity={1.0} />
-      <pointLight position={[0, -2.5, 3]} color="#4DE3C1" intensity={0.5} />
+      <pointLight position={[0, -2.5, 3]} color="#F7BE49" intensity={0.5} />
       {NODES.map((node) => (
         <Glow
           key={`${node.label}-glow`}
@@ -163,8 +163,8 @@ export default function Pipeline({
           >
             <boxGeometry args={[next.x - node.x - 0.48, 0.025, 0.025]} />
             <meshStandardMaterial
-              color={active ? "#4DE3C1" : "#223041"}
-              emissive={active ? "#4DE3C1" : "#223041"}
+              color={active ? "#F7BE49" : "#223041"}
+              emissive={active ? "#F7BE49" : "#223041"}
               emissiveIntensity={active ? 0.5 : 0.2}
             />
           </mesh>

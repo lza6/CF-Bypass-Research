@@ -227,6 +227,19 @@ test("wall scene arms after load, not during first paint", async ({ page }) => {
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/", { waitUntil: "load" });
+  // The SSR tier is always "static"; hydration upgrades it. Reading the
+  // attribute right after load raced hydration and skipped the test at random,
+  // so wait (briefly) for the tier to settle before deciding to skip.
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .querySelector('[data-variant="wall"]')
+          ?.getAttribute("data-scene") !== "static",
+      undefined,
+      { timeout: 5_000 },
+    )
+    .catch(() => {});
   const tier = await page
     .locator('[data-variant="wall"]')
     .getAttribute("data-scene");

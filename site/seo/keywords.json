@@ -1,5 +1,5 @@
 {
-  "lastReviewed": "2026-12-31",
+  "lastReviewed": "2027-01-01",
   "reviewIntervalDays": 120,
   "locales": [
     "zh",
@@ -32,8 +32,8 @@
     },
     {
       "tier": "body",
-      "zh": "CF 五秒盾",
-      "en": "jsd challenge",
+      "zh": "盾类型 检测",
+      "en": "detect shield type",
       "intent": "technical",
       "page": "/how-it-works/",
       "placement": "H2, mechanism"
@@ -184,8 +184,8 @@
     },
     {
       "tier": "long-tail",
-      "zh": "求解器 基准 方法",
-      "en": "cloudflare solver benchmark methodology",
+      "zh": "实测数据 日期 条件 来源",
+      "en": "measured data date conditions source",
       "intent": "research",
       "page": "/benchmarks/",
       "placement": "H2, data table"

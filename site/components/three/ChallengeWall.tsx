@@ -10,9 +10,9 @@ import {
 } from "three";
 
 const PANELS = [
-  { label: "jsd", x: -2.1, color: "#4DE3C1" },
-  { label: "managed", x: 0, color: "#A78BFA" },
-  { label: "turnstile", x: 2.1, color: "#60A5FA" },
+  { label: "jsd", x: -2.1, color: "#F7BE49" },
+  { label: "managed", x: 0, color: "#2FC5E2" },
+  { label: "turnstile", x: 2.1, color: "#64A0FF" },
 ];
 
 const PANEL_INTRO_MS = 640;
@@ -132,7 +132,7 @@ function Token({ active }: { active: boolean }) {
     <>
       <Glow
         position={[0, -1.15, 0.05]}
-        color="#4DE3C1"
+        color="#F7BE49"
         scale={1.4}
         opacity={0.35}
       />
@@ -140,8 +140,8 @@ function Token({ active }: { active: boolean }) {
         <mesh>
           <icosahedronGeometry args={[0.3, 0]} />
           <meshStandardMaterial
-            color="#4DE3C1"
-            emissive="#4DE3C1"
+            color="#F7BE49"
+            emissive="#F7BE49"
             emissiveIntensity={active ? 0.85 : 0.6}
             roughness={0.2}
             metalness={0.1}
@@ -237,8 +237,8 @@ export default function ChallengeWall({
       <Entrance />
       <ambientLight intensity={0.6} />
       <directionalLight position={[3, 4, 5]} intensity={1.15} />
-      <pointLight position={[-3, 2, 2]} color="#A78BFA" intensity={1.6} />
-      <pointLight position={[3, -2, 3]} color="#4DE3C1" intensity={0.5} />
+      <pointLight position={[-3, 2, 2]} color="#2FC5E2" intensity={1.6} />
+      <pointLight position={[3, -2, 3]} color="#F7BE49" intensity={0.5} />
       {PANELS.map((panel) => (
         <group key={`${panel.label}-glow`}>
           <Glow
@@ -260,8 +260,8 @@ export default function ChallengeWall({
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
         <cylinderGeometry args={[0.012, 0.012, 5.4, 8]} />
         <meshStandardMaterial
-          color="#4DE3C1"
-          emissive="#4DE3C1"
+          color="#F7BE49"
+          emissive="#F7BE49"
           emissiveIntensity={0.55}
         />
       </mesh>

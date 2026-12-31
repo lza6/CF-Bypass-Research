@@ -340,7 +340,7 @@ const zh: Dict = {
       },
       {
         title: "6. 检测面与替代方案：别和指纹对着干",
-        body: "Cloudflare bot management 不只看 IP：puppeteer / nodriver 这类 CDP 驱动的无头环境常被判为自动化而 403；纯 HTTP 路线按 curl_cffi 的 JA3 指纹与录制快照对齐，Camoufox 兜底真实浏览器指纹。所以先 /detect 看盾的类型和证据，再选路线。",
+        body: "Cloudflare bot management 不只看 IP：puppeteer / nodriver / playwright 这类 CDP 驱动的无头环境常被判为自动化而 403；纯 HTTP 路线按 curl_cffi 的 JA3 指纹与录制快照对齐，Camoufox 兜底真实浏览器指纹。所以先 /detect 看盾的类型和证据，再选路线。",
       },
     ],
     codeTitle: "三个最小调用",
@@ -769,7 +769,7 @@ const en: Dict = {
       {
         title:
           "6. Detection surface and alternatives: do not fight the fingerprint",
-        body: "Cloudflare bot management does not judge the IP alone: CDP-driven headless stacks (puppeteer, nodriver) are often flagged as automation and get a 403. The pure-HTTP path aligns curl_cffi's JA3 fingerprint with a recorded snapshot, with Camoufox as the real-browser fallback. So call /detect first, read the shield class and its evidence, then pick the path.",
+        body: "Cloudflare bot management does not judge the IP alone: CDP-driven headless stacks (puppeteer, nodriver, playwright) are often flagged as automation and get a 403. The pure-HTTP path aligns curl_cffi's JA3 fingerprint with a recorded snapshot, with Camoufox as the real-browser fallback. So call /detect first, read the shield class and its evidence, then pick the path.",
       },
     ],
     codeTitle: "Three minimal calls",

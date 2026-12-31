@@ -325,6 +325,38 @@ try {
       fail(`copy button before=${i.copyBefore} after=${i.copyAfter} clip=${clipboard.length}/${expectedCopy.length}`);
     }
 
+    // BenchTabs (motion view switcher): the lazy chunk must arrive on the
+    // deployed host and the second tab must really switch the panel content.
+    await page.goto(url('/benchmarks/'), { waitUntil: 'networkidle', timeout: 45_000 });
+    const benchTablist = page.locator('.bench-tabs [role=tablist]');
+    await benchTablist
+      .first()
+      .waitFor({ state: 'visible', timeout: 10_000 })
+      .catch(() => {});
+    const bench = { visible: (await benchTablist.count()) > 0 };
+    if (bench.visible) {
+      const benchTabs = benchTablist.locator('[role=tab]');
+      bench.count = await benchTabs.count();
+      await benchTabs.nth(1).click();
+      await page.waitForTimeout(500);
+      const benchPanelText = await page
+        .locator('.bench-tabs [role=tabpanel]')
+        .last()
+        .innerText()
+        .catch(() => '');
+      bench.switched = /1510/.test(benchPanelText);
+      bench.ariaSelected = await benchTabs.nth(1).getAttribute('aria-selected');
+    }
+    i.benchTabs = bench;
+    i.benchTabsOk =
+      bench.visible === true && bench.count === 2 && bench.switched === true && bench.ariaSelected === 'true';
+    if (!i.benchTabsOk) fail(`bench tabs ${JSON.stringify(bench)}`);
+
+    const relatedLinks = page.locator('.related__list a');
+    i.relatedCount = await relatedLinks.count();
+    i.relatedOk = i.relatedCount === 3;
+    if (!i.relatedOk) fail(`related links on /benchmarks/: ${i.relatedCount}`);
+
     await page.goto(url('/'), { waitUntil: 'networkidle', timeout: 45_000 });
     const faq = page.locator('.faq details').first();
     await faq.locator('summary').click();

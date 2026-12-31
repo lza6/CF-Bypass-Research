@@ -15,6 +15,9 @@ class TabsBoundary extends Component<
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: Error) {
+    console.warn("[bench-tabs] render failed; keeping static chart", error);
+  }
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }

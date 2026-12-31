@@ -1,7 +1,7 @@
 {
   "prefix": "/CF-Bypass-Research",
   "base": "http://127.0.0.1:3103/CF-Bypass-Research/",
-  "generatedAt": "2026-12-31T15:11:50.612Z",
+  "generatedAt": "2026-12-31T18:49:09.611Z",
   "pages": [
     {
       "route": "/",
@@ -94,7 +94,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/1z5eqks90oj3q.css",
+      "href": "/CF-Bypass-Research/_next/static/chunks/3-vextc_2hccx.css",
       "status": 200
     },
     {
@@ -126,7 +126,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/087wzex8ou3n6.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/3yab3m3qc34ea.js",
       "status": 200
     },
     {
@@ -178,7 +178,7 @@
       "status": 200
     },
     {
-      "href": "/CF-Bypass-Research/_next/static/chunks/3fz_vabvbjced.js",
+      "href": "/CF-Bypass-Research/_next/static/chunks/226y1sz5tr4xx.js",
       "status": 200
     },
     {
@@ -221,7 +221,7 @@
     "url": "http://127.0.0.1:3103/CF-Bypass-Research/does-not-exist-check/",
     "status": 404,
     "hrefs": [
-      "/CF-Bypass-Research/_next/static/chunks/1z5eqks90oj3q.css",
+      "/CF-Bypass-Research/_next/static/chunks/3-vextc_2hccx.css",
       "/CF-Bypass-Research/_next/static/chunks/310vm2bl3xxpt.js",
       "/CF-Bypass-Research/_next/static/chunks/40wec9cq5kuxs.js",
       "/CF-Bypass-Research/_next/static/chunks/23e6jep2anmtk.js",
@@ -239,5 +239,5 @@
     ]
   },
   "ok": true,
-  "measuredAt": "2026-12-31T15:11:51.518Z"
+  "measuredAt": "2026-12-31T18:49:10.388Z"
 }
