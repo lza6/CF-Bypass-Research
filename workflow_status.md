@@ -1,7 +1,7 @@
 # workflow_status
 
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
-> 最近更新：2026-12-17（v6.9.1 缺陷修复、站点内容修正与四类验收收口）。本文件只记录事实、证据与阻塞，不记录私有推理。
+> 最近更新：2026-12-31（Vibe UI/UX P1–P6 站点批次：信号仪表视觉 + BenchTabs(motion 懒加载) + Related 内链 + SEO 复核，gh-pages b2bc823）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
 ## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
@@ -693,3 +693,17 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 归档删除 | `计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 10/10 闭环）→ `plans/archive/plans-20261230/`（sha256 `7a4ba132…559e` 全等，mtime 保留），§14 补时点注记后删除 | 归档副本 + manifest | Done | `plans/archive/plans-20261230/archive-manifest.md` |
 | 引用解耦 | 总状态 §12/§13、`workflow_status.md` v6.10.1 批次输入行、change-report 第二部分共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG [Unreleased] | 旧路径命中全在 12 个记录文件（whitelist），无活引用（text-check no-dangling-refs） | Done | `7f9901f` |
 | 文档门禁 | `node scripts/validate-docs.mjs --coverage-json=coverage.json` 13 处一致；`ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs` OK | 见证据 | Done | `evidence/plan-doc-cleanup-2026-12-30.json` |
+
+
+## 批次：Vibe UI/UX P1–P6——信号仪表视觉 + BenchTabs(motion 懒加载) + Related 内链 + SEO 复核（2026-12-31）
+
+> 输入：`计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md`（v2.0）。拍板：Q-2 framer-motion 仅新组件 / Q-3 重开炉灶 / Q-4 全站全量 IA/SEO。代码 `a0dd771` → `716800f` → `fc0d307` → `cf67cd3`；gh-pages `b2bc823`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| P1 SEO | keywords 18→25 行（lastReviewed 2026-12-31，补 /security/ /changelog/ + long-tail）；Related 组件 5 子页 ×3 链；sitemap +x-default（check-out 增每条 hreflang 断言）；robots basePath 改动回退（GH Pages 项目页 robots 不在 origin 根） | test:seo 25 行 / content 24/24 / basepath 30 链 0 失败 | Done | `site/seo/keywords.json`、`site/components/Related.tsx` |
+| P2 视觉 | 「信号仪表 Signal Instrument」：暗/亮 13 色 OKLCH 换血（primary teal→amber、secondary violet→cyan、warning 黄→橙）、圆角 16/12/8→14/10/6 | contrast 暗 11.83/11.17 亮 5.05/5.42；tokens 42 文件 0 硬编码 | Done | `site/app/globals.css` |
+| P3/P4 动效 | +motion@15.1.0（唯一直接依赖，传递 framer-motion@15.1.0）；BenchTabs（ARIA tabs + useIsPresent exit + whileTap + scaleX，weight 语义延迟条越快越长）；BenchTabsShell 懒加载（SSR 静态 BarChart 回退 + TabsBoundary + catch 日志）；bench-tabs.spec 4 用例 + related.spec 10 用例 | e2e 69/69；bundle max route 144,247/155,000（motion chunk 仅 trend 473,048） | Done | `site/components/BenchTabs*.tsx`、`site/tests/e2e/{bench-tabs,related}.spec.ts` |
+| P5 QA | lint/typecheck/build/csp 18 hash/bundle/verify:site axe 0/e2e 69/矩阵 6-0/LHCI 桌面 100×4 移动 95-99/截图 132/load 6000-0错/basepath 30 链 | 见 evidence | Done | `evidence/site-vibe-2026-12-31.json`、`plans/证据/site-v2-2026-12-31/` |
+| 复审 | claude -p：r1 PASS（8 P2）→ 716800f 修 7；r2 PASS（5 P2）→ fc0d307 修 5；r3 FAIL（2 P1：条向极性 / no-JS fixture；3 P2）→ cf67cd3 全修；r4 PASS（0 P0/P1，5 P2 登记不改） | 0 P0/P1 | Done | `evidence/code-review-site-2026-12-31-r{1..4}.md` |
+| P6 上线 | gh-pages b2bc823（deploy: static export cf67cd3）；live-e2e 14 路由/39 视口/axe 0/failures=0；HTTP 矩阵 24/24；acceptance 重签 | check-acceptance OK | Done | `evidence/site-acceptance.json`、`reports/release-site-2026-12-31.md` |

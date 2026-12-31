@@ -8,7 +8,9 @@
   },
   "code_commits": [
     "a0dd771",
-    "716800f"
+    "716800f",
+    "fc0d307",
+    "cf67cd3"
   ],
   "files_changed": [
     "site/app/globals.css",
@@ -25,7 +27,9 @@
     "site/package.json",
     "site/package-lock.json",
     "site/tests/e2e/bench-tabs.spec.ts (new)",
-    "计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md"
+    "计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md",
+    "site/scripts/check-out.mjs (sitemap x-default assert)",
+    "site/tests/e2e/related.spec.ts (new)"
   ],
   "commands_executed": [
     {
@@ -120,11 +124,11 @@
     }
   ],
   "tests": {
-    "e2e_local": 58,
+    "e2e_local": 69,
     "content": 24,
     "axe_violations": 0,
-    "lighthouse_desktop": "100/100/100/100 x2",
-    "lighthouse_mobile": "98-99/100/100/100",
+    "lighthouse_desktop": "100/100/100/100 x2 (TBT 0/10ms, LCP 0.3-0.4s, CLS 0)",
+    "lighthouse_mobile": "/ 95 (LCP 1.2s TBT 240ms) · /en/ 99 (LCP 1.2s TBT 90ms), CLS 0",
     "ui_shots": 132,
     "load": {
       "requests": 6000,
@@ -132,7 +136,8 @@
       "rps": 1661,
       "p95": 30.04,
       "p99": 36.73
-    }
+    },
+    "css_max_route_gzip": 8247
   },
   "artifacts": [
     "plans/证据/site-v2-2026-12-31/ (132 jpg)",
@@ -143,15 +148,59 @@
     "evidence/code-review-site-2026-12-31.md (r1)",
     "reports/release-site-2026-12-31.md"
   ],
-  "pending_after_deploy": [
-    "gh-pages deploy",
-    "live-e2e",
-    "site-http-matrix",
-    "acceptance sign-off"
-  ],
+  "pending_after_deploy": [],
   "limitations": [
     "npm audit endpoint unavailable on npmmirror registry; deps pinned exact (motion@15.1.0 -> framer-motion@15.1.0)",
     "一次 e2e 重跑出现 1 skipped（既有 tier !== \"full\" 环境条件跳过，重跑 58/58）",
     "两次压测 rps 2274 vs 1661 为机器负载波动"
-  ]
+  ],
+  "review_rounds": [
+    {
+      "round": 1,
+      "verdict": "PASS",
+      "p0": 0,
+      "p1": 0,
+      "p2": 8,
+      "file": "evidence/code-review-site-2026-12-31.md",
+      "fix_commit": "716800f"
+    },
+    {
+      "round": 2,
+      "verdict": "PASS",
+      "p0": 0,
+      "p1": 0,
+      "p2": 5,
+      "file": "evidence/code-review-site-2026-12-31-r2.md",
+      "fix_commit": "fc0d307"
+    },
+    {
+      "round": 3,
+      "verdict": "FAIL",
+      "p0": 0,
+      "p1": 2,
+      "p2": 3,
+      "file": "evidence/code-review-site-2026-12-31-r3.md",
+      "fix_commit": "cf67cd3"
+    },
+    {
+      "round": 4,
+      "verdict": "PASS",
+      "p0": 0,
+      "p1": 0,
+      "p2": 5,
+      "file": "evidence/code-review-site-2026-12-31-r4.md"
+    }
+  ],
+  "deploy": {
+    "gh_pages": "b2bc823",
+    "export_sha": "cf67cd3",
+    "url": "https://lza6.github.io/CF-Bypass-Research/",
+    "live_e2e": {
+      "routes": 14,
+      "viewports": 39,
+      "axe": 0,
+      "failures": 0
+    },
+    "http_matrix": "24/24"
+  }
 }

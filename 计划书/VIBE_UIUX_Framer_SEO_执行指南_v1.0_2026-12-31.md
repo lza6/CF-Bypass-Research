@@ -218,19 +218,20 @@ framer-motion 接入规则（Q-2=C：仅新组件）：
 | test:seo | 25 行，0 天 ✓ |
 | build（NODE_ENV=production + SITE_ALLOW_PLACEHOLDER=1） | ✓ 12 indexable / 2 noindex / 404 |
 | CSP gen + verify | 17 html / 18 hash ✓ |
-| test:bundle | max route 144,247/155,000 · three 243,420/266,240 · css 8,050/12,000 · fonts 71,580/90,000 ✓ |
+| test:bundle | max route 144,247/155,000 · three 243,420/266,240 · css 8,247/12,000 · fonts 71,580/90,000 ✓ |
 | verify:site（14 路由 ×4 axe） | axe 0；reduced-motion static 0 canvas；webgl-disabled static ✓ |
-| test:e2e | 58/58（55 既有 + 3 新）✓（一次重跑 1 skipped：既有 `tier !== "full"` 环境条件跳过） |
+| test:e2e | 69/69（55 既有 + 4 bench-tabs + 10 related；期间见过 1 skipped：既有 `tier !== "full"` 环境条件跳过） |
 | test:matrix | 6 控件 0 失败 |
 | lhci desktop | / 与 /en/ 100/100/100/100，LCP 0.3s，TBT 0，CLS 0 |
 | lhci mobile | 99（/，LCP 1.4s，TBT 130ms）· 100（/en/，LCP 1.2s，TBT 70ms），CLS 0 |
 | ui-shots | 132 张 failures=0 → plans/证据/site-v2-2026-12-31/ |
 | test:load | 6000 req / 32 并发 / 0 错 / 2,274 rps / p95 23.1ms / p99 31.01ms → evidence/site-loadtest-2026-12-31.json |
 | test:basepath | 14 页 / 30 链接 / 0 失败 |
-| 独立复审 | 见 §13 / evidence/code-review-site-2026-12-31.md |
+| 独立复审 | r1 PASS → r2 PASS → r3 FAIL（2 P1）→ r4 PASS；见 §13 |
 
 ## 13. P6 上线与迭代（2026-12-31）
 
 - 部署：`scripts/deploy-gh-pages.ps1` → gh-pages（`deploy: static export <code_sha>`）；线上 live-e2e（14 路由 / 39 视口）+ HTTP 矩阵；验收签字 evidence/site-acceptance.json。
+- 独立复审（claude -p，`review_diff.py --paths site --base 2683b3f`）：r1 PASS（0 P0/P1，8 P2）→ `716800f` 修 7；r2 PASS（0 P0/P1，5 P2）→ `fc0d307` 修 5；r3 **FAIL**（2 P1：延迟条极性 / no-JS 测试 fixture；3 P2）→ `cf67cd3` 全修（weight 语义反转、useIsPresent aria-hidden、test.use、chunk 特征串、Related e2e、sitemap x-default 门禁）；r4 PASS。
 - 回滚：`git revert <code commit>`；或 gh-pages revert 部署提交 / 对上一提交重跑 deploy 脚本。
 - 迭代计划：keywords 下次复核 2027-04-11（120 天）；JSON-LD HowTo/Dataset、per-page OG、title.template、llms.txt 增强 → 下一批；LHCI 预算收紧 145,000 待 CI 连续稳定（DOC4 遗留）。
