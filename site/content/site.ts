@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.11.0",
+      title: "版本记录 — CF Solver｜6.12.0",
       description:
-        "6.11.0：站点换新视觉「信号仪表」——暗/亮双主题 OKLCH 色板、BenchTabs 交互基准图（motion 懒加载）与 Related 内链；keywords 25 行、sitemap x-default；复审 r1–r9 收口。",
+        "6.12.0：FlareSolverr /v1 兼容层支持 request.post——urlencoded 表单回放、307/308 保方法重定向、returnOnlyCookies 仍发 POST；复审 r1–r3 收口。",
     },
   },
   nav: {
@@ -438,6 +438,11 @@ const zh: Dict = {
     lede: "本更新日志只列 CF 求解器的能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.12.0",
+        date: "2027-01-01",
+        body: "FlareSolverr /v1 兼容层新增 request.post：postData（urlencoded 字符串）在求解后一次性回放时按 application/x-www-form-urlencoded 原样作请求体发出，solution.response 为 POST 落地页（Prowlarr 的 POST 型索引器可用）；重定向按浏览器语义——301/302/303 改 GET 丢 body，307/308 保方法保 body；returnOnlyCookies 时 POST 仍会真的发出（只省 response/headers）。复审 r1 FAIL → r2 FAIL → r3 PASS 收口。",
+      },
+      {
         version: "6.11.0",
         date: "2027-01-01",
         body: "站点换新视觉「信号仪表 Signal Instrument」：暗/亮双主题 OKLCH 13 色 token 换血（primary 改 amber、secondary 改 cyan，圆角 14/10/6），WebGL 场景色板对齐。新增 BenchTabs（ARIA tabs、useIsPresent 退出、motion 15.1.0 懒加载——motion chunk 不进首访 script 集，无 JS 回退静态图）与 Related 内链（5 子页 ×3）。基准图延迟条按最慢值线性归一、规模条 log10；keywords 25 行 + 渲染页锚点门禁、sitemap x-default。复审 r1→r9 清零 P0/P1。",
@@ -606,9 +611,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.11.0",
+      title: "Changelog — CF Solver | 6.12.0",
       description:
-        "6.11.0: Signal Instrument site redesign — dual-theme OKLCH palette, lazy BenchTabs charts (motion), Related links, 25 keyword rows, x-default sitemap.",
+        "6.12.0: FlareSolverr /v1 compat layer gains request.post — urlencoded POST replay, 307/308 method-preserving redirects, returnOnlyCookies still sends the POST.",
     },
   },
   nav: {
@@ -874,6 +879,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.12.0",
+        date: "2027-01-01",
+        body: "FlareSolverr /v1 compat layer now supports request.post: postData (urlencoded string) is replayed verbatim as the POST body after solving, with solution.response as the POST landing page (unblocks Prowlarr's POST indexers); redirects follow browser semantics — 301/302/303 switch to GET, 307/308 keep method and body; with returnOnlyCookies the POST is still sent (only response/headers omitted). Review r1 FAIL → r2 FAIL → r3 PASS.",
+      },
       {
         version: "6.11.0",
         date: "2027-01-01",
