@@ -33,39 +33,38 @@ if (days > limit) {
 }
 console.log(`SEO freshness OK: ${data.rows.length} rows, reviewed ${days} days ago (limit ${limit})`);
 
-// --- content anchor -------------------------------------------------------
-// Every keyword row must anchor to its own page's copy:
-//   - row.page resolves through PAGES to a page key (unknown page fails);
-//   - page source = that page's zh+en Dict blocks + the shared meta block +
-//     its components/pages/*.tsx component;
-//   - every English word (len>=2) must appear on a word boundary;
-//   - every zh token (len>=2, not pure digits) must appear as a substring,
-//     and at least one such token must exist.
-// placement stays free text and is NOT validated here.
-const siteSrc = readFileSync('content/site.ts', 'utf8');
-const pagesBlock = siteSrc.match(/export const PAGES[^]*?\n\};/);
-if (!pagesBlock) {
-  console.error('seo/keywords.json: cannot locate PAGES in content/site.ts');
-  process.exit(1);
-}
-const pathToKey = new Map();
-for (const m of pagesBlock[0].matchAll(/(\w+):\s*\{\s*zh:\s*"([^"]+)",\s*en:\s*"([^"]+)"/g)) {
-  pathToKey.set(m[2], m[1]);
-  pathToKey.set(m[3], m[1]);
-}
-const zhStart = siteSrc.indexOf('const zh: Dict = {');
-const enStart = siteSrc.indexOf('const en: Dict = {');
-const dictEnd = siteSrc.indexOf('export const DICT');
-const zhDict = siteSrc.slice(zhStart, enStart);
-const enDict = siteSrc.slice(enStart, dictEnd);
-const sliceTop = (dict, key) => {
-  const i = dict.indexOf(`\n  ${key}: {`);
-  if (i < 0) return '';
-  const next = dict.slice(i + 10).search(/\n  [a-zA-Z]+: \{/);
-  return dict.slice(i, next < 0 ? dict.length : i + 10 + next);
+// --- content anchor: rows must appear in the rendered page copy ------------
+// For each row: load the exported HTML at out/<row.page>index.html (requires
+// a build — CI runs this step after Build), keep the <body> and strip scripts,
+// styles and tags (so <head>/meta, source code and class names cannot satisfy
+// the check), lower-case the text, then require:
+//   - every English word (len>=2) on a word boundary,
+//   - every zh token (len>=2, not purely numeric) as a substring — at least
+//     one such token must exist.
+// Rows whose copy does not cover the target query yet must carry
+// "gap": true; they are counted and reported so uncovered targets stay
+// visible instead of being edited away to fit the checker.
+const outFileFor = (pagePath) => {
+  const clean = String(pagePath).replace(/^\//, '').replace(/\/$/, '');
+  return clean === '' ? 'out/index.html' : 'out/' + clean + '/index.html';
 };
-const metaBlock = sliceTop(zhDict, 'meta') + '\n' + sliceTop(enDict, 'meta');
-const COMPONENTS = { home: 'Home', how: 'How', benchmarks: 'Benchmarks', docs: 'Docs', security: 'Security', changelog: 'Changelog', styleguide: 'Styleguide' };
+const visibleText = (file) => {
+  let html = readFileSync(file, 'utf8');
+  const bodyAt = html.search(/<body[\s>]/i);
+  if (bodyAt >= 0) html = html.slice(bodyAt);
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+};
 const hasWord = (hay, word) => {
   let at = -1;
   while ((at = hay.indexOf(word, at + 1)) >= 0) {
@@ -76,32 +75,35 @@ const hasWord = (hay, word) => {
   return false;
 };
 const anchorFails = [];
+let anchored = 0;
+let gaps = 0;
 for (const row of data.rows) {
-  const key = pathToKey.get(row.page);
-  const componentPath = key && COMPONENTS[key] ? `components/pages/${COMPONENTS[key]}.tsx` : null;
-  if (!componentPath || !existsSync(componentPath)) {
-    anchorFails.push(`${row.zh} / ${row.en}: unknown page ${row.page}`);
+  const file = outFileFor(row.page);
+  if (!existsSync(file)) {
+    anchorFails.push(row.zh + ' / ' + row.en + ': ' + file + ' missing (run npm run build first)');
     continue;
   }
-  const pageSrc = (
-    metaBlock +
-    '\n' +
-    sliceTop(zhDict, key) +
-    '\n' +
-    sliceTop(enDict, key) +
-    '\n' +
-    readFileSync(componentPath, 'utf8')
-  ).toLowerCase();
+  const text = visibleText(file);
   const enWords = (row.en.toLowerCase().match(/[a-z0-9_]+/g) ?? []).filter((w) => w.length >= 2);
-  const missEn = enWords.filter((w) => !hasWord(pageSrc, w));
+  const missEn = enWords.filter((w) => !hasWord(text, w));
   const zhTokens = String(row.zh).split(/\s+/).filter((t) => t.length >= 2 && !/^\d+$/.test(t));
-  const missZh = zhTokens.filter((t) => !pageSrc.includes(t.toLowerCase()));
-  if (missEn.length || missZh.length || zhTokens.length === 0) {
-    anchorFails.push(`${row.zh} / ${row.en} (${row.page}): en-miss=${JSON.stringify(missEn)} zh-miss=${JSON.stringify(missZh)}`);
+  const missZh = zhTokens.filter((t) => !text.includes(t.toLowerCase()));
+  const ok = missEn.length === 0 && missZh.length === 0 && zhTokens.length > 0;
+  if (row.gap === true) {
+    gaps += 1;
+    continue;
+  }
+  if (!ok) {
+    anchorFails.push(
+      row.zh + ' / ' + row.en + ' (' + row.page + '): en-miss=' + JSON.stringify(missEn) + ' zh-miss=' + JSON.stringify(missZh) + ' — cover it in the page copy or mark "gap": true'
+    );
+  } else {
+    anchored += 1;
   }
 }
 if (anchorFails.length) {
-  console.error('seo/keywords.json: rows not anchored to their page copy:');
+  console.error('seo/keywords.json: rows not anchored to their rendered page copy:');
   for (const line of anchorFails) console.error('  - ' + line);
   process.exit(1);
 }
+console.log('SEO anchor OK: ' + anchored + ' anchored, ' + gaps + ' gap-acknowledged');

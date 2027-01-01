@@ -2,7 +2,6 @@
 
 import { Component, useEffect, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
-import BarChart, { type BarItem } from "@/components/BarChart";
 import type { BenchTabData } from "@/components/BenchTabs";
 
 type TabsProps = { tabs: BenchTabData[]; title: string };
@@ -26,18 +25,16 @@ class TabsBoundary extends Component<
 export default function BenchTabsShell({
   tabs,
   title,
-  fallbackTitle,
-  fallbackItems,
+  fallback,
 }: {
   tabs: BenchTabData[];
   title: string;
-  fallbackTitle: string;
-  fallbackItems: BarItem[];
+  fallback: ReactNode;
 }) {
-  // SSR and no-JS keep the static chart; the interactive tabs chunk loads after
-  // hydration so the motion payload stays out of the first-visit bundle.
+  // SSR/no-JS render the fallback the server page passes in (a slot, so the
+  // chart component stays a server component and ships no client JS). Only the
+  // tabs chunk loads after hydration.
   const [Tabs, setTabs] = useState<ComponentType<TabsProps> | null>(null);
-  const fallback = <BarChart items={fallbackItems} title={fallbackTitle} />;
 
   useEffect(() => {
     let alive = true;
@@ -55,7 +52,7 @@ export default function BenchTabsShell({
     };
   }, []);
 
-  if (!Tabs) return fallback;
+  if (!Tabs) return <>{fallback}</>;
   return (
     <TabsBoundary fallback={fallback}>
       <Tabs tabs={tabs} title={title} />

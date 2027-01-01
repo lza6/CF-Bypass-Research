@@ -3,6 +3,7 @@ import { withBasePath } from "@/lib/paths";
 import { BENCHMARKS, formatValue, sourceUrl } from "@/data/benchmarks";
 import { breadcrumb } from "@/lib/jsonld";
 import JsonLd from "@/components/JsonLd";
+import BarChart from "@/components/BarChart";
 import BenchTabsShell from "@/components/BenchTabsShell";
 import Related from "@/components/Related";
 import { Card, Notice, Section, TableWrap } from "@/components/ui";
@@ -95,16 +96,20 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                   ? "基准数据视图切换"
                   : "Benchmark data view switcher"
               }
-              fallbackTitle={
-                locale === "zh"
-                  ? "求解延迟（秒，数值越低越好）"
-                  : "Solve latency (seconds, lower is better)"
+              fallback={
+                <BarChart
+                  items={latencyItems.map((item) => ({
+                    label: item.label,
+                    value: item.weight,
+                    display: item.display,
+                  }))}
+                  title={
+                    locale === "zh"
+                      ? "求解延迟（秒，数值越低越好）"
+                      : "Solve latency (seconds, lower is better)"
+                  }
+                />
               }
-              fallbackItems={latencyItems.map((item) => ({
-                label: item.label,
-                value: item.weight,
-                display: item.display,
-              }))}
             />
           </Card>
         </div>

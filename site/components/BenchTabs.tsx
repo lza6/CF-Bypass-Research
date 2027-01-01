@@ -46,6 +46,11 @@ function Panel({
       aria-labelledby={labelledBy}
       tabIndex={isPresent ? 0 : -1}
       aria-hidden={isPresent ? undefined : true}
+      style={
+        isPresent
+          ? undefined
+          : { position: "absolute", inset: 0, pointerEvents: "none" }
+      }
       exit={{ opacity: 0, y: -6 }}
       transition={reduce ? { duration: 0 } : { duration: 0.16, ease: EASE }}
     >

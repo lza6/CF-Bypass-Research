@@ -441,7 +441,7 @@ tr.is-linked td:first-child { box-shadow: inset 2px 0 0 var(--primary); }
 }
 
 /* BenchTabs — client-only interactive view switcher over the benchmark chart. */
-.bench-tabs { display: grid; gap: var(--space-3); }
+.bench-tabs { position: relative; display: grid; gap: var(--space-3); }
 .bench-tabs__list { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
 .bench-tabs__tab {
   min-height: 44px; padding: 10px 12px; background: transparent; border: 0; border-bottom: 2px solid transparent;

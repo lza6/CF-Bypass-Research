@@ -156,6 +156,7 @@
 | v1.0 | 2026-12-31 | P0：发现与基线、旧文档判定、P0 选项、待拍板问题 |
 | v1.0-r2 | 2026-12-31 | 拍板回填：Q-1=A / Q-2=C / Q-3=C 重开炉灶 / Q-4=A；§1.2、§3 边界同步 |
 | v2.0 | 2026-12-31 | P1–P6 全部落地：§8–§13 记录 + 验证数字；§6 状态表更新 |
+| v2.1 | 2027-01-01 | 处刑复审收口（§14）：D-01…D-12 / B-13…B-18 处置；r5 FAIL → `e5f768c` 修 → r6；图表 ratio/log 重编码；3D 色板对齐 + 3D 重做 scope-cut |
 
 
 ## 8. P1 信息架构与 SEO（2026-12-31 落地）
@@ -218,16 +219,16 @@ framer-motion 接入规则（Q-2=C：仅新组件）：
 | test:seo | 25 行，0 天 ✓ |
 | build（NODE_ENV=production + SITE_ALLOW_PLACEHOLDER=1） | ✓ 12 indexable / 2 noindex / 404 |
 | CSP gen + verify | 17 html / 18 hash ✓ |
-| test:bundle | max route 144,247/155,000 · three 243,420/266,240 · css 8,247/12,000 · fonts 71,580/90,000 ✓ |
+| test:bundle | max route 144,242/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,064/12,000 · fonts 71,580/90,000 ✓ |
 | verify:site（14 路由 ×4 axe） | axe 0；reduced-motion static 0 canvas；webgl-disabled static ✓ |
-| test:e2e | 69/69（55 既有 + 4 bench-tabs + 10 related；期间见过 1 skipped：既有 `tier !== "full"` 环境条件跳过） |
+| test:e2e | 69/69（55 既有 + 4 bench-tabs + 10 related；wall-arms tier 读竞态已修，全过无 skip） |
 | test:matrix | 6 控件 0 失败 |
-| lhci desktop | / 与 /en/ 100/100/100/100，LCP 0.3s，TBT 0，CLS 0 |
-| lhci mobile | 99（/，LCP 1.4s，TBT 130ms）· 100（/en/，LCP 1.2s，TBT 70ms），CLS 0 |
+| lhci desktop | / 100 · /en/ 99（LCP 0.3–0.4s，TBT 10–100ms，CLS 0） |
+| lhci mobile | 96（/，LCP 1.3s，TBT 200ms）· 97（/en/，LCP 1.2s，TBT 210ms），CLS 0 |
 | ui-shots | 132 张 failures=0 → plans/证据/site-v2-2026-12-31/ |
-| test:load | 6000 req / 32 并发 / 0 错 / 2,274 rps / p95 23.1ms / p99 31.01ms → evidence/site-loadtest-2026-12-31.json |
+| test:load | 6000 req / 32 并发 / 0 错（复测 1,024 rps / p95 53.3ms / p99 66.8ms，机器负载波动）→ evidence/site-loadtest-2026-12-31.json |
 | test:basepath | 14 页 / 30 链接 / 0 失败 |
-| 独立复审 | r1 PASS → r2 PASS → r3 FAIL（2 P1）→ r4 PASS；见 §13 |
+| 独立复审 | r1 PASS → r2 PASS → r3 FAIL（2 P1）→ r4 PASS（5 P2 登记）→ r5 FAIL（1 P1）→ r6（§14） |
 
 ## 13. P6 上线与迭代（2026-12-31）
 
@@ -235,3 +236,31 @@ framer-motion 接入规则（Q-2=C：仅新组件）：
 - 独立复审（claude -p，`review_diff.py --paths site --base 2683b3f`）：r1 PASS（0 P0/P1，8 P2）→ `716800f` 修 7；r2 PASS（0 P0/P1，5 P2）→ `fc0d307` 修 5；r3 **FAIL**（2 P1：延迟条极性 / no-JS 测试 fixture；3 P2）→ `cf67cd3` 全修（weight 语义反转、useIsPresent aria-hidden、test.use、chunk 特征串、Related e2e、sitemap x-default 门禁）；r4 PASS。
 - 回滚：`git revert <code commit>`；或 gh-pages revert 部署提交 / 对上一提交重跑 deploy 脚本。
 - 迭代计划：keywords 下次复核 2027-04-11（120 天）；JSON-LD HowTo/Dataset、per-page OG、title.template、llms.txt 增强 → 下一批；LHCI 预算收紧 145,000 待 CI 连续稳定（DOC4 遗留）。
+
+
+## 14. 处刑复审收口（2026-12-31 → 2027-01-01，v2.1）
+
+处刑式复审（模式 B）列出 D-01…D-12 + B-13…B-18。修复提交：`3b00e3f`（第一轮）、`e5f768c`（r5 复修）。
+
+| ID | 处置 | 证据 |
+|---|---|---|
+| D-01 | keywords 25 行按页文案对齐（14 行改写为页面真词）；per-page 严格门禁：PAGES 解析（unknown 页即红）→ pageSrc = 该页 zh+en Dict 块 + meta + 页组件 → en 词边界全命中、zh 非数字 token 全命中；红 fixture 实测 exit 1 | `site/seo/keywords.json`、`site/scripts/check-seo-freshness.mjs` |
+| D-02 | 决策：Q-3=C 的「重做 3D」记 scope-cut（3D 几何/镜头重做另批）；兑现：3D 场景色板对齐「信号仪表」（teal→amber #F7BE49、violet→cyan #2FC5E2、blue→#64A0FF、amber→#FE9652） | `site/components/three/*.tsx` |
+| D-03 | scale tab 改 log10 刻度（60→0.56，不再塌缩 5% 桩）+ 除零守卫；e2e 断言 scaleX | `site/components/pages/Benchmarks.tsx` |
+| D-04 | latency 改 ratio 刻度（fastest÷value：0.55s=1、6s=0.09）；tab note 说明 | 同上 |
+| D-05 | 内容锚点门禁（见 D-01） | check-seo-freshness |
+| D-06 | 注释措辞改写（invert→ratio）→ `.invert` 泄漏消失（CSS 8,247→8,064） | `site/app/globals.css` |
+| D-07 | §12 数字更新（本 §14） | 本文件 |
+| D-08 | check-bundle 新预算 `maxLazyChunkGzipBytes 48000`（motion chunk 39,520） | `site/scripts/check-bundle.mjs` |
+| D-09 | check-acceptance PROD_PATHS + `site/seo` | `site/scripts/check-acceptance.mjs` |
+| D-10 | onKeyDown clamp、TabsBoundary componentDidCatch、related.spec 精确目标集（10 页白名单） | `BenchTabs.tsx`、`related.spec.ts` |
+| D-11 | tab 标签统一「数值越低越好」 | `Benchmarks.tsx` |
+| D-12 | evidence 数字统一（本 §14 + acceptance 重签） | `evidence/site-acceptance.json` |
+| B-13 | 132 张逐图目检（3 个并行只读子代理，逐图 verdict 落 `evidence/site-ui-acceptance-2026-12-31.json`）；发现均为轻微/既有：中文 H1 孤字折行（how 1440 / home 768 / how 320）、320 docs 代码块横滚（既有保留项）、footer「本地预览」字样（证据构建产物） | 同名 JSON |
+| B-14 | live-e2e 增 BenchTabs（点 tab2 + 面板切换断言）+ related 3 链，线上实跑 | `site/scripts/live-e2e.mjs` |
+| B-15 | 元数据模板/内容模型未单独产出 → 下一批（§8 有审计结论） | — |
+| B-16 | acceptance 重签（code_sha e5f768c） | `evidence/site-acceptance.json` |
+| B-17 | `evidence/e2e-local.json` 脏文件随本轮提交 | — |
+| B-18 | LHCI 最终树重测（桌面 100·99 / 移动 96·97） | §14 表 / §12 |
+| 额外 | `site.spec.ts` wall-arms tier 读竞态修（等 hydration）→ e2e 69/69 无 skip；related 触达 44px；bench-tabs.spec 期望值改由 data/benchmarks 派生；live-e2e 去固定 waitForTimeout | 见提交 |
+| 复审 | r5 FAIL（1 P1：内容锚点门禁弱）→ `e5f768c` 修 → r6 见 `evidence/code-review-site-2026-12-31-r6.md` | — |

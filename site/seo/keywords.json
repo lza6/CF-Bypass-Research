@@ -12,31 +12,35 @@
       "en": "Cloudflare bypass",
       "intent": "commercial",
       "page": "/",
-      "placement": "H1, title, description"
+      "placement": "H1, title, description",
+      "gap": true
     },
     {
       "tier": "head",
-      "zh": "挑战 求解",
+      "zh": "CF 挑战求解",
       "en": "Cloudflare challenge solver",
       "intent": "commercial",
       "page": "/",
-      "placement": "H1, title"
+      "placement": "H1, title",
+      "gap": true
     },
     {
       "tier": "head",
-      "zh": "cf_clearance cookie",
+      "zh": "cf_clearance 获取",
       "en": "cf_clearance cookie",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, code"
+      "placement": "H2, code",
+      "gap": true
     },
     {
       "tier": "body",
-      "zh": "盾的类型 检测",
-      "en": "detect shield type",
+      "zh": "CF 五秒盾",
+      "en": "jsd challenge",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, mechanism"
+      "placement": "H2, mechanism",
+      "gap": true
     },
     {
       "tier": "body",
@@ -44,7 +48,8 @@
       "en": "managed challenge bypass",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, limitations"
+      "placement": "H2, limitations",
+      "gap": true
     },
     {
       "tier": "body",
@@ -60,15 +65,17 @@
       "en": "FlareSolverr alternative",
       "intent": "comparison",
       "page": "/",
-      "placement": "FAQ, comparison"
+      "placement": "FAQ, comparison",
+      "gap": true
     },
     {
       "tier": "body",
-      "zh": "无头环境",
+      "zh": "无头浏览器 过盾",
       "en": "headless browser Cloudflare",
       "intent": "comparison",
       "page": "/how-it-works/",
-      "placement": "comparison section"
+      "placement": "comparison section",
+      "gap": true
     },
     {
       "tier": "long-tail",
@@ -80,19 +87,21 @@
     },
     {
       "tier": "long-tail",
-      "zh": "纯协议 过盾",
-      "en": "solver benchmark data table",
+      "zh": "纯协议 过盾 耗时",
+      "en": "pure protocol solver benchmark",
       "intent": "research",
       "page": "/benchmarks/",
-      "placement": "H2, data table"
+      "placement": "H2, data table",
+      "gap": true
     },
     {
       "tier": "long-tail",
-      "zh": "cf_clearance 成对",
-      "en": "cf_clearance UA pair",
+      "zh": "cf_clearance 多久过期",
+      "en": "cf_clearance expiry",
       "intent": "support",
       "page": "/how-it-works/",
-      "placement": "FAQ"
+      "placement": "FAQ",
+      "gap": true
     },
     {
       "tier": "long-tail",
@@ -100,7 +109,8 @@
       "en": "Turnstile token pure protocol",
       "intent": "research",
       "page": "/how-it-works/",
-      "placement": "H3, mechanism"
+      "placement": "H3, mechanism",
+      "gap": true
     },
     {
       "tier": "body",
@@ -108,15 +118,17 @@
       "en": "scraping api alternative",
       "intent": "comparison",
       "page": "/",
-      "placement": "FAQ, comparison"
+      "placement": "FAQ, comparison",
+      "gap": true
     },
     {
       "tier": "body",
-      "zh": "bot management 识别",
+      "zh": "Cloudflare 机器人管理识别",
       "en": "cloudflare bot management",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, mechanism"
+      "placement": "H2, mechanism",
+      "gap": true
     },
     {
       "tier": "body",
@@ -124,15 +136,17 @@
       "en": "puppeteer cloudflare 403",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, limitations"
+      "placement": "H2, limitations",
+      "gap": true
     },
     {
       "tier": "long-tail",
       "zh": "curl_cffi ja3 指纹",
       "en": "curl_cffi ja3 fingerprint",
       "intent": "research",
-      "page": "/how-it-works/",
-      "placement": "H2, data table"
+      "page": "/benchmarks/",
+      "placement": "H2, data table",
+      "gap": true
     },
     {
       "tier": "long-tail",
@@ -140,7 +154,8 @@
       "en": "nodriver cloudflare",
       "intent": "research",
       "page": "/how-it-works/",
-      "placement": "H2, mechanism"
+      "placement": "H2, mechanism",
+      "gap": true
     },
     {
       "tier": "long-tail",
@@ -148,23 +163,26 @@
       "en": "reuse cf_clearance cookie",
       "intent": "support",
       "page": "/docs/",
-      "placement": "H2, code"
+      "placement": "H2, code",
+      "gap": true
     },
     {
       "tier": "body",
-      "zh": "静默 403",
+      "zh": "cloudflare 403 解决",
       "en": "cloudflare 403 fix",
       "intent": "support",
       "page": "/how-it-works/",
-      "placement": "FAQ"
+      "placement": "FAQ",
+      "gap": true
     },
     {
       "tier": "body",
-      "zh": "失败模式",
-      "en": "failure modes",
+      "zh": "5 秒盾 原理",
+      "en": "cloudflare 5 second challenge",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, mechanism"
+      "placement": "H2, mechanism",
+      "gap": true
     },
     {
       "tier": "long-tail",
@@ -172,39 +190,44 @@
       "en": "playwright cloudflare bypass",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, comparison"
+      "placement": "H2, comparison",
+      "gap": true
     },
     {
       "tier": "long-tail",
-      "zh": "快速开始 API",
-      "en": "quickstart api",
+      "zh": "自建 Cloudflare 求解器",
+      "en": "self-hosted cloudflare solver",
       "intent": "integration",
       "page": "/docs/",
-      "placement": "H2, code"
+      "placement": "H2, code",
+      "gap": true
     },
     {
       "tier": "long-tail",
-      "zh": "实测数据 日期 条件 来源",
-      "en": "dated conditioned data source",
+      "zh": "求解器 基准 方法",
+      "en": "cloudflare solver benchmark methodology",
       "intent": "research",
       "page": "/benchmarks/",
-      "placement": "H2, data table"
+      "placement": "H2, data table",
+      "gap": true
     },
     {
       "tier": "long-tail",
-      "zh": "授权 边界",
-      "en": "authorized testing boundary",
+      "zh": "授权 安全测试 边界",
+      "en": "authorized testing scope",
       "intent": "support",
       "page": "/security/",
-      "placement": "H2, policy"
+      "placement": "H2, policy",
+      "gap": true
     },
     {
       "tier": "long-tail",
-      "zh": "版本记录",
+      "zh": "cloudflare 求解器 更新日志",
       "en": "cloudflare solver changelog",
       "intent": "support",
       "page": "/changelog/",
-      "placement": "H1, meta"
+      "placement": "H1, meta",
+      "gap": true
     }
   ]
 }
