@@ -658,12 +658,14 @@ curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
   不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；
   判定为本服务不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。探测只在「无 proxy」时做
   （有 proxy 时不探测，避免绕过代理直连目标）；`returnOnlyCookies:true` 同样走探测——无盾站点不求解、直接回空页面信封。
-- **request.post**：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified`）。
+- **request.post**：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified`
+  / `Error: postData must be a string (application/x-www-form-urlencoded)`；空串合法，照发空 body——上游同样只拒 None）。
   其余与 `request.get` 完全一致（求解、会话、`proxy`、SSRF 守卫、`maxTimeout` 预算），只有两处差别：
   ①回放是 POST：请求体按 `application/x-www-form-urlencoded` 原样发 `postData`，`solution.response`
   是 POST 落地页（对齐上游 FlareSolverr 的浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路）。
   ②`returnOnlyCookies:true` 时 POST 仍会真的发出（POST 是动作，对齐上游浏览器总会提交表单），
-  只是 `solution.response`/`headers` 置空，POST 响应的 Set-Cookie 照常进 `solution.cookies`。
+  只把 `solution.response`/`headers` 置空；`solution.status`/`url` 如实反映 POST 落地，
+  POST 响应的 Set-Cookie 照常进 `solution.cookies`。
   重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发。
 - **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get / request.post 的总预算**
   （探测 + 求解 + 回放共用；探测耗时从求解预算里扣）。预算用尽一律超时错误信封；带 `session` 时

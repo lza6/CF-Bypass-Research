@@ -1,17 +1,15 @@
 # 独立代码复审
 
-- generated_at: 2027-01-01T16:54:52
-- duration_sec: 166.0
-- diff_bytes: 10653
+- generated_at: 2027-01-01T17:34:04
+- duration_sec: 185.5
+- diff_bytes: 12397
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P0: none
-
-P1 | solver/service.py:3482 | `request.post` only sends `postData` inside the conditional `_flare_replay` pass, which the docstring states runs only when `returnOnlyCookies` is false; the solve stage is not given `method`/`post_data`, so it always does a GET | a client calls `request.post` with `returnOnlyCookies: true` (legal per the docstring and per upstream FlareSolverr) against a POST login/auth endpoint: the POST is never transmitted, `solution.cookies` (and the session store) contain only fresh cookies from a GET of the URL, and the login never runs; follow-up requests in the same session silently fail auth | when `method == "POST"`, run the replay (or pass method/postData into the solve stage) even if `returnOnlyCookies` is true — merge/return the POST response's set-cookies while omitting the body, matching upstream where the POST is actually executed by the browser.
-
-P2 | solver/service.py:3373 | Non-string `postData` raises a Chinese-language message inside an otherwise all-English FlareSolverr-compatible error envelope (all sibling errors such as `postData is not specified`, `The session doesn't exist.` are English) | clients/log aggregators that surface `message` to operators get a mixed-language error on a public compat endpoint, and any client matching upstream English wording won't recognize it | use an English message consistent with the rest of the `/v1` error surface (e.g. `postData must be a string (application/x-www-form-urlencoded)`).
+P1 | solver/service.py:3489 | `solution["status"]`/`headers`/`response` are still assigned only inside `if not only_cookies:`; for `request.post` the replay now runs even when `returnOnlyCookies=true` and produces a real `status`, which is then discarded (contradicting the new docstring "只省 response/headers") | client sends a login POST with `returnOnlyCookies=true`, target answers 403/500; the returned solution carries the pre-built placeholder (status 200 or absent), so the client treats the failed action as success and fails later with a confusing "no session" error | assign `solution["status"] = status` unconditionally in this block (keep only `headers`/`response` gated, or set `response=""`), so a failed POST is visible to the caller.
+P2 | solver/service.py:3657 | the manual 307/308 POST re-issue builds `urllib.request.Request(newurl, ...)` without the `newurl.replace(" ", "%20")` normalization that `super().redirect_request` performs in CPython | target replies 307 with `Location: /search page` (raw space); `guard_hop` accepts the URL, then `http.client` raises `InvalidURL` (control character), surfacing an unnecessary TRANSPORT error envelope instead of following the redirect | normalize `newurl` identically to urllib before constructing the replacement `Request`.
+P2 | solver/service.py:3369 | `postData` validation accepts the empty string (`payload.get("postData")` → `""` is not `None` and is a `str`), so a form POST with no fields is sent as a zero-length body and only fails at the target | a client builds `postData` from an empty form/search and gets a target 400/415 rather than the explicit "postData is not specified" error envelope the docstring promises | treat `post_data == ""` as missing (or explicitly document that an empty body is allowed).
 
 VERDICT: FAIL

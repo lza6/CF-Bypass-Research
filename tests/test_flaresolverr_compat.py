@@ -487,9 +487,14 @@ def post_target():
             payload = self.rfile.read(n).decode("utf-8", "replace")
             posts.append({"path": self.path, "body": payload,
                           "headers": {k.lower(): v for k, v in self.headers.items()}})
-            if self.path == "/moved302":
-                self.send_response(302)
+            if self.path in ("/moved301", "/moved302", "/moved303"):
+                self.send_response(int(self.path[-3:]))
                 self.send_header("Location", "/after302")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path == "/denied":
+                self.send_response(403)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
@@ -1209,6 +1214,13 @@ def test_request_post_replays_form_body_with_same_ua_and_cookie(flare_server, po
                                "postData": ""}, token="test-token")
     assert st == 200 and body["status"] == "ok", body
     assert posts[-1]["path"] == "/empty" and posts[-1]["body"] == ""
+    # UTF-8 表单体：Content-Length 按字节数（不是字符数），回显不截断
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/utf8",
+                               "postData": "q=中文"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert posts[-1]["path"] == "/utf8" and posts[-1]["body"] == "q=中文"
+    assert posts[-1]["headers"].get("content-length") == str(len("q=中文".encode("utf-8")))
+    assert "posted:q=中文" in body["solution"]["response"]
 
 
 def test_request_post_redirect_semantics(flare_server, post_target):
@@ -1239,6 +1251,14 @@ def test_request_post_redirect_semantics(flare_server, post_target):
     assert body["solution"]["url"] == target + "/after302"
     assert "post target get page" in body["solution"]["response"], "302 后按 GET 取落地页"
     assert gets[-1] == "/after302", "302 跳转的下一跳是 GET（body 已丢）"
+    # 301 / 303 与 302 同语义：改 GET 丢 body
+    for code in (301, 303):
+        st, body = _post_v1(base, {"cmd": "request.post", "url": target + f"/moved{code}",
+                                   "postData": "e=5"}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert body["solution"]["url"] == target + "/after302"
+        assert "post target get page" in body["solution"]["response"]
+        assert gets[-1] == "/after302", f"{code} 跳转的下一跳是 GET（body 已丢）"
 
 
 def test_request_post_return_only_cookies_still_sends_post(flare_server, post_target):
@@ -1258,6 +1278,12 @@ def test_request_post_return_only_cookies_still_sends_post(flare_server, post_ta
     assert any(c["name"] == "posted_cookie" for c in sol["cookies"]), \
         "POST 响应的 Set-Cookie 仍要进凭证集"
     assert any(c["name"] == "cf_clearance" for c in sol["cookies"])
+    # POST 落地状态码如实回传（只省 response/headers；失败的 POST 不能伪装成 200）
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/denied",
+                               "postData": "x=1", "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert body["solution"]["status"] == 403
+    assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
 
 
 def test_request_post_unprotected_target_replays_without_solving(flare_server, monkeypatch):
@@ -1290,10 +1316,13 @@ def test_request_post_unprotected_target_replays_without_solving(flare_server, m
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
     threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
 
-    def boom(*a, **k):
-        raise AssertionError("无盾目标不应进求解（对齐上游：无挑战页面直接回页面）")
+    solved: list = []
 
-    monkeypatch.setattr(solver, "solve", boom)
+    def spy(*a, **k):
+        solved.append(a)
+        return {"user_agent": "", "cookie_list": []}
+
+    monkeypatch.setattr(solver, "solve", spy)
     try:
         target = f"http://127.0.0.1:{srv.server_address[1]}"
         st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/s",
@@ -1301,6 +1330,7 @@ def test_request_post_unprotected_target_replays_without_solving(flare_server, m
         assert st == 200 and body["status"] == "ok", body
         assert "plain posted" in body["solution"]["response"]
         assert posts == ["q=1"], "POST 应直达目标（一次性回放）"
+        assert solved == [], "无盾目标不应进求解（计数断言，不靠异常传播）"
     finally:
         srv.shutdown()
         srv.server_close()

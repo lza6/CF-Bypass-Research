@@ -50,6 +50,7 @@ class Target:
 
     def __init__(self) -> None:
         self.hits: list[str] = []
+        self.post_content_types: list[str] = []
 
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802
@@ -77,6 +78,7 @@ class Target:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(n).decode("utf-8", "replace")
                 self.server.hits.append("POST " + self.path)
+                self.server.post_content_types.append(self.headers.get("Content-Type") or "")
                 payload = f"<html><body>posted:{body}</body></html>".encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -91,6 +93,7 @@ class Target:
         self.port = free_port()
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), H)
         self.srv.hits = self.hits
+        self.srv.post_content_types = self.post_content_types
         self.thread = threading.Thread(target=self.srv.serve_forever,
                                        kwargs={"poll_interval": 0.05}, daemon=True)
 
@@ -259,7 +262,11 @@ def main(argv: list[str] | None = None) -> int:
             record("V13_request_post_replay",
                    st == 200 and b.get("status") == "ok" and sol.get("status") == 200
                    and "posted:q=flare" in (sol.get("response") or "")
-                   and "posted" in names and "POST /search" in target.hits,
+                   and any(c.get("name") == "posted" and c.get("value") == "1"
+                           for c in (sol.get("cookies") or []))
+                   and "POST /search" in target.hits
+                   and bool(target.post_content_types)
+                   and target.post_content_types[-1].startswith("application/x-www-form-urlencoded"),
                    f"status={st} sol.status={sol.get('status')} cookie_names={sorted(names)}")
 
             st, b = v1(svc.base, {"cmd": "request.post", "url": target.url}, bearer=svc.token)

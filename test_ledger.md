@@ -8,7 +8,7 @@
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
 | Python 用例 | **1514** | `python -m pytest tests/ -q` | 1506 passed + 8 skipped（2027-01-01 复跑；.venv Python 3.13.12） |
-| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.49%（2027-01-01 复跑） |
+| Python 覆盖率 | **92%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.51%（2027-01-01 复跑） |
 | Go 用例 | **60 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-12-29 复跑，含 fingerprint 选项用例） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |

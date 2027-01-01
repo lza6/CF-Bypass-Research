@@ -4,11 +4,11 @@
   "_measured_at": "2027-01-01",
   "version": "6.11.0",
   "python_tests": 1514,
-  "python_coverage_percent": 91,
+  "python_coverage_percent": 92,
   "go_tests": 60,
   "findings": 54,
   "module_coverage": {
     "solver/engines.py": 100
   },
-  "service_py_lines": 4036
+  "service_py_lines": 4041
 }

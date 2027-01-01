@@ -3350,7 +3350,8 @@ class Handler(BaseHTTPRequestHandler):
         只省 `response`/`headers`、照收响应 Set-Cookie。
         `deadline`（time.monotonic 基准）是 maxTimeout 的总预算：求解用掉多少，回放只剩剩余。
         `method="POST"`（request.post）要求 `postData` 为字符串（缺省或非字符串 → error
-        信封），回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体
+        信封；空串合法，照发空 body —— 上游同样只拒 None），回放按
+        `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体
         发出（上游 FlareSolverr 用浏览器表单提交 postData；Prowlarr 的 POST 索引器走这条路）。
         """
         url = str(payload.get("url") or "").strip()
@@ -3490,8 +3491,10 @@ class Handler(BaseHTTPRequestHandler):
                     url, cookie_list, ua, remaining, extra, proxy,
                     method=method, post_data=post_data)
                 solution["url"] = final_url or url
+                # 状态码如实回传：request.post 在 returnOnlyCookies=true 时也做了真实 POST，
+                # 失败的 POST（403/500）不能被占位 200 掩盖；headers/response 才是省掉的部分。
+                solution["status"] = status
                 if not only_cookies:
-                    solution["status"] = status
                     solution["headers"] = headers
                     solution["response"] = text
                 add_cookies: list[dict] = list(hop_cookies or [])
@@ -3653,7 +3656,9 @@ class Handler(BaseHTTPRequestHandler):
                 if code in (307, 308) and req.get_method() == "POST":
                     # urllib 的 redirect_request 只放行 GET/HEAD 的 307/308（POST 直接抛
                     # HTTPError）；浏览器语义是原方法原 body 重发 —— 手工构造下一跳
-                    # （Content-Length 交给 urllib 按 data 重算，其余头保留）。
+                    # （Content-Length 交给 urllib 按 data 重算，其余头保留）；newurl 归一
+                    # 与 super().redirect_request 同（urllib 对直接调用方的空格宽容）。
+                    newurl = newurl.replace(" ", "%20")
                     base_headers = {k: v for k, v in req.headers.items()
                                     if k.lower() != "content-length"}
                     new = urllib.request.Request(newurl, data=req.data, method="POST",

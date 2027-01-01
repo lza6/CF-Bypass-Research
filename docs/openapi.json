@@ -1675,7 +1675,7 @@
                   },
                   "postData": {
                     "type": "string",
-                    "description": "request.post 必填：application/x-www-form-urlencoded 请求体原文（缺省 → 500 error 信封 Error: postData is not specified）"
+                    "description": "request.post 必填：application/x-www-form-urlencoded 请求体原文（缺省 → 500 error 信封 Error: postData is not specified；空串合法，照发空 body）"
                   },
                   "session": {
                     "type": "string",
