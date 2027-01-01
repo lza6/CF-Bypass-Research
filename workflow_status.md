@@ -745,3 +745,18 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 六原件复核 | D-07 维持：外部阻塞项无变化（D-1/D-2/D-3/R-3/历史 key/captchas 许可） | 12-30 结论复读成立 | Done | 同上 §3 |
 | 归档删除 | 本轮 0 份（无满足删除门文档） | — | Done | 同上 §4 |
 | 门禁 | validate-docs 13 处一致 · validate-openapi 15 操作 · check-acceptance OK | 全过 | Done | 提交 |
+
+## 批次：v6.12.0 发版——FlareSolverr /v1 request.post 支持（backlog FL-1，2027-01-01）
+
+> 输入：backlog 第八轮 FL-1；上游 FlareSolverr `_post_request` 语义 + Prowlarr `FlareSolverr.cs` 形状（develop 实抓核实）。代码链：`3fa94db` → `8209091` → `9a61848` → `906efe0` → `b80c139` → `0613644` → `173a88d`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 功能 | `_handle_flare_v1` 接受 `request.post`；`_flare_request`（原 `_flare_request_get`）参数化 method + postData 校验；`_flare_replay` POST 原样 urlencoded body；`_GuardedRedirect` 307/308+POST 手工续跳 | tests 37→41 用例；e2e_flare_v1 18→19 项 | Done | `3fa94db`、`8209091`、`9a61848` |
+| 复审 r1 | service FAIL（P1 request.post+returnOnlyCookies 跳过 POST；P2 中文文案）→ 修 `8209091` | 带修重跑 | Done | `evidence/code-review-2027-01-01-r1*.md` |
+| 复审 r2 | service FAIL（P1 status 占位 200；P2 newurl 归一 / 空串成文）→ 修 `9a61848` | 带修重跑 | Done | `evidence/code-review-2027-01-01-r2*.md` |
+| 复审 r3 | PASS（3 域实审 PASS / 9 SKIP，0 P0/P1） | 复审关闭 | Done | `evidence/code-review-2027-01-01-r3*.md` |
+| 版本锚点 | `b80c139`：facts/openapi/Dockerfile/compose/规格/CHANGELOG/site.ts/benchmarks（6.11.0→6.12.0；tests.python 1514） | validate-docs 13 处 · test:content 24/24 | Done | `b80c139` |
+| 站点轮 | 本地门禁全绿 → 导出 b80c139 → gh-pages ff75459 → live-e2e 14/39/axe 0/failures=0 · HTTP 24/24 · changelog 6.12.0 · benchmarks 1514 → 复审 r11 FAIL（切片误报）→ 带裁决上下文 r12 PASS → site-acceptance 重签 | check-acceptance OK | Done | `0613644`、`evidence/site-acceptance.json` |
+| accept #6 | `--review-base v6.11.0`：verify + UI 70/70 + realcalls 46/46 + E2E 40/40 + review 5 域实审 PASS / 7 SKIP → acceptance.json overall=passed（首跑 smoke 撞 HTTPS_PROXY 对 example.com 超时 → NO_PROXY 直连重跑） | overall=passed | Done | `173a88d`、`evidence/acceptance.json` |
+| 发布 | ci 53131894315 / site-ci 53131894322 @ 0613644 success；tag v6.12.0 + GitHub Release；收口文档（release-6.12.0.md / change-report / 总状态 §18 / memory / backlog FL-1） | 见 `evidence/release-6.12.0.json` | Done | `reports/release-6.12.0.md` |

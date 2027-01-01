@@ -1,0 +1,99 @@
+{
+  "task_id": "release-6.12.0",
+  "version": "6.12.0",
+  "date": "2027-01-01",
+  "status": "passed",
+  "changes": {
+    "server": [
+      "FlareSolverr /v1 compat layer supports request.post (backlog FL-1): postData required (urlencoded string; missing -> 500 Error: postData is not specified; non-string -> 500 Error: postData must be a string (application/x-www-form-urlencoded); empty string allowed, empty body sent)",
+      "replay POSTs postData verbatim as application/x-www-form-urlencoded body after solving; solution.response is the POST landing page (upstream browser form-submit semantics; Prowlarr POST indexers)",
+      "returnOnlyCookies=true still sends the POST (POST is an action; upstream browser always submits) - only response/headers omitted; solution.status/url reflect the landing response; Set-Cookie still captured",
+      "redirect semantics follow browsers: 301/302/303 switch to GET (urllib native); 307/308 keep method+body via manual continuation in _GuardedRedirect.redirect_request (urllib only follows 307/308 for GET/HEAD); newurl space normalisation matches super()",
+      "session / proxy / SSRF guards / maxTimeout total-budget / no-shield probe reuse the request.get path unchanged"
+    ],
+    "site": [
+      "site/content/site.ts: changelog head 6.12.0 (zh/en) + changelog meta title/description",
+      "site/data/benchmarks.ts: tests.python 1510 -> 1514 (1506 passed / 8 skipped, measuredAt 2027-01-01)",
+      "docs/API.md + docs/openapi.json (+postData field; maxTimeout default 45s -> 60s erratum) + docs/FlareSolverr兼容.md updated to supported semantics"
+    ],
+    "code": {
+      "docs/facts.json": "version 6.11.0 -> 6.12.0; python_tests 1514; python_coverage_percent 92; service_py_lines 4041",
+      "docs/openapi.json": "info.version 6.11.0 -> 6.12.0",
+      "Dockerfile": "comment image tag 6.11.0 -> 6.12.0",
+      "docker-compose.yml": "image cf-bypass-solver:6.11.0 -> 6.12.0",
+      "docs/项目规格.md": "版本 v6.12.0 · 更新 2027-01-01 (L7 service.py 4041 行)",
+      "CHANGELOG.md": "[Unreleased] -> [6.12.0] - 2027-01-01 (新增/测试/文档 + 验收节)"
+    }
+  },
+  "commits": {
+    "feature": "3fa94db",
+    "review_r1_fix": "8209091",
+    "review_r2_fix": "9a61848",
+    "review_r3_archive": "906efe0",
+    "version_bump": "b80c139",
+    "site_round_evidence": "0613644",
+    "accept_6_evidence": "173a88d",
+    "closeout_docs": "see this commit"
+  },
+  "verification": {
+    "verify": "exit 0: pytest 1506 passed + 8 skipped (1514 collected), solver coverage 91.51% (70 module gates ok), validate-docs 13 consistent (version 6.12.0), validate-openapi 15 operations, gates.selftest 26/26, compileall, ruff E,F, go vet + test -race 60, findings 54, e2e 40/40, smoke, repo hygiene, service-report golden 13 endpoints",
+    "accept_6": {
+      "base": "v6.11.0",
+      "ui": "70/70 (17 screenshots, axe 0)",
+      "realcalls": "46/46",
+      "e2e": "40/40",
+      "review": "12 areas: 5 real PASS (service, runtime-go, site-app, scripts, tests-b) / 7 empty-diff SKIP; 0 P0/P1; P2 recorded (runtime-go 1, scripts 4, tests-b 4)",
+      "acceptance_json": "evidence/acceptance.json overall=passed"
+    },
+    "review_chain": "full-domain r1 FAIL (service P1 request.post+returnOnlyCookies skipped the POST) -> 8209091 -> r2 FAIL (service P1 status placeholder 200 under returnOnlyCookies) -> 9a61848 -> r3 PASS (0 P0/P1) -> accept review PASS; reports evidence/code-review-2027-01-01-r{1,2,3}*.md + evidence/code-review.md",
+    "e2e_flare_v1": "19/19 (V13 request.post real replay: body echo + POST /search hit + Content-Type + posted=1 cookie value; V13b missing-postData envelope)",
+    "site_gates_final_tree_b80c139": {
+      "content": "24/24",
+      "build": "12 indexable / 2 noindex / 404",
+      "csp": "17 html / 18 hash",
+      "bundle": "max route 144,247/155,000 B; three 243,420/266,240; lazy 39,520/48,000; css 8,082/12,000; fonts 71,580/90,000",
+      "seo_anchor": "18 anchored / 7 gap (floor 12)",
+      "verify_site": "14 routes, axe 0",
+      "playwright_e2e": "69/69",
+      "button_matrix": "6 controls, 0 failures",
+      "basepath": "14 pages / 30 links, 0 failures",
+      "ui_shots": "132 images, failures=0",
+      "lhci_desktop": "100/100/100/100 and 99/100/100/100 (>=0.9 assert passed; TBT 51/0 ms)",
+      "lhci_mobile": "69/99 (warn track)",
+      "tsc": "0",
+      "eslint": "0 errors"
+    },
+    "live": {
+      "gh_pages": "ff75459",
+      "export_sha": "b80c139",
+      "live_e2e": "14 routes / 39 viewports / axe 0 / failures=0",
+      "http_matrix": "24/24",
+      "changelog_contains_6_12_0": true,
+      "benchmarks_contains_1514": true
+    },
+    "site_review": {
+      "round": "r12",
+      "base": "v6.11.0",
+      "head": "b80c139",
+      "verdict": "PASS",
+      "p0": 0,
+      "p1": 0,
+      "p2": 2,
+      "report": "evidence/code-review-site-2027-01-01-r12.md",
+      "chain": "r11 FAIL (slice false-positive: --paths site cannot see the solver implementation) -> context re-run r12 PASS (2 P2 recorded: same-day 6.11.0+6.12.0 releases are real dates; changelog review-round wording + zh/en meta asymmetry follow v6.11.0 r10 precedent)"
+    },
+    "acceptance_gate": "check-acceptance OK (local; CI site-ci with ACCEPTANCE_REQUIRE_MASTER=1 success @ 0613644)",
+    "site_acceptance": "evidence/site-acceptance.json re-signed: code_sha=export=b80c139, gh_pages=ff75459, review r12"
+  },
+  "deployment": {
+    "service": "self-hosted; no production host in this repo; none performed",
+    "site": "export b80c139 -> gh-pages ff75459 (deploy: static export b80c139; Pages build success)",
+    "release": "git tag v6.12.0 + GitHub release (see reports/release-6.12.0.md)",
+    "ci": {
+      "ci_run_0613644": 53131894315,
+      "ci_conclusion_0613644": "success",
+      "site_ci_run_0613644": 53131894322,
+      "site_ci_conclusion_0613644": "success"
+    }
+  }
+}

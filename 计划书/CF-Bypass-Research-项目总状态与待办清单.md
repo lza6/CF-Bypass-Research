@@ -480,7 +480,16 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **扫描**：`计划书/` 17 份（新增 `VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md` v2.1）→ VIBE 指南保留（删除门①不满足：§8 未做 5 项 + B-15 元数据模板 + D-02 3D 重做 + r9 6 P2）；未闭环 8 条转 `backlog` 第九轮 VB-1..VB-8（首次入账）；六原件维持 D-07（外部阻塞项无变化）；历史审计/backlog 保留；本轮归档删除 0 份。
 - **证据**：`计划书/计划文档审计-20270101.md`；validate-docs 13 处一致。
 
+## 18. 2027-01-01 v6.12.0 发版（FlareSolverr /v1 request.post 支持 —— backlog FL-1）
+
+- **范围**：backlog 第八轮 FL-1 —— `/v1` 兼容层 `request.post`（Prowlarr POST 型索引器缺口）：`postData` 必需（缺省/非字符串 → error 信封；空串合法照发空 body），求解后一次性回放按 `application/x-www-form-urlencoded` 原样作请求体（solution.response 为 POST 落地页）；重定向按浏览器语义（301/302/303 改 GET，307/308 保方法保 body —— urllib 只跟 GET/HEAD 的 307/308，`_GuardedRedirect` 手工续跳）；`returnOnlyCookies:true` 时 POST 仍真发（只省 response/headers，status/url 如实回传）。
+- **代码链**：功能 `3fa94db` → 复审 r1 修 `8209091` → r2 修 `9a61848` → r3 留档 `906efe0` → 版本锚点 `b80c139` → 站点轮 `0613644` → accept #6 `173a88d`。
+- **复审**（claude -p，全量 12 域，base v6.11.0）：r1 FAIL（service P1：returnOnlyCookies 跳过 POST）→ r2 FAIL（service P1：状态码占位 200）→ r3 PASS（0 P0/P1；2 P2 经复核不成立：308 需 Python ≥3.11 而最低 3.11；unredirected_hdrs 与 super() 同口径）；站点切片 r11 FAIL（切片误报）→ 带裁决上下文 r12 PASS（0 P0/P1，2 P2 登记）；accept 复审 12 域 5 实审 PASS / 7 SKIP。
+- **验收**：accept #6（`evidence/acceptance.json` overall=passed）：UI 70/70 · 真实调用 46/46 · E2E 40/40 · review PASS；verify：pytest 1506 passed + 8 skipped（1514）、solver 91.51%（70 模块）、validate-docs 13 处、openapi 15、gates 26/26、Go 60、findings 54、e2e 40/40、smoke（首跑撞 HTTPS_PROXY 对 example.com 超时 → NO_PROXY 直连重跑）；e2e_flare_v1 19/19。
+- **站点**：content 24/24 · build 12/2/404 · CSP 17/18 · bundle 144,247/155,000 · seo anchor 18/7 · verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0 · LHCI 桌面 100·99 移动 69·99（warn）→ gh-pages `ff75459`（deploy: static export b80c139）→ live-e2e 14/39/axe 0/failures=0、HTTP 24/24、changelog 含 6.12.0、benchmarks 含 1514 → site-acceptance 重签（b80c139/ff75459/r12）。
+- **发布**：`ci` 53131894315、`site-ci` 53131894322 @ `0613644` success；tag `v6.12.0` + GitHub Release（`reports/release-6.12.0.md`、`evidence/release-6.12.0.json`）；`reports/change-report-2027-01-01-v6.12.0.html`（测验 8/8）。
+
 ---
 
-*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡；2027-01-01 v6.11.0 发版记录（公开站「信号仪表」改版）—— §16；2027-01-01 计划文档审计（增量轮）—— §17。*
+*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡；2027-01-01 v6.11.0 发版记录（公开站「信号仪表」改版）—— §16；2027-01-01 计划文档审计（增量轮）—— §17；2027-01-01 v6.12.0 发版（FlareSolverr /v1 request.post 支持）—— §18。*
 

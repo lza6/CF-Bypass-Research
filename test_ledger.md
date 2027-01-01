@@ -21,7 +21,7 @@
 ## 1.5 公开站（site/）台账（2026-12-16）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2027-01-01 v6.11.0 发布轮（本机 Windows；占位导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1` + 部署导出 `scripts/deploy-gh-pages.ps1`；导出 `59a6482` → 部署 `c47cdd8`，复审 r10 PASS）。上一轮：处刑复审收口（导出 `54f5e70` → 部署 `13e6ad5`，r9 PASS）。
+> 最近一次全链实测：2027-01-01 v6.12.0 发布轮（本机 Windows；占位导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1` + 部署导出 `scripts/deploy-gh-pages.ps1`；导出 `b80c139` → 部署 `ff75459`，复审 r12 PASS）。上一轮：v6.11.0 发布轮（导出 `59a6482` → 部署 `c47cdd8`，r10 PASS）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|

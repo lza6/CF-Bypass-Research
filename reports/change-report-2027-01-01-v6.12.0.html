@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2027-01-01 — v6.12.0：FlareSolverr /v1 request.post 支持</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px;overflow-wrap:anywhere}
+.tw{overflow-x:auto}
+.tw table{min-width:600px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted);padding:9px 0}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 24px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+nav.toc a{color:var(--ok);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+nav.toc a:hover,nav.toc a:focus-visible{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+a{color:var(--ok)}
+.result{background:var(--surface);border:1px solid var(--ok);border-radius:8px;padding:12px 16px;margin:0 0 18px}
+.result h2{border-top:0;margin:0 0 6px;padding-top:0;font-size:17px}
+.result ul{margin:6px 0 0;padding-left:20px}
+.result li{margin:6px 0}
+@media (max-width:600px){
+  .tw{overflow-x:visible}
+  .tw table{min-width:0}
+  table,tbody,tr,th,td{display:block}
+  tr{border-top:1px solid var(--line);padding:6px 0}
+  th,td{border-bottom:0;padding:2px 10px}
+  tr:first-child th{display:none}
+  td:first-child{color:var(--muted);font-weight:600}
+}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · <span style="white-space:nowrap">2027-01-01</span></h1>
+<div class="sub">本轮：v6.12.0 发版——FlareSolverr /v1 兼容层 <code>request.post</code> 支持（backlog FL-1）· <a href="https://lza6.github.io/CF-Bypass-Research/">https://lza6.github.io/CF-Bypass-Research/</a></div>
+
+<section class="result">
+<h2 id="result">本轮结果：v6.12.0 —— FlareSolverr /v1 request.post 支持（backlog FL-1）</h2>
+<ul>
+<li><b>功能</b>：<code>POST /v1</code> 接受 <code>cmd:"request.post"</code>：<code>postData</code>（urlencoded 字符串，必需）在求解后一次性回放时按 <code>application/x-www-form-urlencoded</code> 原样作请求体发出，<code>solution.response</code> 为 POST 落地页——Prowlarr 的 POST 型索引器不再 500。</li>
+<li><b>语义</b>：重定向按浏览器语义（301/302/303 改 GET 丢 body；307/308 保方法保 body 重发——urllib 原生只跟 GET/HEAD 的 307/308，POST 手工续跳）；<code>returnOnlyCookies:true</code> 时 POST 仍真发（只省 response/headers，status/url 如实回传）。</li>
+<li><b>复审链</b>：全量域 r1 FAIL（1 P1）→ r2 FAIL（1 P1）→ r3 PASS（0 P0/P1）；站点切片 r11 FAIL（切片误报）→ 带裁决上下文 r12 PASS（0 P0/P1，2 P2 登记不改）。</li>
+<li><b>验收</b>：accept #6 —— UI 70/70 · 真实调用 46/46 · E2E 40/40 · 12 域复审 5 实审 PASS / 7 SKIP；verify：pytest 1506+8（1514 收集）、solver 91.51%、70 模块门禁全过。</li>
+<li><b>发版</b>：版本锚点 6.11.0 → 6.12.0；导出 <code>b80c139</code> → gh-pages <code>ff75459</code>；<code>site-acceptance.json</code> 重签；tag <code>v6.12.0</code> + GitHub Release。</li>
+</ul>
+</section>
+
+<nav class="toc">
+<a href="#s1">1 上下文</a><a href="#s2">2 直觉与取舍</a><a href="#s3">3 做了什么</a><a href="#s4">4 检查链</a><a href="#s5">5 验证证据</a><a href="#s6">6 风险与回滚</a><a href="#s7">7 已知限制</a><a href="#s8">8 测验</a>
+</nav>
+
+<h2 id="s1">1. 上下文：为什么做这次变更</h2>
+<p>2026-12-30 的发版后深度复核中，调研子代理抓取 Prowlarr master 的 <code>FlareSolverr.cs</code> 源码并逐行核实：Prowlarr 对 POST 型索引器发 <code>cmd:"request.post"</code>（<code>PostData</code> 为 x-www-form-urlencoded 字符串，带 <code>headers.contentType</code>），而本服务 <code>/v1</code> 兼容层此前把 <code>request.post</code> 显式拒绝（500 error 信封，文档写明「显式不支持」）。该缺口入 backlog 第八轮 FL-1（候选 v6.11，v6.11 被站点改版占用后顺延至本轮）。</p>
+<p>语义基准取上游 FlareSolverr 源码（<code>flaresolverr_service.py</code> <code>_cmd_request_post</code> / <code>_post_request</code>）：<code>postData</code> 必填（只拒 None），浏览器表单 POST 后返回落地页；<code>returnOnlyCookies</code> 只省 <code>response</code>——POST 本身（登录/搜索类动作）总会发生。</p>
+
+<h2 id="s2">2. 直觉：关键决策与取舍</h2>
+<div class="tw"><table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>复用 <code>request.get</code> 整条链路，只把方法参数化</td><td><code>_flare_request_get</code> → <code>_flare_request(method=)</code>；<code>_flare_replay</code> 加 <code>method</code>/<code>post_data</code>。<code>session</code> / <code>proxy</code> / SSRF 守卫 / <code>maxTimeout</code> 总预算 / 探测（无盾不求解）与 GET 完全同一套，不新开安全面。</td></tr>
+<tr><td><code>postData</code> 原样作请求体，不学上游的「表单字段重编码 + 跳过 submit 字段」</td><td>Prowlarr 的 <code>PostData</code> 就是它自己本来要发的 body（<code>request.GetContent()</code>），原样回放即忠实；上游的重编码是它 HTML 表单 hack 的副产物。</td></tr>
+<tr><td>307/308 手工续跳（urllib 只对 GET/HEAD 跟 307/308）</td><td>Python 3.13 的 <code>HTTPRedirectHandler.redirect_request</code>：POST+301/302/303 自动转 GET，POST+307/308 直接抛 HTTPError。浏览器语义是 307/308 保方法保 body —— 在 <code>_GuardedRedirect.redirect_request</code> 里手工构造下一跳（<code>data=req.data</code>、去掉 Content-length 让 urllib 重算、newurl 空格归一）。</td></tr>
+<tr><td><code>returnOnlyCookies:true</code> 时 POST 仍真发</td><td>r1 P1 修出来的语义：POST 是动作，上游浏览器总会提交表单；只省 <code>response</code>/<code>headers</code>，Set-Cookie 照收。r2 P1 再修：<code>solution.status</code>/<code>url</code> 也如实回传（失败 POST 不能伪装 200）。</td></tr>
+<tr><td>空串 <code>postData</code> 合法</td><td>上游只拒 None；空串照发空 body（文档成文，测试钉住），非字符串才拒（英文信封文案，与 /v1 其它错误同面）。</td></tr>
+</table></div>
+
+<h2 id="s3">3. 做了什么</h2>
+<div class="tw"><table>
+<tr><th>类别</th><th>内容</th></tr>
+<tr><td>代码</td><td><code>solver/service.py</code>：cmd 分发接受 <code>CMD_REQUEST_POST</code>；<code>_flare_request</code>（原 <code>_flare_request_get</code>）加 <code>method</code> 与 postData 校验；<code>_flare_replay</code> 支持 POST（<code>application/x-www-form-urlencoded</code> 原样 body）；<code>_GuardedRedirect</code> 补 307/308+POST 续跳。 <code>solver/flaresolverr_compat.py</code> 注释同步。</td></tr>
+<tr><td>测试</td><td><code>tests/test_flaresolverr_compat.py</code> 37 → 41 用例（POST 回放同 UA/cookie + Set-Cookie 回填 + 空串 + UTF-8 字节长 Content-Length；307/308 保方法与 301/302/303 改 GET；returnOnlyCookies 仍发 POST + 403 状态如实回传；无盾站点不求解直接 POST 回放；缺/非字符串 postData 信封）；<code>scripts/e2e_flare_v1.py</code> 18 → 19 项（V13 真回放 + V13b 缺 postData 信封）。</td></tr>
+<tr><td>文档</td><td><code>docs/API.md</code> / <code>docs/openapi.json</code>（补 <code>postData</code> 字段；maxTimeout 缺省 45s→60s 勘误）/ <code>docs/FlareSolverr兼容.md</code> 口径从「显式不支持」改为支持；CHANGELOG [6.12.0]。</td></tr>
+<tr><td>版本锚点</td><td>facts / openapi / Dockerfile / docker-compose / 项目规格 / CHANGELOG / site.ts（changelog 头条 6.12.0 zh/en + meta）+ benchmarks（tests.python 1510 → 1514，1506 passed / 8 skipped）。</td></tr>
+<tr><td>提交链</td><td>功能 <code>3fa94db</code> → r1 修 <code>8209091</code> → r2 修 <code>9a61848</code> → r3 留档 <code>906efe0</code> → 版本锚点 <code>b80c139</code> → 站点轮 <code>0613644</code> → accept #6 <code>173a88d</code>。</td></tr>
+</table></div>
+
+<h2 id="s4">4. 检查链</h2>
+<ul>
+<li><b>复审 r1</b>（全量 12 域，base <code>v6.11.0</code>）：service FAIL —— P1：<code>request.post</code>+<code>returnOnlyCookies:true</code> 整个跳过 POST（登录类动作静默丢失）；P2 非字符串 postData 文案中文。scripts/tests-b PASS（P2 若干）。</li>
+<li><b>复审 r2</b>：service FAIL —— 新 P1：r1 修后 <code>returnOnlyCookies:true</code> 的 POST 走了真实请求但 <code>solution.status</code> 仍是占位 200（403/500 报成成功）；P2 307/308 续跳缺 urllib 同款 newurl 空格归一、空串 postData 未成文。</li>
+<li><b>复审 r3</b>：service PASS（0 P0/P1；2 P2 经复核不成立/无需动：308 处理需 Python ≥3.11 而项目最低 3.11（README + CI 矩阵 3.11/3.12，本机 3.13 实测 <code>http_error_308</code> 别名存在）；unredirected_hdrs 不拷与 <code>super().redirect_request</code> 同口径）；scripts/tests-b PASS（P2 登记）。</li>
+<li><b>站点切片复审</b>（<code>--paths site --base v6.11.0</code>）：r11 FAIL 系切片误报（切片里看不到 solver 实现，谎称 changelog 宣称的能力缺失）→ 加 <code>--context</code> 说明实现/测试在 base..HEAD 的 service/scripts/tests-b 域且 r3 已 PASS → r12 PASS（2 P2 登记不改：两份 release 同日属真实日期；changelog 含复审轮措辞与 zh/en meta 侧重差异沿用 v6.11.0 r10 先例）。</li>
+<li><b>accept #6</b>（<code>--review-base v6.11.0</code>）：verify → UI 70/70 → 真实调用 46/46 → E2E 40/40 → 报告 golden → 复审 12 域（5 实审 PASS：service / runtime-go / site-app / scripts / tests-b；7 SKIP；0 P1）→ <code>evidence/acceptance.json</code> overall=passed。</li>
+</ul>
+
+<h2 id="s5">5. 验证证据</h2>
+<div class="tw"><table>
+<tr><th>项</th><th>结果</th><th>证据</th></tr>
+<tr><td>verify</td><td>pytest 1506 passed + 8 skipped（1514 收集）· solver 91.51% · 70 模块门禁全过 · validate-docs 13 处一致（version 6.12.0）· openapi 15 操作 · gates 26/26 · Go 60 + vet · findings 54 · e2e 40/40 · smoke · 卫生 · service-report golden 13 端点</td><td><code>coverage.json</code>、<code>evidence/e2e-local.json</code></td></tr>
+<tr><td>accept #6</td><td>UI 70/70（17 截图, axe 0）· 真实调用 46/46 · E2E 40/40 · review 12 域 5 实审 PASS / 7 SKIP（0 P1，P2 登记）</td><td><code>evidence/acceptance.json</code>、<code>evidence/code-review.md</code>、<code>evidence/ui-acceptance.json</code>、<code>evidence/realcalls.json</code></td></tr>
+<tr><td>新功能 E2E</td><td><code>scripts/e2e_flare_v1.py</code> 19/19（真进程：request.post 回放 body 回显 + <code>POST /search</code> 命中 + Content-Type + <code>posted=1</code> cookie 值 + 缺 postData 信封）</td><td><code>scripts/e2e_flare_v1.py</code>（evidence 随发版轮落盘）</td></tr>
+<tr><td>站点（最终树 <code>b80c139</code>）</td><td>content 24/24 · build 12/2/404 · CSP 17/18 · bundle max route 144,247/155,000（three 243,420 · lazy 39,520 · css 8,082 · fonts 71,580）· seo anchor 18 anchored / 7 gap · verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0 · LHCI 桌面 100·99（≥0.9 断言过）移动 69·99（warn 轨）</td><td><code>plans/证据/ui-v1/site-verify.json</code>、<code>evidence/button-matrix-2027-01-01.json</code>、<code>plans/证据/site-v2-2026-12-31/</code></td></tr>
+<tr><td>线上（gh-pages <code>ff75459</code>）</td><td>live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24；<code>/changelog/</code> 与 <code>/en/changelog/</code> 含 6.12.0、<code>/benchmarks/</code> 与 <code>/en/benchmarks/</code> 含 1514</td><td><code>evidence/live-e2e-2027-01-01.json</code>、<code>evidence/site-http-2027-01-01.json</code></td></tr>
+<tr><td>验收门禁</td><td><code>check-acceptance OK</code>（code_sha=export=b80c139，gh_pages=ff75459，review r12）；CI site-ci 实跑（ACCEPTANCE_REQUIRE_MASTER=1）</td><td><code>evidence/site-acceptance.json</code></td></tr>
+<tr><td>CI</td><td><code>ci</code> 53131894315、<code>site-ci</code> 53131894322 @ <code>0613644</code> success；closeout/tag 运行号见 <code>evidence/release-6.12.0.json</code></td><td><code>evidence/release-6.12.0.json</code></td></tr>
+</table></div>
+
+<h2 id="s6">6. 风险与回滚</h2>
+<ul>
+<li>代码回滚：<code>git revert 173a88d 0613644 b80c139 906efe0 9a61848 8209091 3fa94db</code>（或对 v6.12.0 整体 revert）；<code>request.post</code> 恢复为显式拒绝信封。</li>
+<li>站点回滚：gh-pages revert <code>ff75459</code>（回到 <code>c47cdd8</code> / 导出 <code>59a6482</code>），或对 <code>59a6482</code> 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</li>
+<li>无数据/接口破坏性变更（仅新增 cmd；Dockerfile 注释与 docker-compose image tag 版本号 6.11.0 → 6.12.0）。</li>
+<li>CDN 缓存：GitHub Pages <code>max-age=600</code>，部署后最坏 10 分钟陈旧。</li>
+</ul>
+
+<h2 id="s7">7. 已知限制</h2>
+<ul>
+<li>r2/r3 及 accept 复审的 P2 登记不改：cross-host POST 重定向无独立用例（GET 的跨 host cookie 丢弃用例覆盖同一段重定向代码）、重定向环/5xx 的 POST 失败模式未单独用例、e2e 的 <code>do_POST</code> 假定非 chunked body、V13 断言对错误文案的字面耦合等。</li>
+<li><code>returnOnlyCookies:true</code> 的 GET 仍按旧语义跳过回放（回放只是取页面）；只有 POST 是「动作仍执行」。</li>
+<li>空串 <code>postData</code> 照发空 body（对齐上游只拒 None），不是错误。</li>
+<li>站点 changelog 的 6.11.0 与 6.12.0 两条日期同为 2027-01-01（同日两次发版，真实日期）。</li>
+<li>LHCI 移动 69·99（warn 轨；性能项不阻断，本轮机器负载下 LCP 抖动）。</li>
+</ul>
+
+<h2 id="s8">8. 测验</h2>
+<div class="quiz">
+<ol>
+<li><b>判断</b>：<code>request.post</code> 的 <code>postData</code> 缺省时，服务会照发一个空 body。</li>
+<li><b>选择</b>：<code>request.post</code> 回放的请求体与 Content-Type 是？<br>A. JSON 序列化的 postData<br>B. <code>application/x-www-form-urlencoded</code>，postData 原样<br>C. multipart/form-data<br>D. text/plain</li>
+<li><b>判断</b>：POST 收到 307/308 时，回放会改发 GET 到 Location。</li>
+<li><b>选择</b>：<code>request.post</code> + <code>returnOnlyCookies:true</code> 的行为是？<br>A. 跳过回放，不发 POST<br>B. 照发 POST，只省 response/headers，status/url 如实，Set-Cookie 照收<br>C. 照发 POST 并完整返回 response<br>D. 直接 500</li>
+<li><b>简答</b>：r1 与 r2 各是哪条 P1？为什么说它们是同一个语义问题的两面？</li>
+<li><b>选择</b>：本版 <code>python_tests</code> 与 <code>solver/</code> 覆盖率实测是？<br>A. 1510 / 91.49%<br>B. 1514 / 91.51%<br>C. 1514 / 92.00%<br>D. 1506 / 90.28%</li>
+<li><b>简答</b>：站点切片复审 r11 为什么 FAIL、r12 为什么 PASS？</li>
+<li><b>判断</b>：<code>request.post</code> 的 SSRF 守卫、session、proxy、maxTimeout 预算是另写的一套。</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>错。缺省（None）→ 500 <code>Error: postData is not specified</code>；非字符串 → 500 <code>Error: postData must be a string (application/x-www-form-urlencoded)</code>；<b>空串合法</b>，照发空 body（上游只拒 None）。</li>
+<li>B。求解后一次性回放按 <code>application/x-www-form-urlencoded</code> 原样把 <code>postData</code> 作为请求体发出；<code>solution.response</code> 是 POST 落地页（对齐上游浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路）。</li>
+<li>错。浏览器语义 307/308 保方法保 body 重发（<code>_GuardedRedirect.redirect_request</code> 手工续跳，urllib 原生只对 GET/HEAD 跟 307/308）；301/302/303 才改 GET 丢 body。</li>
+<li>B。POST 是动作（登录/搜索可能改服务端状态），对齐上游浏览器总会提交表单——<code>returnOnlyCookies:true</code> 也照发 POST，只省 <code>response</code>/<code>headers</code>；<code>solution.status</code>/<code>url</code> 如实反映 POST 落地，响应 Set-Cookie 照收进 <code>solution.cookies</code>。</li>
+<li>r1 P1：<code>request.post</code>+<code>returnOnlyCookies:true</code> 整个跳过 POST（动作静默丢失）；r2 P1：修完 r1 后 POST 走了真实请求但 <code>solution.status</code> 仍是占位 200（403/500 报成成功）。两面都在「POST 是动作」这一条上：先要发出，再要如实报告结果。</li>
+<li>B。1514 收集（1506 passed + 8 skipped），solver 91.51%（facts 四舍五入 92%；70 模块门禁全过）。</li>
+<li>r11 用 <code>--paths site --base v6.11.0</code> 切片复审，切片里只有 site/ 两文件（site.ts + benchmarks.ts），看不到 solver 实现，误判「changelog 宣称的能力缺失」；r12 按 v6.7.2 先例加 <code>--context</code> 说明实现/测试在同版本范围 service/scripts/tests-b 域（3fa94db/8209091/9a61848）且全量 r3 已 PASS → 0 P0/P1，2 P2 登记不改。</li>
+<li>错。完全复用 <code>request.get</code> 链路：<code>_flare_request(method=)</code> 参数化，SSRF 守卫（<code>_check_target</code> + 每跳 <code>guard_hop</code>）、session/隐式建会话、proxy、<code>maxTimeout</code> 总预算、无盾不求解探测一件不少。</li>
+</ol>
+<p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
+</details>
+</div>
+
+<p style="margin-top:30px"><a href="#result">回到顶部</a></p>
+</main></body>
+</html>

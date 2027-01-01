@@ -12,6 +12,15 @@
 
 - `docs/API.md` / `docs/openapi.json` / `docs/FlareSolverr兼容.md`：request.post 从「显式不支持」改为支持口径（POST 回放、postData 必需、重定向语义）；openapi 补 `postData` 字段并修正 maxTimeout 缺省 45s → 60s（与代码缺省 60000ms 一致）。
 
+### 验收
+
+- verify：pytest 1506 passed + 8 skipped（1514 收集）、solver 覆盖率 91.51%（70 模块门禁全过）、validate-docs 13 处一致（version 6.12.0）、validate-openapi 15 操作、gates.selftest 26/26、Go 60 + vet、findings 54、e2e 40/40、smoke、卫生、service-report golden 13 端点。
+- accept #6（`--review-base v6.11.0`）：UI 70/70（17 截图, axe 0）· 真实调用 46/46 · E2E 40/40 · 代码复审 12 域（5 域实审 PASS：service / runtime-go / site-app / scripts / tests-b；7 域空 diff SKIP；0 P1，P2 登记）→ `evidence/acceptance.json` overall=passed。
+- 复审链：全量域 r1 FAIL（service P1）→ r2 FAIL（service P1）→ r3 PASS（0 P0/P1）；站点切片 r11 FAIL（切片误报）→ 带裁决上下文 r12 PASS（0 P0/P1，2 P2）；报告 `evidence/code-review-2027-01-01-r{1..3}*.md`、`evidence/code-review-site-2027-01-01-r{11,12}.md`。
+- 站点（最终树 `b80c139`）：content 24/24、build 12 indexable/2 noindex/404、CSP 17/18、bundle 144,247/155,000（three 243,420 · lazy 39,520 · css 8,082 · fonts 71,580）、seo anchor 18/7（floor 12）、verify:site 14 路由 axe 0、Playwright 69/69、matrix 6/0、basepath 14/30、ui-shots 132/0、LHCI 桌面 100·99（≥0.9 断言过）移动 69·99（warn 轨）。
+- 线上：gh-pages `ff75459`（deploy: static export b80c139）→ live-e2e 14 路由 / 39 视口 / axe 0 / failures=0，HTTP 矩阵 24/24，/changelog/ 与 /en/changelog/ 含 6.12.0、/benchmarks/ 与 /en/benchmarks/ 含 1514 → 站点复审 r12 PASS → `evidence/site-acceptance.json` 重签（code_sha b80c139）。
+- CI：`ci` 53131894315、`site-ci` 53131894322 @ `0613644` success；closeout 与 tag 运行号见 `evidence/release-6.12.0.json`；tag `v6.12.0` + Release（`reports/release-6.12.0.md`）。
+
 ## [6.11.0] - 2027-01-01
 
 ### 新增
