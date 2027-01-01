@@ -1,4 +1,22 @@
-## [Unreleased]
+## [6.11.0] - 2027-01-01
+
+### 新增
+
+- 公开站「信号仪表 Signal Instrument」视觉方向：暗/亮双主题 13 色 OKLCH token 换血（primary teal→amber、secondary violet→cyan、warning 黄→橙，中性层冷石墨），圆角语言 16/12/8 → 14/10/6；WebGL 场景（ChallengeWall / Pipeline）色板对齐新色。
+- 基准页交互式分图 `site/components/BenchTabs.tsx`：ARIA tabs + roving tabindex、←→/Home/End（不吞修饰键）、useIsPresent 退出面板 aria-hidden + 绝对定位、AnimatePresence exit、whileTap、useReducedMotion；`BenchTabsShell` 懒加载——SSR/无 JS 走 server slot 渲染静态 BarChart（不进 client chunk），motion 15.1.0 chunk 约 39.5KB 不进首访 JS 预算，动态 import 失败 800ms 重试 + error boundary 回退。
+- `site/components/Related.tsx` 内链组件：how-it-works / benchmarks / docs / security / changelog 5 子页 ×3 链（zh/en），触达 ≥44px。
+- 依赖：`motion@15.1.0`（`site/package.json` 唯一新增直接依赖，传递 framer-motion@15.1.0）。
+
+### 变更
+
+- 基准图刻度：求解延迟条按最慢值线性归一（tab note 注明「条越短越快」），工程规模条改 log10 刻度 + 除零守卫。
+- SEO/IA：`site/seo/keywords.json` 18 → 25 行（lastReviewed 2027-01-01）；`check-seo-freshness.mjs` 增渲染页内容锚点门禁（按 locale 对 `out/**/index.html` 可见文本断言 en 词边界 + zh token，未覆盖行标 `gap:true` 计数）；`site/app/sitemap.ts` alternates 增 x-default（`check-out.mjs` 增每条 hreflang 断言）。
+- 门禁：`check-bundle.mjs` 增 `maxLazyChunkGzipBytes` 48,000；`check-acceptance.mjs` PROD_PATHS 增 `site/seo`。
+
+### 测试
+
+- 新增 `site/tests/e2e/bench-tabs.spec.ts`（4 用例）与 `site/tests/e2e/related.spec.ts`（10 用例），Playwright 55 → 69；修 `site.spec.ts` 3D 场景挂载等待竞态。
+- 站点独立复审（claude -p，`review_diff.py --paths site --base 2683b3f`）：r1→r9——r3/r5/r6/r7/r8 FAIL 的 P1 与各轮 P2 全部修复，r9 PASS（0 P0/P1，6 P2 登记不改）。
 
 ### 文档
 

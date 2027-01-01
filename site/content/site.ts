@@ -110,7 +110,7 @@ export const SITE = {
   repo: "https://github.com/lza6/CF-Bypass-Research",
   license: "MIT",
   owner: "lza6",
-  updatedAt: "2026-12-30",
+  updatedAt: "2027-01-01",
 } as const;
 
 export const PAGES: Record<
@@ -185,9 +185,9 @@ const zh: Dict = {
         "仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。",
     },
     changelog: {
-      title: "版本记录 — CF Solver｜6.10.2",
+      title: "版本记录 — CF Solver｜6.11.0",
       description:
-        "6.10.2：修 FlareSolverr /v1 的 returnOnlyCookies 对无盾站点跑满超时后 500 的问题（无 proxy 时先探测），新增 /v1 真进程 E2E 脚本与发布后深度复核。",
+        "6.11.0：站点换新视觉「信号仪表」——暗/亮双主题 OKLCH 色板、BenchTabs 交互基准图（motion 懒加载）与 Related 内链；keywords 25 行、sitemap x-default；复审 r1–r9 收口。",
     },
   },
   nav: {
@@ -438,6 +438,11 @@ const zh: Dict = {
     lede: "本更新日志只列 CF 求解器的能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
+        version: "6.11.0",
+        date: "2027-01-01",
+        body: "站点换新视觉「信号仪表 Signal Instrument」：暗/亮双主题 OKLCH 13 色 token 换血（primary 改 amber、secondary 改 cyan，圆角 14/10/6），WebGL 场景色板对齐。新增 BenchTabs（ARIA tabs、useIsPresent 退出、motion 15.1.0 懒加载——motion chunk 不进首访 script 集，无 JS 回退静态图）与 Related 内链（5 子页 ×3）。基准图延迟条按最慢值线性归一、规模条 log10；keywords 25 行 + 渲染页锚点门禁、sitemap x-default。复审 r1→r9 清零 P0/P1。",
+      },
+      {
         version: "6.10.2",
         date: "2026-12-30",
         body: "修 FlareSolverr /v1：request.get + returnOnlyCookies:true 对无盾站点（无 proxy 时）不再进求解（此前会跑满 maxTimeout 后回 500），无 proxy 时先探测、无盾直接回空页面信封。新增 scripts/e2e_flare_v1.py（/v1 真进程 E2E 18 项，补 e2e_local/realcalls/smoke 均不打 /v1 的盲区）；发布后深度复核（人眼逐图审 + GitHub Pages/CDN 与账号级设置实测）。",
@@ -601,9 +606,9 @@ const en: Dict = {
         "For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.",
     },
     changelog: {
-      title: "Changelog — CF Solver | 6.10.2",
+      title: "Changelog — CF Solver | 6.11.0",
       description:
-        "6.10.2: fixes FlareSolverr /v1 returnOnlyCookies timing out on unprotected sites (probe when no proxy); adds a real-process /v1 E2E script and deep review.",
+        "6.11.0: Signal Instrument site redesign — dual-theme OKLCH palette, lazy BenchTabs charts (motion), Related links, 25 keyword rows, x-default sitemap.",
     },
   },
   nav: {
@@ -869,6 +874,11 @@ const en: Dict = {
     title: "Changelog",
     lede: "Capability changes only, not marketing numbers. The full history is in CHANGELOG.md.",
     items: [
+      {
+        version: "6.11.0",
+        date: "2027-01-01",
+        body: "New Signal Instrument site look: dual-theme OKLCH palette (amber primary, cyan secondary, radius 14/10/6), WebGL scenes recoloured. Adds BenchTabs (ARIA tabs, useIsPresent exit, motion 15.1.0 lazy-loaded — the motion chunk stays out of the first-load script set; static fallback without JS) and Related links (5 subpages ×3). Latency bars normalised to the slowest value, scale bars log10; 25 keyword rows with a rendered-page anchor gate, sitemap x-default. Review rounds r1→r9 closed with zero P0/P1.",
+      },
       {
         version: "6.10.2",
         date: "2026-12-30",
