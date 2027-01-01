@@ -1,18 +1,23 @@
 # 独立代码复审
 
-- generated_at: 2027-01-01T18:14:39
-- duration_sec: 260.6
+- generated_at: 2027-01-01T20:06:11
+- duration_sec: 505.6
 - diff_bytes: 12867
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P0: none
-P1: none
+## Review Findings
 
-P2 | solver/service.py:3656 | The new manual 307/308 POST continuation relies on urllib dispatching 308 (and on `redirect_request` accepting 308 for GET/HEAD) — `HTTPRedirectHandler.http_error_308` and 308 in the allowed-code set only exist on Python ≥3.11. | If this service still runs on Python 3.10 or older, a 308 response to a `request.post` replay is not routed to `_GuardedRedirect` at all: urllib raises `HTTPError`, which `_flare_replay`'s 4xx/5xx handling turns into a completed solution with status 308 instead of following the redirect (the body is silently never delivered to the final URL), contradicting the new docstring claim in `_flare_replay`. 307 is unaffected. | Verify the minimum supported Python and, if <3.11 is supported, alias `http_error_308 = HTTPRedirectHandler.http_error_302` on `_GuardedRedirect` (guarded by `hasattr`), or assert Python ≥3.11 at startup.
+**P0: none**
 
-P2 | solver/service.py:3660 | The manual 307/308 branch builds the next-hop request from `req.headers` only, dropping `req.unredirected_hdrs` (unlike the default `Content-Length` it explicitly filters, any unredirected header a future change adds to the replay request — e.g. if `Cookie` or `Content-Type` were ever switched to `add_unredirected_header` — would vanish only on this redirect path but not on the `super()` path). Currently harmless because `_flare_replay` adds `Content-Type`/`User-Agent`/`Cookie` via `add_header`, so this is a latent inconsistency only. | If `_flare_replay` moves any header to `add_unredirected_header`, POST 307/308 continuations lose it while GET redirects keep working, producing hard-to-diagnose upstream rejections. | Merge `req.unredirected_hdrs` (excluding `Content-length`/`Cookie`) into `base_headers`, or add a short comment stating that only `headers` is intentionally propagated, matching `super().redirect_request`.
+**P1: none**
+
+**P2**
+
+`P2 | solver/service.py:3656 | The manual 307/308 continuation is only reachable if the base `HTTPRedirectHandler` dispatches `http_error_308` to `http_error_302`; CPython's stdlib aliases only 301/303/307 to `http_error_302` in several versions (the `308` in `redirect_request`'s allowed-code tuple does not by itself register a handler). The diff's docstring/comments ("urllib 只对 GET/HEAD 跟 307/308") and the `code in (307, 308)` branch assume otherwise, and no alias or test in this diff pins that assumption. | A `request.post` to a URL that answers `308 Permanent Redirect` on a Python build without `http_error_308` never reaches this branch; the `308` surfaces as an `HTTPError` that `_flare_replay` reports as the solution status, so the POST is never replayed at the `Location` target (the one redirect code that must preserve method+body). | Add `http_error_308 = http_error_302` to `_GuardedRedirect` (or otherwise dispatch 308 explicitly), and cover a 308-on-POST redirect in the /v1 tests.`
+
+`P2 | solver/service.py:3703 | `_flare_replay(..., method="POST")` encodes `(post_data or "").encode("utf-8")`, so a caller that omits `post_data` while passing `method="POST"` silently issues an empty-body POST. The "postData is required" contract is enforced only in `_flare_request`, not at the helper that actually sends the request. | A future call site (or a test invoking `_flare_replay` directly with `method="POST"`) sends an unintended empty form POST to the target instead of getting the documented error envelope. | Reject `post_data is None` when `method == "POST"` inside `_flare_replay` (or make `post_data` a required argument for POST) so the invariant is local to the sending function.`
 
 VERDICT: PASS
