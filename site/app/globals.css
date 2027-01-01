@@ -200,6 +200,8 @@ a:hover { color: color-mix(in srgb, var(--primary) 78%, var(--ink)); }
   font-size: clamp(30px, 3.8vw, 44px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 700;
 }
 .section__head p { margin: 12px 0 0; color: var(--muted); }
+/* Balanced CJK line breaks: avoids single-character orphan lines in headings. */
+.hero h1, .section__head h1, .section__head h2 { text-wrap: balance; }
 
 .grid { display: grid; gap: var(--space-4); }
 /* Grid items default to min-width:auto, so one long token (code/version/URL)

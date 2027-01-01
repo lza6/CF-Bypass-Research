@@ -232,10 +232,10 @@ test("wall scene arms after load, not during first paint", async ({ page }) => {
   // so wait (briefly) for the tier to settle before deciding to skip.
   await page
     .waitForFunction(
-      () =>
-        document
-          .querySelector('[data-variant="wall"]')
-          ?.getAttribute("data-scene") !== "static",
+      () => {
+        const el = document.querySelector('[data-variant="wall"]');
+        return !!el && el.getAttribute("data-scene") !== "static";
+      },
       undefined,
       { timeout: 5_000 },
     )

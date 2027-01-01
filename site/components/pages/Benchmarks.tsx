@@ -43,22 +43,16 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
   const tabs = [
     {
       id: "latency",
-      label:
-        locale === "zh"
-          ? "求解延迟（秒，数值越低越好）"
-          : "Solve latency (seconds, lower is better)",
+      label: locale === "zh" ? "求解延迟" : "Solve latency",
       note:
         locale === "zh"
-          ? "条长 = 最快值 ÷ 该值（最快为 1）"
-          : "Bar = fastest ÷ value (fastest = 1)",
+          ? "数值越低越好；条长 = 最快值 ÷ 该值（最快为 1）"
+          : "Lower is better · bar = fastest ÷ value (fastest = 1)",
       items: latencyItems,
     },
     {
       id: "scale",
-      label:
-        locale === "zh"
-          ? "工程规模（项，对数刻度）"
-          : "Engineering scale (count, log scale)",
+      label: locale === "zh" ? "工程规模（对数）" : "Scale (log)",
       note:
         locale === "zh"
           ? "条长 = log10(值) ÷ log10(最大值)"

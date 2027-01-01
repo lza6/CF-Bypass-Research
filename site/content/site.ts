@@ -316,7 +316,7 @@ const zh: Dict = {
   },
   how: {
     title: "工作原理：检测 → 求解 → 凭证 → 回放",
-    lede: "每一步都能在仓库里找到实现与实测；这里给的是链路和失败模式，不是营销话术。",
+    lede: "从检测到回放的一条完整过盾链路：每一步都能在仓库里找到实现与实测；这里给的是失败模式，不是营销话术。",
     sections: [
       {
         title: "1. 检测：先判断有没有盾",
@@ -327,7 +327,7 @@ const zh: Dict = {
         body: "cfsolve 用 JS VM + 录制环境快照回放，同站 A/B 18.43s，快于 Camoufox 19.56s。纯协议失败才按 pydoll → Camoufox → FlareSolverr 回落。",
       },
       {
-        title: "3. 凭证：cf_clearance + UA 成对保存",
+        title: "3. 凭证：获取 cf_clearance + UA 成对保存",
         body: "cf_clearance 与域名 + 出口 IP + UA 绑定。服务保存 cookie + UA 成对值；UA 不进缓存键，回放用这一对。实测 463B。",
       },
       {
@@ -340,7 +340,7 @@ const zh: Dict = {
       },
       {
         title: "6. 检测面与替代方案：别和指纹对着干",
-        body: "Cloudflare bot management 不只看 IP：puppeteer / nodriver / playwright 这类 CDP 驱动的无头环境常被判为自动化而 403；纯 HTTP 路线按 curl_cffi 的 JA3 指纹与录制快照对齐，Camoufox 兜底真实浏览器指纹。所以先 /detect 看盾的类型和证据，再选路线。",
+        body: "Cloudflare bot management 不只看 IP：puppeteer / nodriver / playwright 这类 CDP 驱动的无头浏览器常被判为自动化而 403；纯 HTTP 路线按 curl_cffi 的 JA3 指纹与录制快照对齐，Camoufox 兜底真实浏览器指纹。所以先 /detect 看盾的类型和证据，再选路线。",
       },
     ],
     codeTitle: "三个最小调用",
@@ -349,10 +349,10 @@ const zh: Dict = {
   },
   benchmarks: {
     title: "实测数据：日期、条件、来源",
-    lede: "没有搜索量、没有成功率承诺。每个数字都能追到一次真实运行；限制与失败样本同样列出。",
+    lede: "没有搜索量、没有成功率承诺。每个数字都能追到一次真实运行；过盾路径的限制与失败样本同样列出。",
     methodTitle: "方法",
     method: [
-      "同站 A/B：同一目标、同一时间窗，比较 cfsolve / Camoufox / pydoll。",
+      "同站 A/B：同一目标、同一时间窗，比较 cfsolve / Camoufox / pydoll 的耗时。",
       "缓存热路径：离线压测，Go 客户端直接回放，不启动 Python。",
       "route=auto：真机 example.com，无盾站直接放行。",
       "所有数字来自本机真实运行；日期与来源在表格里。",
@@ -368,7 +368,7 @@ const zh: Dict = {
   },
   docs: {
     title: "文档入口",
-    lede: "站内只做入口；完整 API、字段、错误码在仓库 docs/ 与 openapi.json。",
+    lede: "本地自建求解器从这里开始：站内只做入口；完整 API、字段、错误码在仓库 docs/ 与 openapi.json。",
     quickstart: [
       ".\\run.ps1 start  # 首次启动自动生成 token 并写入 ./.env",
       "curl http://127.0.0.1:8878/health  # 期望 state=ready",
@@ -413,7 +413,7 @@ const zh: Dict = {
     sections: [
       {
         title: "授权边界",
-        body: "仅用于你拥有或获得明确授权的系统；遵守目标站点条款与当地法律。项目不提供目标清单、不提供批量扫描入口、不提供绕过付费墙或访问控制的教程。",
+        body: "仅用于你拥有或获得明确授权系统上的安全测试；遵守目标站点条款与当地法律。项目不提供目标清单、不提供批量扫描入口、不提供绕过付费墙或访问控制的教程。",
       },
       {
         title: "数据处理",
@@ -435,7 +435,7 @@ const zh: Dict = {
   },
   changelog: {
     title: "版本记录",
-    lede: "只列能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
+    lede: "本更新日志只列 CF 求解器的能力变化，不列营销数字。完整变更见仓库 CHANGELOG.md。",
     items: [
       {
         version: "6.10.2",
@@ -744,7 +744,7 @@ const en: Dict = {
   },
   how: {
     title: "How it works: detect → solve → token → replay",
-    lede: "Every step maps to code and a real run in the repository. This page gives the chain and the failure modes, not marketing copy.",
+    lede: "Every step maps to code and a real run in the repository. This page gives the bypass chain and the failure modes, not marketing copy.",
     sections: [
       {
         title: "1. Detect: is there a shield?",
@@ -778,7 +778,7 @@ const en: Dict = {
   },
   benchmarks: {
     title: "Benchmarks: date, conditions, source",
-    lede: "No search volume, no success-rate promises. Every number traces to a real run; limits and failure samples are listed too.",
+    lede: "No search volume, no success-rate promises. Every benchmark number traces to a real run; limits and failure samples are listed too.",
     methodTitle: "Method",
     method: [
       "Same-site A/B: same target, same window, comparing cfsolve / Camoufox / pydoll.",
@@ -797,7 +797,7 @@ const en: Dict = {
   },
   docs: {
     title: "Docs entry",
-    lede: "This site is an entry point only; the full API, fields, and error codes live in the repository docs/ and openapi.json.",
+    lede: "Start a self-hosted solver here: this site is an entry point only; the full API, fields, and error codes live in the repository docs/ and openapi.json.",
     quickstart: [
       ".\\run.ps1 start  # first start generates a token and writes ./.env",
       "curl http://127.0.0.1:8878/health  # expect state=ready",
@@ -841,7 +841,7 @@ const en: Dict = {
   },
   security: {
     title: "Security and authorized use",
-    lede: "This is a security research tool, not a service that helps you access systems without authorization. Read the boundary before use.",
+    lede: "This is a security research tool, not a service that helps you access systems without authorization. Read the authorization scope before use.",
     sections: [
       {
         title: "Authorization boundary",

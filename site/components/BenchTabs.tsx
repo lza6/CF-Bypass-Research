@@ -77,6 +77,8 @@ export default function BenchTabs({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Leave browser/system chords (Alt+Arrow = history, Ctrl/Cmd combos) alone.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const last = tabs.length - 1;
     const cur = Math.min(active, last);
     let next: number;

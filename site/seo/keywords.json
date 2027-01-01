@@ -12,8 +12,7 @@
       "en": "Cloudflare bypass",
       "intent": "commercial",
       "page": "/",
-      "placement": "H1, title, description",
-      "gap": true
+      "placement": "H1, title, description"
     },
     {
       "tier": "head",
@@ -30,8 +29,7 @@
       "en": "cf_clearance cookie",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, code",
-      "gap": true
+      "placement": "H2, code"
     },
     {
       "tier": "body",
@@ -48,8 +46,7 @@
       "en": "managed challenge bypass",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, limitations",
-      "gap": true
+      "placement": "H2, limitations"
     },
     {
       "tier": "body",
@@ -65,8 +62,7 @@
       "en": "FlareSolverr alternative",
       "intent": "comparison",
       "page": "/",
-      "placement": "FAQ, comparison",
-      "gap": true
+      "placement": "FAQ, comparison"
     },
     {
       "tier": "body",
@@ -74,8 +70,7 @@
       "en": "headless browser Cloudflare",
       "intent": "comparison",
       "page": "/how-it-works/",
-      "placement": "comparison section",
-      "gap": true
+      "placement": "comparison section"
     },
     {
       "tier": "long-tail",
@@ -91,8 +86,7 @@
       "en": "pure protocol solver benchmark",
       "intent": "research",
       "page": "/benchmarks/",
-      "placement": "H2, data table",
-      "gap": true
+      "placement": "H2, data table"
     },
     {
       "tier": "long-tail",
@@ -109,8 +103,7 @@
       "en": "Turnstile token pure protocol",
       "intent": "research",
       "page": "/how-it-works/",
-      "placement": "H3, mechanism",
-      "gap": true
+      "placement": "H3, mechanism"
     },
     {
       "tier": "body",
@@ -118,8 +111,7 @@
       "en": "scraping api alternative",
       "intent": "comparison",
       "page": "/",
-      "placement": "FAQ, comparison",
-      "gap": true
+      "placement": "FAQ, comparison"
     },
     {
       "tier": "body",
@@ -136,17 +128,15 @@
       "en": "puppeteer cloudflare 403",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, limitations",
-      "gap": true
+      "placement": "H2, limitations"
     },
     {
       "tier": "long-tail",
       "zh": "curl_cffi ja3 指纹",
       "en": "curl_cffi ja3 fingerprint",
       "intent": "research",
-      "page": "/benchmarks/",
-      "placement": "H2, data table",
-      "gap": true
+      "page": "/how-it-works/",
+      "placement": "H2, data table"
     },
     {
       "tier": "long-tail",
@@ -154,8 +144,7 @@
       "en": "nodriver cloudflare",
       "intent": "research",
       "page": "/how-it-works/",
-      "placement": "H2, mechanism",
-      "gap": true
+      "placement": "H2, mechanism"
     },
     {
       "tier": "long-tail",
@@ -163,8 +152,7 @@
       "en": "reuse cf_clearance cookie",
       "intent": "support",
       "page": "/docs/",
-      "placement": "H2, code",
-      "gap": true
+      "placement": "H2, code"
     },
     {
       "tier": "body",
@@ -190,8 +178,7 @@
       "en": "playwright cloudflare bypass",
       "intent": "technical",
       "page": "/how-it-works/",
-      "placement": "H2, comparison",
-      "gap": true
+      "placement": "H2, comparison"
     },
     {
       "tier": "long-tail",
@@ -199,8 +186,7 @@
       "en": "self-hosted cloudflare solver",
       "intent": "integration",
       "page": "/docs/",
-      "placement": "H2, code",
-      "gap": true
+      "placement": "H2, code"
     },
     {
       "tier": "long-tail",
@@ -217,8 +203,7 @@
       "en": "authorized testing scope",
       "intent": "support",
       "page": "/security/",
-      "placement": "H2, policy",
-      "gap": true
+      "placement": "H2, policy"
     },
     {
       "tier": "long-tail",
@@ -226,8 +211,7 @@
       "en": "cloudflare solver changelog",
       "intent": "support",
       "page": "/changelog/",
-      "placement": "H1, meta",
-      "gap": true
+      "placement": "H1, meta"
     }
   ]
 }

@@ -38,15 +38,26 @@ export default function BenchTabsShell({
 
   useEffect(() => {
     let alive = true;
-    import("@/components/BenchTabs")
-      .then((mod) => {
-        if (alive) setTabs(() => mod.default);
-      })
-      .catch((error) => {
-        // Chunk fetch failed (e.g. a stale page against a new deploy): the
-        // static chart fallback is the designed degraded state.
-        console.warn("[bench-tabs] chunk load failed; keeping static chart", error);
-      });
+    let attempts = 0;
+    const load = () => {
+      import("@/components/BenchTabs")
+        .then((mod) => {
+          if (alive) setTabs(() => mod.default);
+        })
+        .catch((error) => {
+          attempts += 1;
+          if (!alive) return;
+          if (attempts < 2) {
+            // One bounded retry: a single 503 mid-deploy should not pin the
+            // page to the static fallback for the whole navigation.
+            window.setTimeout(load, 800);
+            return;
+          }
+          // Still failing: the static chart is the designed degraded state.
+          console.warn("[bench-tabs] chunk load failed after retry; keeping static chart", error);
+        });
+    };
+    load();
     return () => {
       alive = false;
     };
