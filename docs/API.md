@@ -618,7 +618,7 @@ YesCaptcha 的协议里没有 `route` 字段，所以兼容层一律按 `fixed` 
 | `sessions.list` | 列会话名（`sessions` 数组） |
 | `sessions.destroy` | 删会话；不存在 → 500 `Error: The session doesn't exist.` |
 | `request.get` | 求解 + **一次性回放**（同 UA 同 cookie 取目标页填 `solution.response`）；`returnOnlyCookies:true` 跳过回放 |
-| `request.post` | 显式不支持（500 error 信封） |
+| `request.post` | 同 `request.get`，但回放改发 POST：`postData`（必需，urlencoded 字符串）原样作请求体填 `solution.response`；缺 `postData` → 500 `Error: postData is not specified` |
 
 ```bash
 curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
@@ -658,7 +658,12 @@ curl -X POST http://127.0.0.1:8878/v1 -H 'Content-Type: application/json' \
   不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；
   判定为本服务不支持的防护（如 Kasada）时立即 error 信封，不白等一个超时。探测只在「无 proxy」时做
   （有 proxy 时不探测，避免绕过代理直连目标）；`returnOnlyCookies:true` 同样走探测——无盾站点不求解、直接回空页面信封。
-- **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get 的总预算**
+- **request.post**：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified`）。
+  其余与 `request.get` 完全一致（求解、会话、`returnOnlyCookies`、`proxy`、SSRF 守卫、`maxTimeout` 预算）；
+  区别只在回放是 POST：请求体按 `application/x-www-form-urlencoded` 原样发 `postData`，`solution.response`
+  是 POST 落地页（对齐上游 FlareSolverr 的浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路）。
+  重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发。
+- **超时**：`maxTimeout`（毫秒，缺省 60000）换算成秒并夹到 [5, 300]，是**整次 request.get / request.post 的总预算**
   （探测 + 求解 + 回放共用；探测耗时从求解预算里扣）。预算用尽一律超时错误信封；带 `session` 时
   已解出的凭证已落会话（`sessions.list` 可见），可直接复用。
 - `GET /` 仍是本服务的只读状态页（**不是** FlareSolverr 的 index 响应）——客户端探测请以 `POST /v1` 为准。

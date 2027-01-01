@@ -11,8 +11,8 @@
               "startTimestamp":…,"endTimestamp":…}
   · 错误信封：HTTP 500，{"status":"error","message":"Error: …",…}（客户端只看信封，
     不看 HTTP 码 —— 所以业务错误一律 500）
-  · 命令：sessions.create / sessions.list / sessions.destroy / request.get；
-    request.post 显式不支持（error 信封说明）
+  · 命令：sessions.create / sessions.list / sessions.destroy / request.get / request.post
+    （request.post 必需 postData：回放按 application/x-www-form-urlencoded 原样发出）
   · 会话语义对齐 FlareSolverr 上游：`request.get` 带不存在的 session 会**隐式新建**
     （`solver/backends.py` 对上游 `SESSIONS_STORAGE.get` 的行为有注释佐证）；
     `sessions.destroy` 不存在 → `The session doesn't exist.`

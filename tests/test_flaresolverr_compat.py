@@ -462,6 +462,63 @@ def target_site():
         srv.server_close()
 
 
+@pytest.fixture
+def post_target():
+    """request.post 的本地目标站：do_POST 记 body/headers；`/moved307` 保方法跳、`/moved302` 改 GET。
+
+    do_GET 带 __cf_bm（同 target_site）→ 探测判「有防护」→ 走求解分支，回放才打到 do_POST。
+    """
+    posts: list[dict] = []
+    gets: list[str] = []
+
+    class _H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            gets.append(self.path)
+            body = b"<html>post target get page</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Set-Cookie", "__cf_bm=fixture-bm; Path=/")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):  # noqa: N802
+            n = int(self.headers.get("Content-Length") or 0)
+            payload = self.rfile.read(n).decode("utf-8", "replace")
+            posts.append({"path": self.path, "body": payload,
+                          "headers": {k.lower(): v for k, v in self.headers.items()}})
+            if self.path == "/moved302":
+                self.send_response(302)
+                self.send_header("Location", "/after302")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path == "/moved307":
+                self.send_response(307)
+                self.send_header("Location", "/posted")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            body = f"<html>posted:{payload}</html>".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Set-Cookie", "posted_cookie=1; Path=/")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):  # noqa: D401
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{srv.server_address[1]}", posts, gets
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def _make_server(*, allow_private_hosts: bool):
     # 回放目标 127.0.0.1（本地 http）→ cookie 的 domain 也要匹配这个 host；
     # 本地站是 http，可回放的 cookie 置 secure=False（secure 的另放一枚验证不随 http 外发）
@@ -1108,13 +1165,70 @@ def test_request_get_redirect_cross_host_drops_cookie(flare_server, target_site)
         hsrv.server_close()
 
 
-def test_request_get_unknown_cmd_and_post_unsupported(flare_server):
+def test_request_unknown_cmd_and_post_requires_postdata(flare_server):
     base, _ = flare_server
     st, body = _post_v1(base, {"cmd": "bogus.command"}, token="test-token")
     assert st == 500 and body["status"] == "error" and "Unknown command" in body["message"]
+    # request.post 缺 postData → error 信封（上游 FlareSolverr 同：postData 是必填）
     st, body = _post_v1(base, {"cmd": "request.post", "url": "http://x/"}, token="test-token")
     assert st == 500 and body["status"] == "error"
-    assert "request.post" in body["message"]
+    assert body["message"] == "Error: postData is not specified"
+    # 非字符串 postData 同样拒绝（不把 dict/list 拼进请求体）
+    st, body = _post_v1(base, {"cmd": "request.post", "url": "http://x/", "postData": {"a": 1}},
+                        token="test-token")
+    assert st == 500 and body["status"] == "error"
+    assert "postData" in body["message"]
+
+
+def test_request_post_replays_form_body_with_same_ua_and_cookie(flare_server, post_target):
+    """request.post：求解后按 application/x-www-form-urlencoded 原样 POST postData 回放。"""
+    base, _ = flare_server
+    target, posts, _gets = post_target
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/search",
+                               "postData": "q=hello%20world&page=2"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    sol = body["solution"]
+    assert sol["status"] == 200
+    assert "posted:q=hello%20world&page=2" in sol["response"], "solution.response 是 POST 落地页"
+    assert sol["url"] == target + "/search"
+    assert posts and posts[-1]["body"] == "q=hello%20world&page=2", "postData 原样作请求体"
+    assert posts[-1]["headers"].get("content-type") == "application/x-www-form-urlencoded"
+    assert posts[-1]["headers"].get("user-agent") == UA, "回放带同 UA"
+    assert "cf_clearance=CLEARANCE_VALUE" in posts[-1]["headers"].get("cookie", ""), \
+        "回放带求解拿到的 cookie"
+    assert any(c["name"] == "posted_cookie" for c in sol["cookies"]), \
+        "POST 回放响应的 Set-Cookie 同样进 solution.cookies"
+
+
+def test_request_post_redirect_semantics(flare_server, post_target):
+    """浏览器语义：307/308 保方法保 body 重发；301/302/303 改 GET 丢 body。"""
+    base, _ = flare_server
+    target, posts, gets = post_target
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/moved307",
+                               "postData": "a=1&b=2"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert "posted:a=1&b=2" in body["solution"]["response"], "307 后应带着原 body 重发 POST"
+    assert body["solution"]["url"] == target + "/posted"
+    assert [p["path"] for p in posts[-2:]] == ["/moved307", "/posted"]
+    assert posts[-1]["body"] == "a=1&b=2"
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/moved302",
+                               "postData": "c=3"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert body["solution"]["url"] == target + "/after302"
+    assert "post target get page" in body["solution"]["response"], "302 后按 GET 取落地页"
+    assert gets[-1] == "/after302", "302 跳转的下一跳是 GET（body 已丢）"
+
+
+def test_request_post_return_only_cookies_skips_replay(flare_server, post_target):
+    base, _ = flare_server
+    target, posts, _gets = post_target
+    n = len(posts)
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target,
+                               "postData": "x=1", "returnOnlyCookies": True}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
+    assert len(posts) == n, "returnOnlyCookies=true 不发起 POST 回放（探测走 GET，不落 posts）"
+    assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
 
 
 def test_request_get_missing_url(flare_server):

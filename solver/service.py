@@ -3238,7 +3238,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- FlareSolverr /v1 兼容层（B-P1-1）────────────────────────────
     #
-    # 契约（对齐 FlareSolverr）：cmd ∈ sessions.{create,list,destroy} / request.get；
+    # 契约（对齐 FlareSolverr）：cmd ∈ sessions.{create,list,destroy} / request.get / request.post；
     # 成功与业务错误都回 FlareSolverr 的信封（业务错误 HTTP 500 + status:"error"）。
     # 求解仍走既有 router/solver —— SSRF 守卫、缓存、令牌桶、审计一件不少。
 
@@ -3259,7 +3259,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._authorized()
 
     def _handle_flare_v1(self, raw: bytes, body_error: str) -> None:
-        """`POST /v1`：FlareSolverr 兼容层入口（sessions.* / request.get）。"""
+        """`POST /v1`：FlareSolverr 兼容层入口（sessions.* / request.get / request.post）。"""
         started = time.monotonic()
         started_ms = int(time.time() * 1000)
         if not self._authorized_flare():
@@ -3284,15 +3284,14 @@ class Handler(BaseHTTPRequestHandler):
         cmd = str(payload.get("cmd") or "").strip()
         timeout_s = 0.0
         try:
-            if cmd == CMD_REQUEST_GET:
-                # maxTimeout 缺省取 FlareSolverr 上游默认 60s；它是整次 request.get 的总预算。
+            if cmd in (CMD_REQUEST_GET, CMD_REQUEST_POST):
+                # maxTimeout 缺省取 FlareSolverr 上游默认 60s；它是整次请求的总预算。
                 timeout_s = _clamp_timeout(timeout_seconds(payload, DEFAULT_MAX_TIMEOUT_MS / 1000.0))
-                body = self._flare_request_get(payload, started_ms, timeout_s,
-                                               time.monotonic() + timeout_s)
+                body = self._flare_request(payload, started_ms, timeout_s,
+                                           time.monotonic() + timeout_s,
+                                           method="POST" if cmd == CMD_REQUEST_POST else "GET")
             elif cmd in (CMD_SESSIONS_CREATE, CMD_SESSIONS_LIST, CMD_SESSIONS_DESTROY):
                 body = self._flare_sessions(cmd, payload, started_ms)
-            elif cmd == CMD_REQUEST_POST:
-                raise FlareError("request.post is not supported by this service; use request.get")
             else:
                 raise FlareError(f"Unknown command: {cmd!r}")
         except FlareError as e:
@@ -3340,13 +3339,16 @@ class Handler(BaseHTTPRequestHandler):
             raise FlareError("The session doesn't exist.")
         return envelope_ok("The session has been removed.", start_ms=started_ms)
 
-    def _flare_request_get(self, payload: dict, started_ms: int, timeout_s: float,
-                           deadline: float) -> dict:
-        """request.get：求解（复用既有链路）→ 一次性回放 → FlareSolverr solution。
+    def _flare_request(self, payload: dict, started_ms: int, timeout_s: float,
+                       deadline: float, method: str = "GET") -> dict:
+        """request.get / request.post：求解（复用既有链路）→ 一次性回放 → FlareSolverr solution。
 
         回放只在 `returnOnlyCookies` 为假时做：同 UA + 同 cookie、走与求解相同的 proxy
         出口取目标页，不落盘、不缓存、每一跳重定向都过 `guard_hop`。
         `deadline`（time.monotonic 基准）是 maxTimeout 的总预算：求解用掉多少，回放只剩剩余。
+        `method="POST"`（request.post）要求 `postData` 为字符串（缺省或非字符串 → error
+        信封），回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体
+        发出（上游 FlareSolverr 用浏览器表单提交 postData；Prowlarr 的 POST 索引器走这条路）。
         """
         url = str(payload.get("url") or "").strip()
         if not url:
@@ -3360,6 +3362,14 @@ class Handler(BaseHTTPRequestHandler):
             raise FlareError(f"无法解析域名: {url}")
         # 入口 SSRF 守卫（与 /solve 同一道，在选后端之前）
         self.solver._check_target(host)
+
+        post_data = None
+        if method == "POST":
+            post_data = payload.get("postData")
+            if post_data is None:
+                raise FlareError("postData is not specified")
+            if not isinstance(post_data, str):
+                raise FlareError("postData 必须是字符串（application/x-www-form-urlencoded）")
 
         session_name = str(payload.get("session") or "").strip()
         try:
@@ -3470,7 +3480,8 @@ class Handler(BaseHTTPRequestHandler):
                                      stage="solve")
                 extra = payload.get("cookies") if isinstance(payload.get("cookies"), list) else None
                 status, headers, text, final_url, set_cookies, hop_cookies = self._flare_replay(
-                    url, cookie_list, ua, remaining, extra, proxy)
+                    url, cookie_list, ua, remaining, extra, proxy,
+                    method=method, post_data=post_data)
                 solution["status"] = status
                 solution["headers"] = headers
                 solution["response"] = text
@@ -3502,7 +3513,9 @@ class Handler(BaseHTTPRequestHandler):
                     store.discard_if_empty(session_name, token=sess_token)
 
     def _flare_replay(self, url: str, cookie_list: list, ua: str, timeout: float,
-                      extra_cookies=None, proxy: str = "") -> tuple[int, dict, str, str, list, list]:
+                      extra_cookies=None, proxy: str = "",
+                      method: str = "GET", post_data: str | None = None,
+                      ) -> tuple[int, dict, str, str, list, list]:
         """求解后的一次性回放：同 UA + 同 cookie + 同 proxy 出口取目标页（不落盘、不缓存）。
 
         每一跳重定向都过 `guard_hop`（与 /detect 同一道守卫：非 http(s) 拒绝、
@@ -3513,6 +3526,11 @@ class Handler(BaseHTTPRequestHandler):
         validate_connected_peer，防 DNS rebinding：守卫解析时是公网、连接时再解析成内网；
         每一跳重定向各开新连接、逐跳都查），取不到对端地址就拒绝（fail closed）。
         `proxy` 由调用方保证是 http://（socks/https 代理在求解前就被拒）。
+        `method="POST"` 时把 `post_data` 按 `application/x-www-form-urlencoded` 作为请求体
+        发出（request.post 的回放，对齐上游浏览器表单提交语义）。
+        重定向按浏览器语义：301/302/303 → 改 GET 丢 body（urllib 原生行为）；307/308 →
+        保持方法与 body 重发（urllib 只对 GET/HEAD 跟 307/308，这里手工续跳，见
+        `_GuardedRedirect.redirect_request`）。
         4xx/5xx 也是有效 solution（上游 status 原样返回）；网络层失败映射为 TRANSPORT，
         超时映射为 TIMEOUT（信封文案与求解超时一致）。返回
         (status, headers, body, final_url, set_cookies, redirect_cookies)。
@@ -3624,7 +3642,18 @@ class Handler(BaseHTTPRequestHandler):
                         # 后续跳（_cookie_for 读同一个 list）与调用方都要看到这些 cookie
                         cookie_list[:] = merge_cookie_lists(cookie_list, fresh)
                         redirect_cookies.extend(fresh)
-                new = super().redirect_request(req, fp, code, msg, headers, newurl)
+                if code in (307, 308) and req.get_method() == "POST":
+                    # urllib 的 redirect_request 只放行 GET/HEAD 的 307/308（POST 直接抛
+                    # HTTPError）；浏览器语义是原方法原 body 重发 —— 手工构造下一跳
+                    # （Content-Length 交给 urllib 按 data 重算，其余头保留）。
+                    base_headers = {k: v for k, v in req.headers.items()
+                                    if k.lower() != "content-length"}
+                    new = urllib.request.Request(newurl, data=req.data, method="POST",
+                                                 headers=base_headers,
+                                                 origin_req_host=req.origin_req_host,
+                                                 unverifiable=True)
+                else:
+                    new = super().redirect_request(req, fp, code, msg, headers, newurl)
                 if new is not None:
                     # urllib 默认把 Cookie 头原样带给重定向目标 —— 按新 URL 重算，不跨域外带。
                     new.remove_header("Cookie")
@@ -3658,7 +3687,12 @@ class Handler(BaseHTTPRequestHandler):
         # 由 _PeerAware*Handler 逐跳判定、跳过校验。每一跳重定向各开一条新连接。
         handlers += [_PeerAwareHTTPHandler(), _PeerAwareHTTPSHandler()]
         opener = urllib.request.build_opener(*handlers)
-        req = urllib.request.Request(url, method="GET")
+        if method == "POST":
+            req = urllib.request.Request(url, data=(post_data or "").encode("utf-8"),
+                                         method="POST")
+            req.add_header("Content-Type", "application/x-www-form-urlencoded")
+        else:
+            req = urllib.request.Request(url, method="GET")
         if ua:
             req.add_header("User-Agent", ua)
         cookie_header = _cookie_for(url)

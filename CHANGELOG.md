@@ -1,3 +1,17 @@
+## [Unreleased]
+
+### 新增
+
+- FlareSolverr `/v1` 兼容层支持 `request.post`：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified`），求解后一次性回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体发出，`solution.response` 为 POST 落地页（对齐上游 FlareSolverr 的浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路，消费 `solution.cookies` + `userAgent`）。重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发（urllib 原生只跟 GET/HEAD 的 307/308，POST 在 `_GuardedRedirect` 手工续跳）。`returnOnlyCookies` / session / proxy / SSRF 守卫 / `maxTimeout` 预算（`request.get` 同一套，共用「整次请求的总预算」口径）。
+
+### 测试
+
+- `tests/test_flaresolverr_compat.py`：+3 用例（request.post 正向回放同 UA/cookie + Set-Cookie 回填、307 保方法 / 302 改 GET、returnOnlyCookies 跳过回放）+ 缺/非字符串 postData 信封断言（原「request.post 显式拒绝」用例改写）；`scripts/e2e_flare_v1.py` V13 改为 request.post 真回放 + V13b 缺 postData 信封（18 → 19 项）。
+
+### 文档
+
+- `docs/API.md` / `docs/openapi.json` / `docs/FlareSolverr兼容.md`：request.post 从「显式不支持」改为支持口径（POST 回放、postData 必需、重定向语义）；openapi 补 `postData` 字段并修正 maxTimeout 缺省 45s → 60s（与代码缺省 60000ms 一致）。
+
 ## [6.11.0] - 2027-01-01
 
 ### 新增

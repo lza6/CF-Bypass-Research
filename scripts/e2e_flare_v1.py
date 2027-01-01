@@ -7,7 +7,8 @@
 
 覆盖：401（无/错 Bearer）→ x-auth-token 独立鉴权（`--flaresolverr-token`）→ sessions.create/list/destroy
 → request.get(returnOnlyCookies)（不回放）→ request.get 真回放（Set-Cookie 回填 solution.cookies）
-→ 302 逐跳重定向（最终 URL + 末跳 Set-Cookie）→ 带 session 的 request.get → request.post 显式拒绝信封
+→ 302 逐跳重定向（最终 URL + 末跳 Set-Cookie）→ 带 session 的 request.get → request.post 真回放
+（urlencoded body 原样到站 + Set-Cookie 回填）→ request.post 缺 postData 信封
 → 未知 cmd 信封 → 畸形 JSON 400（主服务契约）→ /shutdown 后进程真退出且退出码 0、日志无 Traceback。
 
 用法：
@@ -71,6 +72,18 @@ class Target:
                     self.send_header("Set-Cookie", c)
                 self.end_headers()
                 self.wfile.write(body)
+
+            def do_POST(self):  # noqa: N802
+                n = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(n).decode("utf-8", "replace")
+                self.server.hits.append("POST " + self.path)
+                payload = f"<html><body>posted:{body}</body></html>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Set-Cookie", "posted=1; Path=/")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
 
             def log_message(self, *_a):  # 静音
                 pass
@@ -141,14 +154,16 @@ def write_evidence(path: Path, duration: float, cmd: str) -> None:
                    "evidence": r.get("detail") or ""} for r in RESULTS],
         "checks": RESULTS,
         "coverage_summary": None,
-        "seams_touched": ["HTTP 契约：POST /v1（401 / x-auth-token / sessions.* / request.get / 错误信封）",
+        "seams_touched": ["HTTP 契约：POST /v1（401 / x-auth-token / sessions.* / request.get / "
+                          "request.post / 错误信封）",
                           "真进程生命周期：起进程 → ready → /v1 往返 → /shutdown 退出码 0"],
         "mock_scenarios_covered": [],
         "browser_validation": None,
         "limitations": [
-            "目标站是本地无盾页（request.get 走探测→跳过求解→一次性回放这条路径）；"
+            "目标站是本地无盾页（request.get / request.post 走探测→跳过求解→一次性回放这条路径）；"
             "带真实盾的求解链路不在本脚本范围（由 e2e_local 40 项与真机实验覆盖）",
-            "screenshot / request.post 按设计不支持，只断言其显式拒绝信封",
+            "screenshot 按设计不支持（恒 null）；request.post 的 307/308 保方法重定向与带盾求解"
+            "由 tests/test_flaresolverr_compat.py 的 in-process 用例覆盖",
         ],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"结果已落盘：{path}", flush=True)
@@ -236,10 +251,21 @@ def main(argv: list[str] | None = None) -> int:
                    st == 200 and b.get("status") == "ok" and sol.get("status") == 200,
                    f"status={st} sol.status={sol.get('status')}")
 
+            st, b = v1(svc.base, {"cmd": "request.post", "url": target.url + "search",
+                                  "postData": "q=flare&page=1", "maxTimeout": 30000},
+                       bearer=svc.token)
+            sol = b.get("solution") or {}
+            names = _cookie_names(sol)
+            record("V13_request_post_replay",
+                   st == 200 and b.get("status") == "ok" and sol.get("status") == 200
+                   and "posted:q=flare&page=1" in (sol.get("response") or "")
+                   and "posted" in names,
+                   f"status={st} sol.status={sol.get('status')} cookie_names={sorted(names)}")
+
             st, b = v1(svc.base, {"cmd": "request.post", "url": target.url}, bearer=svc.token)
-            record("V13_request_post_rejected_envelope",
+            record("V13b_request_post_missing_postdata_envelope",
                    st == 500 and b.get("status") == "error"
-                   and "request.post" in str(b.get("message") or ""),
+                   and "postData" in str(b.get("message") or ""),
                    f"status={st} message={str(b.get('message'))[:80]}")
 
             st, b = v1(svc.base, {"cmd": "no-such-cmd"}, bearer=svc.token)

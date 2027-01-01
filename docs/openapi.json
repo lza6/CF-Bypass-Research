@@ -1646,8 +1646,8 @@
     },
     "/v1": {
       "post": {
-        "summary": "FlareSolverr 兼容层：sessions.* 与 request.get（POST /v1）",
-        "description": "FlareSolverr 服务端兼容入口（B-P1-1）：cmd ∈ sessions.create / sessions.list / sessions.destroy / request.get。求解复用 /solve 的同一套链路（SSRF 守卫、缓存、令牌桶、审计）。\n\n信封：成功 HTTP 200 + status:\"ok\" + solution{url,status,headers,response,cookies,userAgent,screenshot}；业务错误一律 HTTP 500 + status:\"error\" + message（\"Error: \" 前缀；超时信封 message 逐字：\"Error: Error solving the challenge. Timeout after N seconds.\"）。\n\nrequest.get 默认会做**一次性回放**：同 UA 同 cookie 取目标页填 solution.response（不落盘、不缓存；returnOnlyCookies=true 时跳过回放）。request.post / screenshot 显式不支持。\n\n鉴权：Authorization: Bearer（与其它端点相同）；启动参数 --flaresolverr-token 设置后，本端点额外接受 x-auth-token: <该值>（FlareSolverr 客户端不发自定义 Bearer 头）。\n\n无盾站点（探测判定无防护特征）不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；判定为不支持的防护时立即 error 信封。",
+        "summary": "FlareSolverr 兼容层：sessions.* / request.get / request.post（POST /v1）",
+        "description": "FlareSolverr 服务端兼容入口（B-P1-1）：cmd ∈ sessions.create / sessions.list / sessions.destroy / request.get / request.post。求解复用 /solve 的同一套链路（SSRF 守卫、缓存、令牌桶、审计）。\n\n信封：成功 HTTP 200 + status:\"ok\" + solution{url,status,headers,response,cookies,userAgent,screenshot}；业务错误一律 HTTP 500 + status:\"error\" + message（\"Error: \" 前缀；超时信封 message 逐字：\"Error: Error solving the challenge. Timeout after N seconds.\"）。\n\nrequest.get / request.post 默认会做**一次性回放**：同 UA 同 cookie 取目标页填 solution.response（不落盘、不缓存；returnOnlyCookies=true 时跳过回放）。request.post 的 postData（必需，urlencoded 字符串）原样作 POST 请求体（application/x-www-form-urlencoded；重定向按浏览器语义：301/302/303 改 GET，307/308 保方法保 body）。screenshot 显式不支持。\n\n鉴权：Authorization: Bearer（与其它端点相同）；启动参数 --flaresolverr-token 设置后，本端点额外接受 x-auth-token: <该值>（FlareSolverr 客户端不发自定义 Bearer 头）。\n\n无盾站点（探测判定无防护特征）不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；判定为不支持的防护时立即 error 信封。",
         "requestBody": {
           "required": true,
           "content": {
@@ -1667,19 +1667,23 @@
                       "request.get",
                       "request.post"
                     ],
-                    "description": "命令字；request.post 会被显式拒绝（error 信封说明）"
+                    "description": "命令字"
                   },
                   "url": {
                     "type": "string",
-                    "description": "request.get 必填：目标 URL（http/https）"
+                    "description": "request.get / request.post 必填：目标 URL（http/https）"
+                  },
+                  "postData": {
+                    "type": "string",
+                    "description": "request.post 必填：application/x-www-form-urlencoded 请求体原文（缺省 → 500 error 信封 Error: postData is not specified）"
                   },
                   "session": {
                     "type": "string",
-                    "description": "会话名；request.get 带不存在的会话会隐式新建（对齐 FlareSolverr）"
+                    "description": "会话名；request.get / request.post 带不存在的会话会隐式新建（对齐 FlareSolverr）"
                   },
                   "maxTimeout": {
                     "type": "integer",
-                    "description": "求解预算（毫秒），换算为秒并夹到 [5, 300]；缺省 45s"
+                    "description": "求解预算（毫秒），换算为秒并夹到 [5, 300]；缺省 60s"
                   },
                   "proxy": {
                     "description": "字符串或 {url, username, password} 对象；请求级 proxy 仅 cfsolve 纯协议后端支持"
@@ -1706,7 +1710,7 @@
         },
         "responses": {
           "200": {
-            "description": "FlareSolverr 成功信封：status:\"ok\" + message + solution（request.get）；sessions.* 为会话操作信封",
+            "description": "FlareSolverr 成功信封：status:\"ok\" + message + solution（request.get / request.post）；sessions.* 为会话操作信封",
             "content": {
               "application/json": {
                 "schema": {
@@ -1805,7 +1809,7 @@
             }
           },
           "500": {
-            "description": "FlareSolverr 错误信封：status:\"error\" + message（\"Error: \" 前缀）。求解失败、SSRF 拒绝、未知 cmd、request.post 不支持、sessions.destroy 不存在的会话都在这里",
+            "description": "FlareSolverr 错误信封：status:\"error\" + message（\"Error: \" 前缀）。求解失败、SSRF 拒绝、未知 cmd、request.post 缺 postData、sessions.destroy 不存在的会话都在这里",
             "content": {
               "application/json": {
                 "schema": {
