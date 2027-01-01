@@ -29,7 +29,7 @@
     "trial_review_closeout": "bb77aac",
     "version_bump": "59a6482",
     "site_round_evidence": "db9d84e",
-    "closeout_docs": "pending-closeout-commit"
+    "closeout_docs": "79aec76"
   },
   "verification": {
     "validate_docs": "13 consistent (version 6.11.0)",
@@ -80,8 +80,10 @@
       "ci_conclusion_db9d84e": "success",
       "site_ci_run_db9d84e": 53094717442,
       "site_ci_conclusion_db9d84e": "success",
-      "site_ci_tag_v6.11.0_run": "pending-tag",
-      "site_ci_tag_v6.11.0_conclusion": "pending-tag",
+      "ci_run_79aec76": 53097766283,
+      "ci_conclusion_79aec76": "success",
+      "site_ci_tag_v6.11.0_run": 53097783054,
+      "site_ci_tag_v6.11.0_conclusion": "success",
       "release_url": "https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.11.0"
     }
   }

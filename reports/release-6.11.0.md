@@ -36,7 +36,7 @@
 - 线上：部署 gh-pages `c47cdd8`（`deploy: static export 59a6482`，Pages build success）→ live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24；`/changelog/` 与 `/en/changelog/` 含 6.11.0。
 - 验收重签：`evidence/site-acceptance.json`（code_sha=export=`59a6482`，gh_pages=`c47cdd8`，review r10）；`ACCEPTANCE_REQUIRE_MASTER=1 node site/scripts/check-acceptance.mjs` OK（CI site-ci 实跑）。
 - 服务端：本轮无 Python 代码改动；最近一次四类验收仍为 v6.10.2（accept #5，`evidence/acceptance.json`）。
-- CI：`ci` 53094717355 @ `db9d84e` success；`site-ci` 53094717442 @ `db9d84e` success；tag `v6.11.0` → site-ci（tag 触发，`ACCEPTANCE_REQUIRE_MASTER=1`）success（run id 见 `evidence/release-6.11.0.json`）。
+- CI：`ci` 53094717355 @ `db9d84e` success；`site-ci` 53094717442 @ `db9d84e` success；`ci` 53097766283 @ `79aec76` success；`site-ci` 53097783054（tag `v6.11.0` @ `79aec76`，`ACCEPTANCE_REQUIRE_MASTER=1`）success。
 - Release：https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.11.0
 
 ## 回滚
