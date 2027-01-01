@@ -1,14 +1,14 @@
 # 测试台账（test ledger）
 
 > 一个验收项对应哪些用例、跑在哪个文件、当前是否真跑过。没跑过的不许写"通过"。
-> 数字口径：**2026-12-30 · v6.10.2 · 本机 Python 3.13.12（.venv） / Go 1.26.1 / Windows 10（CI 矩阵 Python 3.11/3.12、Go 1.22）**
+> 数字口径：**2027-01-01 · v6.11.0 · 本机 Python 3.13.12（.venv） / Go 1.26.1 / Windows 10（CI 矩阵 Python 3.11/3.12、Go 1.22）**
 
 ## 1. 总览
 
 | 层 | 数量 | 命令 | 最近结果 |
 |---|---|---|---|
-| Python 用例 | **1510** | `python -m pytest tests/ -q` | 1502 passed + 8 skipped（2026-12-30 复跑；v6.10.2，.venv Python 3.13.12） |
-| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.48%（2026-12-30 复跑） |
+| Python 用例 | **1510** | `python -m pytest tests/ -q` | 1502 passed + 8 skipped（2027-01-01 复跑 verify @ 8d04279；.venv Python 3.13.12） |
+| Python 覆盖率 | **91%**（`solver/` 整体，`docs/facts.json` 口径；`captchas/` 整体按 `_scope_exempts` 剔出真机实验脚本，逐模块门禁见 `docs/coverage-policy.json`） | `... --cov=solver --cov=captchas --cov-report=json:coverage.json` + `node scripts/check-coverage.mjs` | 70 个模块门槛全通过，solver/ 91.50%（2027-01-01 复跑） |
 | Go 用例 | **60 个 Test** | `cd gocfsolve && go test -count=1 -race ./...` | 全部 PASS（2026-12-29 复跑，含 fingerprint 选项用例） |
 | Go 静态检查 | — | `cd gocfsolve && go vet ./...` | 无输出 |
 | 结论库校验 | **54 条** | `node scripts/validate-findings.mjs` | exit 0 |
@@ -21,34 +21,34 @@
 ## 1.5 公开站（site/）台账（2026-12-16）
 
 > 站点是独立子工程，门禁与用例在 `site/` 内；本表登记"验收项 → 用例 → 文件 → 最近结果"。
-> 最近一次全链实测：2026-12-30 v6.10.2 站点发布轮（本机 Windows，无前缀导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1`；导出 `a81b7d8` → 部署 `85e1f02`，复审 r14 PASS）。
+> 最近一次全链实测：2027-01-01 v6.11.0 发布轮（本机 Windows；占位导出 `NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1` + 部署导出 `scripts/deploy-gh-pages.ps1`；导出 `59a6482` → 部署 `c47cdd8`，复审 r10 PASS）。上一轮：处刑复审收口（导出 `54f5e70` → 部署 `13e6ad5`，r9 PASS）。
 
 | 验收项 | 用例/命令 | 文件 | 最近结果 |
 |---|---|---|---|
-| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2026-12-30 本地复跑；v6.10.2） |
+| 静态检查 | `npm run lint && npm run typecheck` | 全站 | 通过（2027-01-01 本地复跑；v6.11.0：eslint 0 错 3 warn、tsc 0） |
 | 构建 | `NODE_ENV=production NEXT_PUBLIC_SITE_URL=... npm run build` | 全站 | 通过，12 可索引 + 2 noindex + 404，OG 冻结 |
 | CSP | `npm run csp && npm run verify:csp` | 17 HTML | 通过，18 hash |
 | 内容一致性 | `npm run test:content` | 24 断言 | 24/24（facts 1510 对齐） |
-| 设计 token | `npm run test:tokens` | 39 文件 | 0 硬编码色 |
+| 设计 token | `npm run test:tokens` | 42 文件 | 0 硬编码色 |
 | 对比度 | `npm run test:contrast` | 双主题 | 文本 ≥4.5、focus ≥3 |
-| SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 18 行、未来日期双向拒绝 |
+| SEO 关键词表 | `npm run test:seo` | `seo/keywords.json` | 25 行（lastReviewed 2027-01-01）、未来日期双向拒绝；渲染页内容锚点门禁 18 anchored / 7 gap（floor 12） |
 | 产物/SEO 校验 | `npm run verify:out` | out/ | canonical/hreflang/sitemap/robots/JSON-LD/OG 全过 |
-| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | 逐路由 max 144,249/155,000 B（2026-12-30 最终导出；three 243,420 / css 7,590 / fonts 71,580 均在预算内） |
-| 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；forced-colors/contrast-more 14 路由；reduced-motion/无 WebGL 均 static（2026-12-30） |
+| bundle 预算 | `node scripts/check-bundle.mjs` | out/_next/static | 逐路由 max 144,242/155,000 B；three 243,420/266,240；lazy 39,520/48,000；css 8,082/12,000；fonts 71,580/90,000（2027-01-01 最终树） |
+| 路由级集成 | `npm run verify:site` | 14 路由 | axe 0；forced-colors/contrast-more 14 路由；reduced-motion/无 WebGL 均 static（2027-01-01） |
 | 场景控件 | `scene controls select a node…` 等 4 用例 | `site/tests/e2e/site.spec.ts` | 通过 |
 | 视口矩阵 | 13 用例（11 视口 × 容器/header/触摸 + safe-area） | `site/tests/e2e/viewport.spec.ts` | 通过 |
 | 全路由窄屏/字号 | 320 全 14 路由 + 200% 根字号（/、/docs/） | `site/tests/e2e/robustness.spec.ts` | 通过 |
 | 按钮级矩阵 | 5 用例：场景↔表格联动、内链落地、复制失败、关键词承载、skip-link+主题 | `site/tests/e2e/controls.spec.ts` | 5/5 通过 |
-| 全量 E2E | `npx playwright test` | 四份 spec | **55/55 通过**（2026-12-30 本地复跑；v6.10.2） |
-| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2026-12-30.json`） |
-| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 29 内链 0 失败（2026-12-30；Docs CTA `/docs/#api` 计入内链） |
-| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，failures=0（`evidence/live-e2e-2026-12-30.json`，部署 `85e1f02` / 导出 `a81b7d8`） |
-| 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2026-12-30.json`） |
-| 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误 / 1,731.6 RPS / p95 28.71ms / p99 35.22ms（2026-12-16） |
-| Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 100 / 100 / 100 / 100（LCP 320·287 ms、TBT 0、CLS 0；2026-12-16） |
-| Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 100 / 99 / 100 / 100（LCP 1242·1202 ms、TBT 86·102 ms、CLS 0；2026-12-16） |
-| UI 截图 | `node scripts/ui-shots.mjs http://127.0.0.1:3100 ../plans/证据/site-v2-2026-12-30` | `plans/证据/site-v2-2026-12-30/` | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0（2026-12-30） |
-| 独立代码复审 | `review_diff.py --base 964911a --paths site`（claude -p） | `evidence/code-review-site-2026-12-30-r14.md` | r14 PASS（964911a..a81b7d8，仅 site.ts；1 条文案 nitpick 记录）；r13 的 2 条 P2（CRLF 整文件噪声 / zh 限定）已在 a81b7d8 修正 |
+| 全量 E2E | `npx playwright test` | 六份 spec（site / viewport / controls / robustness / bench-tabs / related） | **69/69 通过**（2027-01-01 本地复跑；v6.11.0） |
+| 按钮矩阵 | `npm run test:matrix` | `site/scripts/button-matrix.mjs` | 6 控件 0 失败（`evidence/button-matrix-2027-01-01.json`） |
+| 子路径部署 | `npm run test:basepath` | `site/scripts/check-basepath.mjs` | 14 路由 30 内链 0 失败（2027-01-01；Docs CTA `/docs/#api` 计入内链） |
+| 线上交互验收 | `npm run test:live` | `site/scripts/live-e2e.mjs` | 14 路由 axe 0、39 视口、导航/语言/404/主题/步进器/复制/FAQ/页脚/CTA/场景/移动菜单全部真实点击，含线上 BenchTabs 切换 + related 3 链，failures=0（`evidence/live-e2e-2027-01-01.json`，部署 `c47cdd8` / 导出 `59a6482`） |
+| 线上 HTTP 矩阵 | `node scripts/site-http-matrix.mjs` | 14 路由 + 资产 + sitemap/robots/404 | 24/24：HTML 200/`max-age=600`/CSP/header；JS+CSS gzip；font woff2；404 状态 404 且带整站外壳；语言链接不再造 `/en/_not-found/`（`evidence/site-http-2027-01-01.json`） |
+| 本地静态压测 | `npm run test:load` | `site/scripts/load-test.mjs` | 6000 请求 / 32 并发 / 0 错误（2026-12-31，`evidence/site-loadtest-2026-12-31.json`；rps 随机器负载波动 1,024–2,274） |
+| Lighthouse 桌面 | `npm run lighthouse` | 首页 + /en/ | 93 / 100 / 100 / 100 与 98 / 100 / 100 / 100（LCP 1.5·1.2 s、TBT 310·140 ms、CLS 0；2027-01-01，机器负载下；perf ≥0.9 断言过） |
+| Lighthouse 移动 | `npm run lighthouse:mobile` | 首页 + /en/ | 93 / 100 / 100 / 100 与 98 / 100 / 100 / 100（LCP 1.5·1.2 s、TBT 310·140 ms、CLS 0；2027-01-01，warn 轨；机器负载下） |
+| UI 截图 | `node scripts/ui-shots.mjs http://127.0.0.1:3100 ../plans/证据/site-v2-2026-12-31` | `plans/证据/site-v2-2026-12-31/` | 16 路由面 × 4 视口 × 双主题 + 4 交互态 = 132 张，failures=0（2027-01-01 重拍） |
+| 独立代码复审 | `review_diff.py --base 2683b3f --paths site`（claude -p） | `evidence/code-review-site-2026-12-31-r9.md`、`evidence/code-review-site-2027-01-01-r10.md` | r1→r9 覆盖 Vibe P1–P6 + 处刑复审收口（r3/r5/r6/r7/r8 FAIL 全修，r9 PASS · 6 P2 登记）；r10 PASS（bb77aac..59a6482 版本锚点，2 P2 登记） |
 | 四轨汇总 | `node scripts/check-acceptance.mjs` | `evidence/site-acceptance.json` | 新鲜度校验（code_sha/export/deploy/facts/审查覆盖） |
 ## 2. 验收项 → 用例映射| 验收项 | 用例 | 文件 | 状态 |
 |---|---|---|---|

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变更报告 2027-01-01 — v6.11.0：公开站「信号仪表」改版</title>
+<style>
+:root{--bg:#0f1419;--surface:#171e26;--line:#2a3540;--ink:#e7eef5;--muted:#9aa9b8;--ok:#3ddc97;--warn:#f5c26b;--bad:#ff7b84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+h2{font-size:19px;margin:34px 0 10px;border-top:1px solid var(--line);padding-top:22px}
+code{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13.5px;overflow-wrap:anywhere}
+.tw{overflow-x:auto}
+.tw table{min-width:600px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+summary{cursor:pointer;color:var(--muted);padding:9px 0}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.quiz ol{padding-left:22px}.quiz li{margin:10px 0}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:0 0 24px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+nav.toc a{color:var(--ok);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+nav.toc a:hover,nav.toc a:focus-visible{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+a{color:var(--ok)}
+.result{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:12px 16px;margin:0 0 18px}
+.result h2{border-top:0;margin:0 0 6px;padding-top:0;font-size:17px}
+.result ul{margin:6px 0 0;padding-left:20px}
+.result li{margin:6px 0}
+@media (max-width:600px){
+  .tw{overflow-x:visible}
+  .tw table{min-width:0}
+  table,tbody,tr,th,td{display:block}
+  tr{border-top:1px solid var(--line);padding:6px 0}
+  th,td{border-bottom:0;padding:2px 10px}
+  tr:first-child th{display:none}
+  td:first-child{color:var(--muted);font-weight:600}
+}
+</style>
+</head>
+<body><main>
+<h1>变更报告 · <span style="white-space:nowrap">2027-01-01</span></h1>
+<div class="sub">本轮：v6.11.0 发版——公开站「信号仪表」改版（Vibe UI/UX P1–P6 + 处刑复审收口）· <a href="https://lza6.github.io/CF-Bypass-Research/">https://lza6.github.io/CF-Bypass-Research/</a></div>
+
+<section class="result">
+<h2 id="result">本轮结果：v6.11.0 —— 公开站「信号仪表」改版</h2>
+<ul>
+<li><b>视觉换血</b>：暗/亮双主题 13 色 OKLCH token（primary teal→amber、secondary violet→cyan），圆角 16/12/8 → 14/10/6；WebGL 场景色板对齐。</li>
+<li><b>交互图</b>：BenchTabs（motion 15.1.0 懒加载，ARIA tabs，SSR/无 JS 回退静态 BarChart，server slot 不进 client chunk）；Related 内链 5 子页 ×3。</li>
+<li><b>SEO</b>：keywords 18 → 25 行；渲染页内容锚点门禁（per-locale，<code>out/**/index.html</code> 可见文本，18 anchored / 7 gap，floor 12）；sitemap x-default。</li>
+<li><b>复审链</b>：r1→r10（r3/r5/r6/r7/r8 FAIL 的 P1 全修；r9 PASS 6 P2、r10 PASS 2 P2）。</li>
+<li><b>发版</b>：版本锚点 7 处 6.10.2 → 6.11.0；导出 <code>59a6482</code> → gh-pages <code>c47cdd8</code>；<code>site-acceptance.json</code> 重签；tag <code>v6.11.0</code> + GitHub Release。</li>
+</ul>
+</section>
+
+<nav class="toc">
+<a href="#s1">1 上下文</a><a href="#s2">2 直觉与取舍</a><a href="#s3">3 做了什么</a><a href="#s4">4 检查链</a><a href="#s5">5 验证证据</a><a href="#s6">6 风险与回滚</a><a href="#s7">7 已知限制</a><a href="#s8">8 测验</a>
+</nav>
+
+<h2 id="s1">1. 上下文：为什么做这次变更</h2>
+<p>公开站（<code>site/</code>，Next.js 静态导出 + GitHub Pages）自 2026-12-12 起的视觉与 SEO 基线已过时。2026-12-31 依据 <code>计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md</code>（v2.0，拍板 Q-2=C / Q-3=C / Q-4=A）做 P1–P6 全站改版：新视觉方向「信号仪表 Signal Instrument」、BenchTabs 交互式基准图、Related 内链、keywords/SEO 复核（P1–P6，代码 <code>a0dd771</code>→<code>716800f</code>→<code>fc0d307</code>→<code>cf67cd3</code>，收口 <code>8d04279</code>）。随后处刑式复审（模式 B，D-01…D-12 / B-13…B-18）再出 5 轮复审修复（<code>3b00e3f</code>→<code>e5f768c</code>→<code>30b35a7</code>→<code>33d1f3a</code>→<code>54f5e70</code>，收口 <code>bb77aac</code>，r9 PASS）。本轮把整批改动正式发版：版本锚点、CHANGELOG、部署、验收重签、tag/Release、文档同步。</p>
+
+<h2 id="s2">2. 直觉：关键决策与取舍</h2>
+<div class="tw"><table>
+<tr><th>决策</th><th>取舍</th></tr>
+<tr><td>视觉不做修补、直接换血「信号仪表」</td><td>Q-3=C 重开炉灶：amber primary / cyan secondary 的双主题 OKLCH 13 色 + 圆角 14/10/6；3D 几何/镜头重做记 scope-cut，只把 3D 场景色板对齐新色（#F7BE49 / #2FC5E2 / #64A0FF / #FE9652）。</td></tr>
+<tr><td><code>motion@15.1.0</code> 仅新组件使用</td><td>Q-2=C：唯一新增直接依赖；BenchTabs 懒加载——SSR/无 JS 走 server slot 渲染静态 <code>BarChart</code>（server component，不进 client chunk），motion chunk ≈39.5KB 不进首访 JS 预算；动态 import 失败 800ms 重试 + error boundary 回退。</td></tr>
+<tr><td>图表刻度反复：线性 → ratio → 线性</td><td>r4 指出「1 - value/max」线性被最大离群值压平 → ratio（fastest÷value）；r8 FAIL 指出 ratio 又把真求解器压成 ~3% 桩 → 最终：延迟条 = 耗时 ÷ 最慢值（<b>条越短越快</b>，tab note 注明）、route.auto 移出该系列；规模条 log10 + 除零守卫。</td></tr>
+<tr><td>SEO 锚点门禁三次重构（r5→r6→r7）</td><td>r5：真门禁要能抓「placement fiction」→ 读渲染 HTML；r6：改 <code>out/**/index.html</code> 的 <code>&lt;body&gt;</code> 可见文本（去 script/style/tag/head，meta/注释不算）；r7：per-locale 双页（zh + /en/）+ anchored floor 12 + 未覆盖行 <code>gap:true</code> 如实计数。keywords 恢复真实查询词，不为过检查而改写。</td></tr>
+<tr><td>版本号取 minor：6.10.2 → 6.11.0</td><td>整站视觉改版 + 新依赖属能力变化；Vibe P1–P6 与处刑复审收口并入同一版本；版本锚点 7 处（facts / openapi / Dockerfile / compose / 项目规格 / CHANGELOG / site.ts）。</td></tr>
+</table></div>
+
+<h2 id="s3">3. 做了什么</h2>
+<div class="tw"><table>
+<tr><th>类别</th><th>内容</th></tr>
+<tr><td>新增</td><td><code>site/components/BenchTabs.tsx</code>、<code>BenchTabsShell.tsx</code>、<code>Related.tsx</code>；<code>site/tests/e2e/bench-tabs.spec.ts</code>（4）、<code>related.spec.ts</code>（10）；<code>motion@15.1.0</code>。</td></tr>
+<tr><td>变更</td><td><code>site/app/globals.css</code>（13 色 OKLCH 换血、圆角、note 样式）；<code>site/components/pages/Benchmarks.tsx</code>（ratio/log10 刻度 + note）；<code>three/{ChallengeWall,Pipeline}.tsx</code>（色板对齐）；<code>seo/keywords.json</code>（18→25 行，lastReviewed 2027-01-01）；<code>sitemap.ts</code>（x-default）；<code>check-seo-freshness.mjs</code>（渲染页锚点门禁 + floor 12）；<code>check-bundle.mjs</code>（lazy 预算 48,000）；<code>check-acceptance.mjs</code>（PROD_PATHS + site/seo）；<code>check-out.mjs</code>（hreflang 断言）；<code>live-e2e.mjs</code>（线上 BenchTabs/related 交互）。</td></tr>
+<tr><td>修复（r5–r9 复审）</td><td>内容锚点假门禁（3 次重构）；latency 刻度回归；onKeyDown clamp/修饰键守卫；TabsBoundary <code>componentDidCatch</code>；related.spec 精确目标集；3D 场景 tier 竞争等待；ui-shots 冻结 reveal；PAGES 容错解析；live-e2e innerText 归一；chunk 失败重试断言；除零守卫。</td></tr>
+<tr><td>发版</td><td><code>59a6482</code> 版本锚点（facts / openapi / Dockerfile / docker-compose / 项目规格 / CHANGELOG [6.11.0] / site.ts changelog 6.11.0 zh+en + meta + updatedAt 2027-01-01）；<code>db9d84e</code> 站点轮验收证据 + <code>site-acceptance.json</code> 重签；README / test_ledger / 00-索引 / 总状态 §16 / workflow_status / .agent/memory 同步；本报告。</td></tr>
+</table></div>
+
+<h2 id="s4">4. 检查链</h2>
+<pre>validate-docs（13 处一致，version 6.11.0）
+→ test:content 24/24 → tsc 0 → lint 0 错 3 warn
+→ NODE_ENV=production SITE_ALLOW_PLACEHOLDER=1 npm run build（12 indexable / 2 noindex / 404）
+→ csp + verify:csp（17 html / 18 hash）→ test:bundle → test:seo（锚点 18/7）→ tokens / contrast
+→ verify:site（14 路由 axe 0）→ test:e2e（69/69）→ test:matrix（6/0）→ test:basepath（14/30）
+→ ui-shots（132/0）→ lighthouse / lighthouse:mobile
+→ scripts/deploy-gh-pages.ps1（真实 URL 导出 → gh-pages c47cdd8）
+→ live-e2e（14 路由 / 39 视口 / axe 0 / failures=0）→ site-http-matrix（24/24）
+→ review_diff r10（PASS）→ check-acceptance（OK）→ push → ci 53094717355 + site-ci 53094717442（success）→ tag v6.11.0 → Release</pre>
+
+<h2 id="s5">5. 验证证据</h2>
+<div class="tw"><table>
+<tr><th>项</th><th>结果</th><th>证据</th></tr>
+<tr><td>最终树 <code>59a6482</code> 本地门禁</td><td>content 24/24 · build 12/2/404 · CSP 17/18 · bundle max route 144,242/155,000（three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000）· seo anchor 18 anchored / 7 gap（floor 12）· verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0</td><td><code>plans/证据/ui-v1/site-verify.json</code>、<code>evidence/button-matrix-2027-01-01.json</code>、<code>plans/证据/site-v2-2026-12-31/</code></td></tr>
+<tr><td>LHCI（机器负载下）</td><td>桌面 93·98（≥0.9 断言过；LCP 1.5·1.2 s、TBT 310·140 ms、CLS 0）；移动 93·98（warn 轨）</td><td><code>site/.lighthouseci/</code>、<code>site/.lighthouseci-mobile/</code></td></tr>
+<tr><td>线上（gh-pages <code>c47cdd8</code>）</td><td>live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24；<code>/changelog/</code> 与 <code>/en/changelog/</code> 含 6.11.0</td><td><code>evidence/live-e2e-2027-01-01.json</code>、<code>evidence/site-http-2027-01-01.json</code></td></tr>
+<tr><td>复审</td><td>r10 PASS（0 P0/P1，2 P2 登记不改）；前序 r1→r9</td><td><code>evidence/code-review-site-2027-01-01-r10.md</code>、<code>evidence/code-review-site-2026-12-31-r9.md</code></td></tr>
+<tr><td>验收门禁</td><td><code>check-acceptance OK</code>（code_sha=export=59a6482，gh_pages=c47cdd8，review r10）</td><td><code>evidence/site-acceptance.json</code></td></tr>
+<tr><td>版本一致性</td><td>validate-docs 13 处一致（version 6.11.0）</td><td><code>docs/facts.json</code> 等</td></tr>
+<tr><td>CI</td><td><code>ci</code> 53094717355、<code>site-ci</code> 53094717442 @ <code>db9d84e</code> success；tag <code>v6.11.0</code> → site-ci success</td><td><code>evidence/release-6.11.0.json</code></td></tr>
+<tr><td>服务端</td><td>零 Python 代码改动；verify @ 8d04279 exit 0（pytest 1502+8/1510、solver 91.50%、e2e 40/40）；四类验收仍为 v6.10.2 accept #5</td><td><code>evidence/acceptance.json</code></td></tr>
+</table></div>
+
+<h2 id="s6">6. 风险与回滚</h2>
+<ul>
+<li>代码回滚：<code>git revert db9d84e 59a6482</code>；Vibe 整轮可 <code>git revert cf67cd3 fc0d307 716800f a0dd771</code>。</li>
+<li>站点回滚：gh-pages revert <code>c47cdd8</code>（回到 <code>13e6ad5</code> / 导出 <code>54f5e70</code>），或对 <code>54f5e70</code> 重跑 <code>scripts/deploy-gh-pages.ps1</code>。</li>
+<li>无数据/接口/容器镜像变更（Dockerfile 注释与 docker-compose image tag 仅 6.10.2 → 6.11.0）。</li>
+<li>CDN 缓存：GitHub Pages <code>max-age=600</code>，部署后最坏 10 分钟陈旧。</li>
+</ul>
+
+<h2 id="s7">7. 已知限制</h2>
+<ul>
+<li>keywords 25 行中 7 行标 <code>gap:true</code>（目标词尚未进页面文案；门禁如实计数 18 anchored / 7 gap，floor 12）。</li>
+<li>r9 的 6 条 P2 与 r10 的 2 条 P2 登记不改（changelog 条目含复审结论与 lede 措辞略有张力；zh/en meta 侧重不同；等）。</li>
+<li>3D 场景几何/镜头重做记 scope-cut（本批只对齐色板）。</li>
+<li>LHCI 分数随机器负载波动（本轮 93·98；此前 100·99 / 96·97）；desktop perf 断言 ≥0.9 过。</li>
+<li>既有保留：1024/320 代码块长行裁切。</li>
+</ul>
+
+<h2 id="s8">8. 测验</h2>
+<div class="quiz">
+<ol>
+<li><b>选择</b>：BenchTabsShell 在 SSR / 无 JS 时的回退是什么？<br>A. 空 div<br>B. server slot 传入的静态 BarChart（server component，不进 client chunk）<br>C. 客户端动态 import 的 BarChart<br>D. 文本表格</li>
+<li><b>判断</b>：求解延迟条的条长语义是「越快越长」。</li>
+<li><b>选择</b>：工程规模（tests.python / tests.go / findings.total）条的刻度是？<br>A. 线性归一<br>B. log10 + 除零守卫（scaleMax ≤ 1 时权重 1）<br>C. ratio（最快÷value）<br>D. 固定等长</li>
+<li><b>判断</b>：check-seo-freshness 的内容锚点门禁读的是 TS 源码里的字符串。</li>
+<li><b>简答</b>：为什么 keywords 中有 7 行标 <code>gap:true</code>？</li>
+<li><b>选择</b>：motion 懒加载 chunk 的预算上限与实测值分别是？<br>A. 48,000 / 39,520 B<br>B. 155,000 / 144,242 B<br>C. 266,240 / 243,420 B<br>D. 12,000 / 8,082 B</li>
+<li><b>简答</b>：v6.11.0 的 code_sha / export_sha / deploy.gh_pages 各是什么，check-acceptance 怎样把它们绑在一起？</li>
+<li><b>判断</b>：本轮改了 solver/ 的 Python 代码，所以重跑了 <code>run.py accept</code>。</li>
+</ol>
+<details><summary>答案与通过标准</summary>
+<ol>
+<li>B。BenchTabsShell 的 <code>fallback</code> 是 server page（Benchmarks.tsx）传进来的 ReactNode：静态 <code>BarChart</code> 留在 server component，只有 tabs chunk 在 hydration 之后动态 import。r6 P2 就是因为 BarChart 被 import 进 "use client" shell 拉进首访 client bundle 而修的。</li>
+<li>错。条长 = 耗时 ÷ 最慢值——<b>条越短越快</b>（tab note 写明）；r8 前的 ratio 刻度（fastest÷value）把真求解器压成 ~3% 桩，r8 FAIL 后改成线性归一。</li>
+<li>B。<code>Math.log10(v) / Math.log10(scaleMax)</code>，且 <code>scaleMax &gt; 1</code> 才除、否则权重 1（除零守卫，r5 P2）；60 vs 54 不再塌缩成 5% 桩。</li>
+<li>错。门禁读 <code>out/**/index.html</code> 的 <code>&lt;body&gt;</code> 可见文本（去 script/style/tag/head、解 HTML 实体、小写），per-locale 双页（zh + /en/）断言 en 词边界 + zh token（r5→r6→r7 三次重构后定稿）。</li>
+<li>这 7 行的目标查询词还没写进对应页面的可见文案——门禁把它们标 gap 并计数（18 anchored / 7 gap，floor 12），保留真实目标词而不是改写成能过检查的描述词；后续补文案后可去掉 gap。</li>
+<li>A。check-bundle 的 <code>maxLazyChunkGzipBytes</code> 48,000，实测 motion chunk 39,520 B（r5 P2/D-08 新增的「无 HTML 引用」异步 chunk 预算）。</li>
+<li>code_sha=export=<code>59a6482</code>（版本锚点提交，之后不得再改 PROD_PATHS）；deploy.gh_pages=<code>c47cdd8</code>，其提交标题必须是 <code>deploy: static export 59a6482</code>（脚本写入、含 -dirty 即判失败，自动绑定导出与部署）；review.covered_sha 必须解析到 code_sha 且报告含行首 VERDICT: PASS。</li>
+<li>错。本轮零 Python 代码改动；服务端最近一次四类验收仍是 v6.10.2 的 accept #5。本轮只跑了站点门禁 + verify @ 8d04279（1502+8/1510、solver 91.50%、e2e 40/40）。</li>
+</ol>
+<p>通过标准：6/8 及以上（≥80%）。自测结果：8/8 正确（100%）。</p>
+</details>
+</div>
+
+<p style="margin-top:30px"><a href="#result">回到顶部</a></p>
+</main></body>
+</html>

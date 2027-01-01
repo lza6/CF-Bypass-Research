@@ -467,7 +467,15 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **引用**：§12 第 444 行、§13 第 448 行、`workflow_status.md` v6.10.1 批次输入行、change-report（§1–§9 折叠区）共 4 处改指归档路径；`plans/README.md` 归档行；CHANGELOG `[Unreleased]`。
 - **证据**：`计划书/计划文档审计-20261230.md`、`evidence/plan-doc-cleanup-2026-12-30.json`；validate-docs 13 处一致。
 
+## 16. 2027-01-01 v6.11.0 发版（公开站「信号仪表」改版：Vibe UI/UX P1–P6 + 处刑复审收口）
+
+- **范围**：`计划书/VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md`（v2.1）P1–P6 全量落地 + 处刑复审收口（D-01…D-12 / B-13…B-18）。视觉「信号仪表」：暗/亮双主题 13 色 OKLCH 换血 + 圆角 14/10/6 + 3D 色板对齐；BenchTabs（motion 15.1.0 懒加载，ARIA tabs，server slot 回退静态图，import 重试 + boundary）；Related 内链 5 子页 ×3；keywords 18→25（lastReviewed 2027-01-01）+ 渲染页内容锚点门禁（per-locale，out/**/index.html 可见文本；18 anchored / 7 gap，floor 12）；sitemap x-default。
+- **代码链**：Vibe P1–P6 `a0dd771`→`716800f`→`fc0d307`→`cf67cd3`（收口 `8d04279`）；处刑复审收口 `3b00e3f`→`e5f768c`→`30b35a7`→`33d1f3a`→`54f5e70`（收口 `bb77aac`，验收重签 54f5e70/13e6ad5，r9 PASS）；v6.11.0 版本锚点 `59a6482`（facts/openapi/Dockerfile/compose/规格/CHANGELOG/site.ts 6.11.0）；站点轮验收 `db9d84e`（code_sha=export=59a6482，gh_pages=c47cdd8，review r10 PASS）。
+- **复审**（claude -p，`review_diff --paths site`）：r1 PASS → r2 PASS → r3 FAIL → r4 PASS → r5 FAIL → r6 FAIL → r7 FAIL → r8 FAIL → r9 PASS（0 P0/P1，6 P2 登记）→ r10 PASS（0 P0/P1，2 P2 登记）。每轮 FAIL 的 P1 全修并复验。
+- **验收**：站点本地门禁 content 24/24 · build 12/2/404 · CSP 17/18 · bundle 144,242/155,000（three 243,420 · lazy 39,520/48,000 · css 8,082 · fonts 71,580）· seo anchor 18/7 · verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0 · LHCI 桌面 93·98 / 移动 93·98（TBT 310/140ms，机器负载）· validate-docs 13 处一致；线上 gh-pages c47cdd8：live-e2e 14 路由/39 视口/axe 0/failures=0、HTTP 矩阵 24/24；`evidence/site-acceptance.json` 重签。服务端无代码改动（最近四类验收仍为 v6.10.2 accept #5）。
+- **发布**：`ci` 53094717355、`site-ci` 53094717442 @ `db9d84e` success；tag `v6.11.0` + GitHub Release（`reports/release-6.11.0.md`、`evidence/release-6.11.0.json`）；`reports/change-report-2027-01-01.html`（测验 8/8）。
+
 ---
 
-*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡。*
+*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡；2027-01-01 v6.11.0 发版记录（公开站「信号仪表」改版）—— §16。*
 

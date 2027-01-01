@@ -402,11 +402,14 @@ cl, err := pool.Get(ctx, target)      // 同域永远打到同一个 worker
 （`passed / partial / failed`）。缺任一轨、axe 违规、复审 FAIL 都不算通过；`--skip-review` /
 `--skip-browser` 会写 SKIPPED 标记并把汇总判为 `partial`（不冒充完整验收）。
 
-最近一轮（2026-12-30，v6.10.2）：UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS
-（12 域：3 实审 / 9 SKIP），Python 1510 项（1502 passed / 8 skipped）、solver 覆盖率 91.48%、
-Go 60 项 `-race` 绿、ruff E/F 0、gates.selftest 26/26；站点 content 24/24、E2E 55/55、线上 live
-14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。报告见 `reports/release-6.10.2.md`、
-`evidence/acceptance.json` 与 `evidence/site-acceptance.json`。
+最近一轮（2027-01-01，v6.11.0）：公开站「信号仪表」改版（Vibe UI/UX P1–P6 + 处刑复审收口）——
+双主题 OKLCH 色板、BenchTabs（motion 15.1.0 懒加载）、Related 内链、keywords 25 行 + 渲染页锚点门禁、
+sitemap x-default；站点复审 r1→r10（r9 PASS 0 P0/P1、r10 PASS），content 24/24、Playwright 69/69、
+verify:site axe 0、bundle 144,242/155,000 B、线上 live 14 路由 / 39 视口 failures=0、HTTP 矩阵 24/24。
+服务端最近一次四类验收仍为 v6.10.2（UI 70/70、真实调用 46/46、E2E 40/40、分域复审聚合 PASS，
+12 域：3 实审 / 9 SKIP；Python 1510 项 1502 passed / 8 skipped、solver 覆盖率 91.50%、Go 60 项
+`-race` 绿、gates.selftest 26/26）。报告见 `reports/release-6.11.0.md`、
+`reports/release-site-2027-01-01.md` 与 `evidence/site-acceptance.json`。
 
 `run.bat` 是同一套子命令的 cmd 包装。
 

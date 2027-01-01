@@ -22,6 +22,12 @@
 
 - 计划文档审计（2026-12-30）：`计划书/v6.10.0发布摘要与发布计划.md`（T-04..T-13 已全部闭环）归档至 `plans/archive/plans-20261230/` 后删除，4 处引用改指归档路径；六份 2026-12-16 原件维持 D-07 保留；审计报告 `计划书/计划文档审计-20261230.md`。
 
+### 验收
+
+- 站点（最终树 `59a6482`）：validate-docs 13 处一致（version 6.11.0）；content 24/24、build 12 indexable / 2 noindex / 404、CSP 17 HTML / 18 hash、bundle max route 144,242/155,000 B（three 243,420 · lazy 39,520/48,000 · css 8,082 · fonts 71,580）、seo anchor 18 anchored / 7 gap（floor 12）、verify:site 14 路由 axe 0、Playwright 69/69、matrix 6 控件 0 失败、basepath 14 页 30 链 0 失败、ui-shots 132 张 0 失败、LHCI 桌面 93·98 / 移动 93·98（TBT 310/140ms，机器负载）。
+- 线上：gh-pages `c47cdd8`（deploy: static export 59a6482）→ live-e2e 14 路由 / 39 视口 / axe 0 / failures=0，HTTP 矩阵 24/24，/changelog/ 与 /en/changelog/ 含 6.11.0 → 复审 r10 PASS → `evidence/site-acceptance.json` 重签（code_sha 59a6482）。
+- CI：`ci` 53094717355 @ `db9d84e` success、`site-ci` 53094717442 @ `db9d84e` success；tag `v6.11.0` 与 Release 见 `evidence/release-6.11.0.json`、`reports/release-6.11.0.md`。
+
 ## [6.10.2] - 2026-12-30
 
 ### 修复

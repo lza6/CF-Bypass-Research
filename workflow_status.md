@@ -1,7 +1,7 @@
 # workflow_status
 
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
-> 最近更新：2027-01-01（Vibe UI/UX 处刑复审收口：D-01…D-12 处置 + r5→r9 复审链，gh-pages 13e6ad5）。本文件只记录事实、证据与阻塞，不记录私有推理。
+> 最近更新：2027-01-01（v6.11.0 发版：公开站「信号仪表」改版 + 处刑复审收口 r5–r9 已入库；本轮版本锚点 59a6482 → gh-pages c47cdd8，复审 r10 PASS）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
 ## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
@@ -721,3 +721,16 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | R4 四轨+人审 | 逐图目检 132/132（3 子代理）；live-e2e 在线点 BenchTabs+related；verify:site axe 0；LHCI 桌面 100·99 移动 96·97；ui-shots 132/0（冻结 reveal 重拍）；matrix 6/0；load 6000/0 错 | 见证据 | Done | `evidence/site-ui-acceptance-2026-12-31.json` 等 |
 | 复审 | r5 FAIL→r6 FAIL→r7 FAIL→r8 FAIL→r9 PASS（6 P2 登记） | 0 P0/P1 | Done | `evidence/code-review-site-2026-12-31-r{5..9}.md` |
 | P6 复签部署 | gh-pages 13e6ad5（export 54f5e70）；live-e2e 14/39/axe0/failures0；HTTP 24/24；acceptance 重签 | check-acceptance OK | Done | `evidence/site-acceptance.json`、`reports/release-site-2027-01-01.md` |
+
+## 批次：v6.11.0 发版——版本锚点 + 站点轮验收 + tag/Release（2027-01-01）
+
+> 输入：Vibe UI/UX P1–P6 + 处刑复审收口已全部入库（`bb77aac`）。本轮只做发版：版本锚点、站点验收重签、tag/Release、文档同步。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| 版本锚点 | `59a6482`：facts/openapi/Dockerfile/compose/项目规格/CHANGELOG [6.11.0]/site.ts（changelog 头条 6.11.0 zh/en + meta + updatedAt 2027-01-01） | validate-docs 13 处一致（6.11.0）；test:content 24/24；tsc 0；eslint 0 错 3 warn | Done | `59a6482` |
+| 本地门禁 | content 24/24 · build 12/2/404 · CSP 17/18 · bundle 144,242/155,000（three 243,420 · lazy 39,520/48,000 · css 8,082 · fonts 71,580）· seo anchor 18/7（floor 12）· verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0 · LHCI 桌面 93·98 / 移动 93·98（TBT 310/140ms，机器负载） | 全过 | Done | `plans/证据/ui-v1/site-verify.json`、`evidence/button-matrix-2027-01-01.json` 等 |
+| 部署+线上 | gh-pages `c47cdd8`（deploy: static export 59a6482，Pages build success）；live-e2e 14 路由/39 视口/axe 0/failures=0；HTTP 矩阵 24/24；/changelog/ 与 /en/changelog/ 含 6.11.0 | 见证据 | Done | `evidence/live-e2e-2027-01-01.json`、`evidence/site-http-2027-01-01.json` |
+| 复审 | r10（base bb77aac，59a6482 diff）PASS（0 P0/P1，2 P2 登记不改） | 0 P0/P1 | Done | `evidence/code-review-site-2027-01-01-r10.md` |
+| 验收重签 | `evidence/site-acceptance.json` code_sha=export=59a6482 / gh_pages=c47cdd8 / review r10；`db9d84e` 提交 | check-acceptance OK（本地 + CI site-ci） | Done | `evidence/site-acceptance.json` |
+| CI+发布 | ci 53094717355 / site-ci 53094717442 @ db9d84e success；tag v6.11.0 + GitHub Release；收口文档（README/test_ledger/00-索引/总状态 §16/memory/change-report-2027-01-01.html） | 见 `evidence/release-6.11.0.json` | Done | `reports/release-6.11.0.md` |
