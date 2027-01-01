@@ -348,9 +348,9 @@ try {
         .waitForFunction(
           (first) => {
             const panels = document.querySelectorAll('.bench-tabs [role=tabpanel]');
-            return panels.length === 1 && (panels[0].textContent || '') !== first;
+            return panels.length === 1 && (panels[0].innerText || '').trim() !== first;
           },
-          firstPanelText,
+          firstPanelText.trim(),
           { timeout: 8_000 }
         )
         .catch(() => {});

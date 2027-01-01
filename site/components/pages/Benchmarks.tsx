@@ -15,7 +15,6 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     byId("solve.cfsolve.same-site"),
     byId("solve.camoufox.same-site"),
     byId("turnstile.official"),
-    byId("route.auto.no-shield"),
   ].filter((b): b is NonNullable<typeof b> => Boolean(b));
   const scale = [
     byId("tests.python"),
@@ -23,13 +22,14 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
     byId("findings.total"),
   ].filter((b): b is NonNullable<typeof b> => Boolean(b));
   const latencyValues = latency.map((b) => b.valueMax ?? b.value);
-  const latencyMin = Math.max(0.001, Math.min(...latencyValues));
+  const latencyMax = Math.max(1, ...latencyValues);
   const latencyItems = latency.map((b, index) => ({
     label: b.label[locale],
     display: formatValue(b, locale),
-    // Ratio scale: bar = fastest / this value. Longer still means faster, and
-    // fast-side differences remain readable (a linear-to-max ramp flattened them).
-    weight: latencyMin / latencyValues[index],
+    // Linear magnitude against the slowest value: the two solvers land near
+    // 0.94 and 1.0, turnstile near 0.31. A ratio scale made them ~3% stubs that
+    // the autopass row owned (that row is no longer part of this series).
+    weight: latencyValues[index] / latencyMax,
   }));
   const scaleValues = scale.map((b) => b.valueMax ?? b.value);
   const scaleMax = Math.max(1, ...scaleValues);
@@ -46,8 +46,8 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
       label: locale === "zh" ? "求解延迟" : "Solve latency",
       note:
         locale === "zh"
-          ? "数值越低越好；条长 = 最快值 ÷ 该值（最快为 1）"
-          : "Lower is better · bar = fastest ÷ value (fastest = 1)",
+          ? "条长 = 耗时 ÷ 最慢值；条越短越快"
+          : "Bar = time ÷ slowest value; shorter is faster",
       items: latencyItems,
     },
     {
@@ -98,9 +98,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
                     display: item.display,
                   }))}
                   title={
-                    locale === "zh"
-                      ? "求解延迟（秒，数值越低越好）"
-                      : "Solve latency (seconds, lower is better)"
+                    locale === "zh" ? "求解延迟（秒）" : "Solve latency (seconds)"
                   }
                 />
               }

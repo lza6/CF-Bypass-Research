@@ -85,6 +85,17 @@ async function shoot(page, file, fullPage = false) {
   // 900ms clears the hero stagger (280ms delay + 480ms duration): capturing
   // mid-animation leaves the metrics row at opacity 0 because of `both` fill.
   await page.waitForTimeout(900);
+  if (fullPage) {
+    // Scroll-driven reveals (animation-timeline: view()) stay at their start
+    // frame (opacity 0) for content outside the viewport, so a full-page
+    // capture would show those blocks blank. Freeze them revealed for this
+    // one shot — a real visitor scrolling sees the same end state.
+    await page.addStyleTag({
+      content:
+        '.reveal{animation:none!important;opacity:1!important;transform:none!important}',
+    });
+    await page.waitForTimeout(60);
+  }
   await page.screenshot({ path: join(OUT, file), fullPage, type: 'jpeg', quality: 85 });
   shots.push(file);
 }

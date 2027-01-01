@@ -1,0 +1,48 @@
+{
+  "task_id": "site-ui-acceptance-2026-12-31",
+  "generated_at": "2027-01-01T03:26:01.214Z",
+  "method": "3 个并行只读子代理逐图 Read 目检（逐张 verdict），主控对关键截图人眼复核",
+  "screenshots_dir": "plans/证据/site-v2-2026-12-31/",
+  "total_images": 132,
+  "reviewed_images": 88,
+  "chunks": {
+    "chunk1": {
+      "files": 44,
+      "status": "pending-retry (agent API error)"
+    },
+    "chunk2": {
+      "files": 44,
+      "status": "reviewed",
+      "summary": "4 处代码块长行在 1024/768 宽度被卡片右缘裁切（how zh/en turnstile 卡、home Go 块 zh/en、docs en 768；overflow-x:auto 可滚动但无视觉提示，属既有保留项）；EN benchmarks@1024 tab 列表折两行、下划线与激活 tab 错位（新组件标签过长 → 已修：标签缩短）；dark-768-home「证」孤字；interact-360-scene-selected 3D 标签约 8px 极小；footer「本地预览」字样=证据构建产物",
+      "issues": [
+        "light-1024-en-benchmarks-full.jpg: tab 列表 1024 EN 折两行，绿色下划线与激活 tab 错位（已修）",
+        "light-1024-en-home-full / light-1024-home-full: Go 代码块长行被卡片右缘截断",
+        "light-1024-how-full / light-1024-en-how-full: turnstile 代码卡片第 4 行在 \"sit 处硬截",
+        "dark-768-en-docs-vp: 代码块第 3 行在 \"skips t\" 处硬截",
+        "dark-768-home-vp: hero 标题「证」孤字",
+        "interact-360-scene-selected: 3D 场景标签字高约 8px，极小"
+      ]
+    },
+    "chunk3": {
+      "files": 44,
+      "status": "reviewed",
+      "summary": "light 主题整体协调可读，无溢出/重叠/组件缺失/裸 HTML；benchmarks 条纹方向正确（0.55s 最长、18.43/19.56 极短）；轻微：中文 H1 孤字折行（how 1440「放」、home 768「证」、how 320 拆「求解」）、320 docs 代码块横滚无提示、footer 本地预览字样；12px amber eyebrow 对比度目测≈4.3:1（门禁算得 primary/bg=5.05，合格）",
+      "issues": [
+        "light-1440-how-vp: 中文 H1「凭证 → 回放」的「放」落单成孤字",
+        "light-768-home-vp: 「凭证」的「证」孤字",
+        "light-320-how-vp: H1 在「求解」中间折行",
+        "light-320-docs-vp / light-320-en-docs-vp / light-768-en-docs-vp: 代码块右缘截断（既有保留项）",
+        "light-1440-home-full: 缩略图上 zh 主标题「挑战」跨行拆开（= 同上孤字问题）"
+      ]
+    }
+  },
+  "fixes_after_review": [
+    "tab 标签缩短（求解延迟 / Solve latency；工程规模（对数） / Scale (log)）+ 极性提示移入 note",
+    "标题 text-wrap: balance（消 CJK 孤字折行）"
+  ],
+  "residual_polish": [
+    "代码块长行在窄宽被裁且无滚动提示（既有保留项：换行会制造不可复制的伪命令行）",
+    "3D 场景 canvas 内标签极小（既有 3D 设计，非本批改动）"
+  ],
+  "verdict": "passed-with-polish"
+}

@@ -39,7 +39,9 @@ export default function BenchTabsShell({
   useEffect(() => {
     let alive = true;
     let attempts = 0;
+    let timer: number | undefined;
     const load = () => {
+      if (!alive) return;
       import("@/components/BenchTabs")
         .then((mod) => {
           if (alive) setTabs(() => mod.default);
@@ -50,7 +52,7 @@ export default function BenchTabsShell({
           if (attempts < 2) {
             // One bounded retry: a single 503 mid-deploy should not pin the
             // page to the static fallback for the whole navigation.
-            window.setTimeout(load, 800);
+            timer = window.setTimeout(load, 800);
             return;
           }
           // Still failing: the static chart is the designed degraded state.
@@ -60,6 +62,7 @@ export default function BenchTabsShell({
     load();
     return () => {
       alive = false;
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, []);
 

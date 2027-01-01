@@ -17,11 +17,11 @@ test.describe("benchmark tabs (client view switcher)", () => {
 
     const panel = page.locator(".bench-tabs [role=tabpanel]");
     const rows = panel.locator(".bench-tabs__row");
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(3);
     await expect(panel).toContainText(formatValue(solveRow, "zh"));
 
-    // Ratio scale: the fastest row (0.55 s) fills the bar, the slow pair stays
-    // small (0.55 / 18.43 ≈ 0.030) instead of a misleadingly long bar.
+    // Linear magnitude vs the slowest value: Camoufox (19.56 s) fills the bar,
+    // cfsolve (18.43 s) ≈ 0.94, turnstile (6 s) ≈ 0.31.
     const fillScale = async () =>
       page
         .locator(".bench-tabs [role=tabpanel] .bench-tabs__fill")
@@ -32,11 +32,12 @@ test.describe("benchmark tabs (client view switcher)", () => {
           ),
         );
     await expect
-      .poll(async () => (await fillScale())[3] ?? 0, { timeout: 5000 })
+      .poll(async () => (await fillScale())[1] ?? 0, { timeout: 5000 })
       .toBeGreaterThan(0.95);
     const latencyScales = await fillScale();
-    expect(latencyScales[0]).toBeLessThan(0.1);
-    await expect(panel).toContainText("最快值");
+    expect(latencyScales[0]).toBeGreaterThan(0.8);
+    expect(latencyScales[2]).toBeLessThan(0.5);
+    await expect(panel).toContainText("最慢值");
 
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
@@ -102,8 +103,16 @@ test.describe("benchmark tabs (client view switcher)", () => {
       return null;
     });
     expect(chunkUrl, "dynamic BenchTabs chunk must be discoverable").toBeTruthy();
+    let chunkRequests = 0;
+    page.on("request", (request) => {
+      if (request.url() === chunkUrl) chunkRequests += 1;
+    });
     await page.route(chunkUrl as string, (route) => route.abort());
     await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator(".bench-tabs")).toHaveCount(0);
+    // BenchTabsShell retries the import once after ~800 ms — wait for that
+    // second attempt, then confirm the shell still stays on the static chart.
+    await expect.poll(() => chunkRequests, { timeout: 6000 }).toBeGreaterThanOrEqual(2);
     await expect(page.locator(".bench-tabs")).toHaveCount(0);
     await expect(page.locator('figure svg[role="img"]').first()).toBeVisible();
   });
@@ -119,9 +128,7 @@ test.describe("benchmark tabs without JavaScript", () => {
       .locator("figure", { has: page.locator('svg[role="img"]') })
       .first();
     await expect(figure).toBeVisible();
-    await expect(figure.locator("figcaption")).toHaveText(
-      "求解延迟（秒，数值越低越好）",
-    );
+    await expect(figure.locator("figcaption")).toHaveText("求解延迟（秒）");
     await expect(figure.locator("svg")).toContainText("18.43 s");
   });
 });

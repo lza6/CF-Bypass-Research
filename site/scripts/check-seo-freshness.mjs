@@ -54,9 +54,20 @@ if (!pagesBlock) {
 }
 const zhToEn = new Map();
 const enToZh = new Map();
-for (const m of pagesBlock[0].matchAll(/(\w+):\s*\{\s*zh:\s*"([^"]+)",\s*en:\s*"([^"]+)"/g)) {
-  zhToEn.set(m[2], m[3]);
-  enToZh.set(m[3], m[2]);
+// Tolerant object scan: field order or extra fields inside a PAGES entry do not
+// matter. A formatter pass that breaks the shape is caught by the count check.
+for (const m of pagesBlock[0].matchAll(/(\w+):\s*\{([^{}]*)\}/g)) {
+  const zh = /zh:\s*"([^"]+)"/.exec(m[2])?.[1];
+  const en = /en:\s*"([^"]+)"/.exec(m[2])?.[1];
+  if (zh && en) {
+    zhToEn.set(zh, en);
+    enToZh.set(en, zh);
+  }
+}
+const declaredPairs = (pagesBlock[0].match(/\bzh:\s*"/g) ?? []).length;
+if (declaredPairs === 0 || zhToEn.size !== declaredPairs) {
+  console.error('seo/keywords.json: cannot parse PAGES (' + zhToEn.size + '/' + declaredPairs + ' pairs) — refusing to guess');
+  process.exit(1);
 }
 const outFileFor = (pagePath) => {
   const clean = String(pagePath).replace(/^\//, '').replace(/\/$/, '');
