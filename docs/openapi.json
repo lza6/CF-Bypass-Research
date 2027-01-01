@@ -1647,7 +1647,7 @@
     "/v1": {
       "post": {
         "summary": "FlareSolverr 兼容层：sessions.* / request.get / request.post（POST /v1）",
-        "description": "FlareSolverr 服务端兼容入口（B-P1-1）：cmd ∈ sessions.create / sessions.list / sessions.destroy / request.get / request.post。求解复用 /solve 的同一套链路（SSRF 守卫、缓存、令牌桶、审计）。\n\n信封：成功 HTTP 200 + status:\"ok\" + solution{url,status,headers,response,cookies,userAgent,screenshot}；业务错误一律 HTTP 500 + status:\"error\" + message（\"Error: \" 前缀；超时信封 message 逐字：\"Error: Error solving the challenge. Timeout after N seconds.\"）。\n\nrequest.get / request.post 默认会做**一次性回放**：同 UA 同 cookie 取目标页填 solution.response（不落盘、不缓存；returnOnlyCookies=true 时跳过回放）。request.post 的 postData（必需，urlencoded 字符串）原样作 POST 请求体（application/x-www-form-urlencoded；重定向按浏览器语义：301/302/303 改 GET，307/308 保方法保 body）。screenshot 显式不支持。\n\n鉴权：Authorization: Bearer（与其它端点相同）；启动参数 --flaresolverr-token 设置后，本端点额外接受 x-auth-token: <该值>（FlareSolverr 客户端不发自定义 Bearer 头）。\n\n无盾站点（探测判定无防护特征）不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；判定为不支持的防护时立即 error 信封。",
+        "description": "FlareSolverr 服务端兼容入口（B-P1-1）：cmd ∈ sessions.create / sessions.list / sessions.destroy / request.get / request.post。求解复用 /solve 的同一套链路（SSRF 守卫、缓存、令牌桶、审计）。\n\n信封：成功 HTTP 200 + status:\"ok\" + solution{url,status,headers,response,cookies,userAgent,screenshot}；业务错误一律 HTTP 500 + status:\"error\" + message（\"Error: \" 前缀；超时信封 message 逐字：\"Error: Error solving the challenge. Timeout after N seconds.\"）。\n\nrequest.get / request.post 默认会做**一次性回放**：同 UA 同 cookie 取目标页填 solution.response（不落盘、不缓存；returnOnlyCookies=true 时跳过回放）。request.post 的 postData（必需，urlencoded 字符串）原样作 POST 请求体（application/x-www-form-urlencoded；重定向按浏览器语义：301/302/303 改 GET，307/308 保方法保 body），且 returnOnlyCookies=true 时 POST 仍会发出（只省 response/headers，Set-Cookie 照收）。screenshot 显式不支持。\n\n鉴权：Authorization: Bearer（与其它端点相同）；启动参数 --flaresolverr-token 设置后，本端点额外接受 x-auth-token: <该值>（FlareSolverr 客户端不发自定义 Bearer 头）。\n\n无盾站点（探测判定无防护特征）不求解，直接一次性回放返回页面（FlareSolverr 对无挑战页面的语义；Prowlarr 的 FlareSolverr Test 走这条路）；判定为不支持的防护时立即 error 信封。",
         "requestBody": {
           "required": true,
           "content": {
@@ -1690,7 +1690,7 @@
                   },
                   "returnOnlyCookies": {
                     "type": "boolean",
-                    "description": "true 时跳过一次性回放（response/headers 置空）"
+                    "description": "true 时跳过一次性回放（response/headers 置空）；request.post 例外：POST 仍会发出（只省 response/headers，Set-Cookie 照收）"
                   },
                   "cookies": {
                     "type": "array",

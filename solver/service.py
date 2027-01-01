@@ -3343,8 +3343,11 @@ class Handler(BaseHTTPRequestHandler):
                        deadline: float, method: str = "GET") -> dict:
         """request.get / request.post：求解（复用既有链路）→ 一次性回放 → FlareSolverr solution。
 
-        回放只在 `returnOnlyCookies` 为假时做：同 UA + 同 cookie、走与求解相同的 proxy
-        出口取目标页，不落盘、不缓存、每一跳重定向都过 `guard_hop`。
+        `returnOnlyCookies` 为假时回放：同 UA + 同 cookie、走与求解相同的 proxy 出口取
+        目标页，不落盘、不缓存、每一跳重定向都过 `guard_hop`。request.get 的 `returnOnlyCookies`
+        为真时整段跳过；request.post 的 POST 是动作（登录/搜索可能改服务端状态），对齐上游
+        FlareSolverr（浏览器无论如何都会提交表单）——`returnOnlyCookies` 为真也照发 POST，
+        只省 `response`/`headers`、照收响应 Set-Cookie。
         `deadline`（time.monotonic 基准）是 maxTimeout 的总预算：求解用掉多少，回放只剩剩余。
         `method="POST"`（request.post）要求 `postData` 为字符串（缺省或非字符串 → error
         信封），回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体
@@ -3369,7 +3372,7 @@ class Handler(BaseHTTPRequestHandler):
             if post_data is None:
                 raise FlareError("postData is not specified")
             if not isinstance(post_data, str):
-                raise FlareError("postData 必须是字符串（application/x-www-form-urlencoded）")
+                raise FlareError("postData must be a string (application/x-www-form-urlencoded)")
 
         session_name = str(payload.get("session") or "").strip()
         try:
@@ -3471,7 +3474,11 @@ class Handler(BaseHTTPRequestHandler):
                 "userAgent": ua,
                 "screenshot": None,
             }
-            if not only_cookies:
+            # request.get 的回放纯属取页面 → returnOnlyCookies=true 整段跳过；
+            # request.post 的 POST 是动作（登录/搜索可能改服务端状态），对齐上游
+            # FlareSolverr（浏览器总是提交表单）——returnOnlyCookies=true 也照发 POST，
+            # 只省 response/headers，响应 Set-Cookie 仍收进凭证集。
+            if not only_cookies or method == "POST":
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     # 预算在回放前用尽 → FlareSolverr 超时错误信封（不伪装成 200 空页；
@@ -3482,10 +3489,11 @@ class Handler(BaseHTTPRequestHandler):
                 status, headers, text, final_url, set_cookies, hop_cookies = self._flare_replay(
                     url, cookie_list, ua, remaining, extra, proxy,
                     method=method, post_data=post_data)
-                solution["status"] = status
-                solution["headers"] = headers
-                solution["response"] = text
                 solution["url"] = final_url or url
+                if not only_cookies:
+                    solution["status"] = status
+                    solution["headers"] = headers
+                    solution["response"] = text
                 add_cookies: list[dict] = list(hop_cookies or [])
                 if set_cookies:
                     final = final_url or url

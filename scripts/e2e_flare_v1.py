@@ -252,14 +252,14 @@ def main(argv: list[str] | None = None) -> int:
                    f"status={st} sol.status={sol.get('status')}")
 
             st, b = v1(svc.base, {"cmd": "request.post", "url": target.url + "search",
-                                  "postData": "q=flare&page=1", "maxTimeout": 30000},
+                                  "postData": "q=flare", "maxTimeout": 30000},
                        bearer=svc.token)
             sol = b.get("solution") or {}
             names = _cookie_names(sol)
             record("V13_request_post_replay",
                    st == 200 and b.get("status") == "ok" and sol.get("status") == 200
-                   and "posted:q=flare&page=1" in (sol.get("response") or "")
-                   and "posted" in names,
+                   and "posted:q=flare" in (sol.get("response") or "")
+                   and "posted" in names and "POST /search" in target.hits,
                    f"status={st} sol.status={sol.get('status')} cookie_names={sorted(names)}")
 
             st, b = v1(svc.base, {"cmd": "request.post", "url": target.url}, bearer=svc.token)

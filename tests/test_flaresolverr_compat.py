@@ -499,6 +499,12 @@ def post_target():
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if self.path == "/moved308":
+                self.send_response(308)
+                self.send_header("Location", "/posted")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             body = f"<html>posted:{payload}</html>".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -1173,11 +1179,11 @@ def test_request_unknown_cmd_and_post_requires_postdata(flare_server):
     st, body = _post_v1(base, {"cmd": "request.post", "url": "http://x/"}, token="test-token")
     assert st == 500 and body["status"] == "error"
     assert body["message"] == "Error: postData is not specified"
-    # 非字符串 postData 同样拒绝（不把 dict/list 拼进请求体）
+    # 非字符串 postData 同样拒绝（不把 dict/list 拼进请求体）；文案英文，与 /v1 其它错误同面
     st, body = _post_v1(base, {"cmd": "request.post", "url": "http://x/", "postData": {"a": 1}},
                         token="test-token")
     assert st == 500 and body["status"] == "error"
-    assert "postData" in body["message"]
+    assert "postData must be a string" in body["message"]
 
 
 def test_request_post_replays_form_body_with_same_ua_and_cookie(flare_server, post_target):
@@ -1198,6 +1204,11 @@ def test_request_post_replays_form_body_with_same_ua_and_cookie(flare_server, po
         "回放带求解拿到的 cookie"
     assert any(c["name"] == "posted_cookie" for c in sol["cookies"]), \
         "POST 回放响应的 Set-Cookie 同样进 solution.cookies"
+    # 空字符串 postData 是合法表单体（上游只拒 None）：照发空 body，不误判缺失
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/empty",
+                               "postData": ""}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert posts[-1]["path"] == "/empty" and posts[-1]["body"] == ""
 
 
 def test_request_post_redirect_semantics(flare_server, post_target):
@@ -1211,6 +1222,17 @@ def test_request_post_redirect_semantics(flare_server, post_target):
     assert body["solution"]["url"] == target + "/posted"
     assert [p["path"] for p in posts[-2:]] == ["/moved307", "/posted"]
     assert posts[-1]["body"] == "a=1&b=2"
+    # 307 重发保留原请求头（方法/body/Content-Type/UA/Cookie 一起过去）
+    assert posts[-1]["headers"].get("content-type") == "application/x-www-form-urlencoded"
+    assert posts[-1]["headers"].get("user-agent") == UA
+    assert "cf_clearance=CLEARANCE_VALUE" in posts[-1]["headers"].get("cookie", "")
+    # 308 与 307 同语义
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/moved308",
+                               "postData": "d=4"}, token="test-token")
+    assert st == 200 and body["status"] == "ok", body
+    assert "posted:d=4" in body["solution"]["response"], "308 同样保方法保 body 重发"
+    assert posts[-1]["path"] == "/posted" and posts[-1]["body"] == "d=4"
+    # 302：改 GET 丢 body
     st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/moved302",
                                "postData": "c=3"}, token="test-token")
     assert st == 200 and body["status"] == "ok", body
@@ -1219,16 +1241,69 @@ def test_request_post_redirect_semantics(flare_server, post_target):
     assert gets[-1] == "/after302", "302 跳转的下一跳是 GET（body 已丢）"
 
 
-def test_request_post_return_only_cookies_skips_replay(flare_server, post_target):
+def test_request_post_return_only_cookies_still_sends_post(flare_server, post_target):
+    """request.post + returnOnlyCookies=true：POST 仍必须发出（动作语义，对齐上游浏览器
+    总会提交表单）；只省 response/headers，POST 响应的 Set-Cookie 仍收进凭证集。"""
     base, _ = flare_server
     target, posts, _gets = post_target
     n = len(posts)
-    st, body = _post_v1(base, {"cmd": "request.post", "url": target,
-                               "postData": "x=1", "returnOnlyCookies": True}, token="test-token")
+    st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/login",
+                               "postData": "user=a&pass=b", "returnOnlyCookies": True},
+                        token="test-token")
     assert st == 200 and body["status"] == "ok", body
-    assert body["solution"]["response"] == "" and body["solution"]["headers"] == {}
-    assert len(posts) == n, "returnOnlyCookies=true 不发起 POST 回放（探测走 GET，不落 posts）"
-    assert any(c["name"] == "cf_clearance" for c in body["solution"]["cookies"])
+    sol = body["solution"]
+    assert sol["response"] == "" and sol["headers"] == {}, "returnOnlyCookies 不回页面/头"
+    assert len(posts) == n + 1, "POST 必须真的发出（不能因 returnOnlyCookies 跳过）"
+    assert posts[-1]["path"] == "/login" and posts[-1]["body"] == "user=a&pass=b"
+    assert any(c["name"] == "posted_cookie" for c in sol["cookies"]), \
+        "POST 响应的 Set-Cookie 仍要进凭证集"
+    assert any(c["name"] == "cf_clearance" for c in sol["cookies"])
+
+
+def test_request_post_unprotected_target_replays_without_solving(flare_server, monkeypatch):
+    """无防护特征（探测判 skip）：不求解，POST 直接一次性回放（对齐上游无挑战页语义）。"""
+    base, solver = flare_server
+    posts: list[str] = []
+
+    class _H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            body = b"<html>plain page</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):  # noqa: N802
+            n = int(self.headers.get("Content-Length") or 0)
+            posts.append(self.rfile.read(n).decode("utf-8", "replace"))
+            body = b"<html>plain posted</html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+
+    def boom(*a, **k):
+        raise AssertionError("无盾目标不应进求解（对齐上游：无挑战页面直接回页面）")
+
+    monkeypatch.setattr(solver, "solve", boom)
+    try:
+        target = f"http://127.0.0.1:{srv.server_address[1]}"
+        st, body = _post_v1(base, {"cmd": "request.post", "url": target + "/s",
+                                   "postData": "q=1"}, token="test-token")
+        assert st == 200 and body["status"] == "ok", body
+        assert "plain posted" in body["solution"]["response"]
+        assert posts == ["q=1"], "POST 应直达目标（一次性回放）"
+    finally:
+        srv.shutdown()
+        srv.server_close()
 
 
 def test_request_get_missing_url(flare_server):

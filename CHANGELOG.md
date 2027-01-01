@@ -2,11 +2,11 @@
 
 ### 新增
 
-- FlareSolverr `/v1` 兼容层支持 `request.post`：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified`），求解后一次性回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体发出，`solution.response` 为 POST 落地页（对齐上游 FlareSolverr 的浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路，消费 `solution.cookies` + `userAgent`）。重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发（urllib 原生只跟 GET/HEAD 的 307/308，POST 在 `_GuardedRedirect` 手工续跳）。`returnOnlyCookies` / session / proxy / SSRF 守卫 / `maxTimeout` 预算（`request.get` 同一套，共用「整次请求的总预算」口径）。
+- FlareSolverr `/v1` 兼容层支持 `request.post`：`postData` 必需（urlencoded 字符串；缺省或非字符串 → 500 `Error: postData is not specified` / `Error: postData must be a string (application/x-www-form-urlencoded)`），求解后一次性回放按 `application/x-www-form-urlencoded` 原样把 `postData` 作为请求体发出，`solution.response` 为 POST 落地页（对齐上游 FlareSolverr 的浏览器表单提交语义；Prowlarr 的 POST 型索引器走这条路，消费 `solution.cookies` + `userAgent`）。`returnOnlyCookies:true` 时 POST 仍会真的发出（POST 是动作，对齐上游浏览器总会提交表单）——只省 `response`/`headers`，响应 Set-Cookie 照收进 `solution.cookies`。重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发（urllib 原生只跟 GET/HEAD 的 307/308，POST 在 `_GuardedRedirect` 手工续跳）。`session` / `proxy` / SSRF 守卫 / `maxTimeout` 预算与 `request.get` 同一套（共用「整次请求的总预算」口径）。
 
 ### 测试
 
-- `tests/test_flaresolverr_compat.py`：+3 用例（request.post 正向回放同 UA/cookie + Set-Cookie 回填、307 保方法 / 302 改 GET、returnOnlyCookies 跳过回放）+ 缺/非字符串 postData 信封断言（原「request.post 显式拒绝」用例改写）；`scripts/e2e_flare_v1.py` V13 改为 request.post 真回放 + V13b 缺 postData 信封（18 → 19 项）。
+- `tests/test_flaresolverr_compat.py`：+4 用例（request.post 正向回放同 UA/cookie + Set-Cookie 回填 + 空串 postData；307/308 保方法与 302 改 GET 重定向语义；returnOnlyCookies=true 仍发 POST；无防护站点不求解直接 POST 回放）+ 缺/非字符串 postData 信封断言（原「request.post 显式拒绝」用例改写）；`scripts/e2e_flare_v1.py` V13 改为 request.post 真回放 + V13b 缺 postData 信封（18 → 19 项）。
 
 ### 文档
 

@@ -12,9 +12,10 @@
   跟随重定向后 `solution.url` 是最终 URL。
 - `request.post` 同 `request.get`，但回放是 POST：`postData`（必需，urlencoded 字符串）
   按 `application/x-www-form-urlencoded` 原样作请求体发出，`solution.response` 是 POST
-  落地页（对齐上游 FlareSolverr 的浏览器表单提交语义）。重定向按浏览器语义：301/302/303
-  改 GET 丢 body，307/308 保方法保 body 重发。Prowlarr 的 POST 型索引器走这条路
-  （它取 `solution.cookies` + `userAgent` 自行重放原请求）。
+  落地页（对齐上游 FlareSolverr 的浏览器表单提交语义）；`returnOnlyCookies:true` 时 POST
+  仍会真的发出（只省 `response`/`headers`，POST 响应的 Set-Cookie 照常进 `solution.cookies`）。
+  重定向按浏览器语义：301/302/303 改 GET 丢 body，307/308 保方法保 body 重发。Prowlarr
+  的 POST 型索引器走这条路（它取 `solution.cookies` + `userAgent` 自行重放原请求）。
 - 目标无防护特征（探测结论，与 `/solve` 的 `route=auto` 同一套决策）时不求解，直接一次性回放
   返回页面 —— FlareSolverr 对无挑战页面就是这个语义（Prowlarr 的 FlareSolverr Test 会把
   `https://prowlarr.servarr.com/ping` 作为 `request.get` 的 url 发来，走这条路）；`returnOnlyCookies:true`
