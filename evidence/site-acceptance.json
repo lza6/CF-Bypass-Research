@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T05:22:21.000Z",
-  "code_sha": "59a6482",
-  "export_sha": "59a6482",
+  "generated_at": "2027-01-01T11:24:00.000Z",
+  "code_sha": "b80c139",
+  "export_sha": "b80c139",
   "deploy": {
-    "gh_pages": "c47cdd8",
+    "gh_pages": "ff75459",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
-    "python_tests": 1510
+    "python_tests": 1514
   },
   "tests": {
     "e2e_local": 69,
     "content": 24
   },
   "overall": "passed",
-  "overall_reason": "v6.11.0 版本锚点轮（2027-01-01）：site.ts changelog 头条 6.11.0（zh/en）+ meta title/description + updatedAt 2027-01-01；五处版本锚点 6.10.2→6.11.0（docs/facts.json、docs/openapi.json、Dockerfile、docker-compose.yml、docs/项目规格.md）+ CHANGELOG [6.11.0]（覆盖 Vibe UI/UX P1–P6 与处刑复审收口 r5–r9）。最终树 59a6482 本地门禁（NODE_ENV=production + SITE_ALLOW_PLACEHOLDER=1）：content 24/24、build+postbuild 12 indexable/2 noindex/404、CSP 17 html/18 hash、bundle 144,242/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000、seo anchor 18 anchored/7 gap（floor 12）、verify:site 14 路由 axe 0、Playwright 69/69、matrix 6 控件 0 失败、basepath 14 页 30 链 0 失败、ui-shots 132 张 0 失败、LHCI 桌面 93·98（≥0.9 断言过，TBT 310/140ms）移动 93·98（warn 轨）、validate-docs 13 处一致。线上 c47cdd8（deploy: static export 59a6482）：live-e2e 14 路由/39 视口/axe 0/failures=0，HTTP 矩阵 24/24，/changelog/ 与 /en/changelog/ 含 6.11.0（fetch 实测）。站点复审 r10 PASS（59a6482，2 P2 登记不改）。",
+  "overall_reason": "v6.12.0 版本锚点轮（2027-01-01）：FlareSolverr /v1 request.post 支持（backlog FL-1，复审 r1→r3 PASS）+ 版本锚点 6.11.0→6.12.0（facts/openapi/Dockerfile/compose/项目规格/CHANGELOG/site.ts/benchmarks）。最终树 b80c139 本地门禁（NODE_ENV=production + SITE_ALLOW_PLACEHOLDER=1）：content 24/24、build+postbuild 12 indexable/2 noindex/404、CSP 17 html/18 hash、bundle 144,247/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000、seo anchor 18 anchored/7 gap（floor 12）、verify:site 14 路由 axe 0、Playwright 69/69、matrix 6 控件 0 失败、basepath 14 页 30 链 0 失败、ui-shots 132 张 0 失败、LHCI 桌面 100·99（≥0.9 断言过，TBT 51/0ms）移动 69·99（warn 轨）、validate-docs 13 处一致（version 6.12.0）。线上 ff75459（deploy: static export b80c139）：live-e2e 14 路由/39 视口/axe 0/failures=0，HTTP 矩阵 24/24，/changelog/ 与 /en/changelog/ 含 6.12.0、/benchmarks/ 与 /en/benchmarks/ 含 1514（fetch 实测）。站点复审 r11 FAIL（切片误报：--paths site 不含 solver 实现）→ 带裁决上下文重跑 r12 PASS（0 P0/P1，2 P2 登记不改：两份 release 同日属真实日期；changelog 含复审轮措辞与 zh/en meta 侧重差异沿用 v6.11.0 r10 先例）。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "content 24/24（changelog 头版本 6.11.0 与 facts 一致、tests.python 1510 与 facts/benchmarks 一致、meta description 80–160 且唯一）；build 12 indexable/2 noindex/404；CSP 17 html/18 hash；bundle max route 144,242/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000；verify:site 14 路由 axe 0；Playwright 69/69；matrix 6 控件 0 失败；basepath 14 页 30 链 0 失败；seo anchor 18 anchored / 7 gap (floor 12)；deploy c47cdd8 绑定 59a6482；validate-docs 13 处一致（version 6.11.0）。",
+      "note": "content 24/24（changelog 头版本 6.12.0 与 facts 一致、tests.python 1514 与 facts/benchmarks 一致、meta description 80–160 且唯一）；build 12 indexable/2 noindex/404；CSP 17 html/18 hash；bundle max route 144,247/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000；verify:site 14 路由 axe 0；Playwright 69/69；matrix 6 控件 0 失败；basepath 14 页 30 链 0 失败；seo anchor 18 anchored / 7 gap (floor 12)；deploy ff75459 绑定 b80c139；validate-docs 13 处一致（version 6.12.0）。",
       "evidence": [
         "evidence/site-http-2027-01-01.json",
         "plans/证据/ui-v1/site-verify.json",
@@ -31,7 +31,7 @@
     },
     "ui": {
       "status": "passed",
-      "note": "132 张最终树重拍（plans/证据/site-v2-2026-12-31/，failures=0）；逐图目检记录 evidence/site-ui-acceptance-2026-12-31.json（处刑轮 132/132）；v6.11.0 相对处刑轮仅 changelog 文案 + meta + updatedAt 变化。",
+      "note": "132 张最终树重拍（plans/证据/site-v2-2026-12-31/，failures=0）；逐图目检沿用处刑轮记录 evidence/site-ui-acceptance-2026-12-31.json（132/132）；v6.12.0 相对 v6.11.0 仅 changelog 条目 + meta + benchmarks tests.python 1510→1514 文案变化。",
       "evidence": [
         "evidence/site-ui-acceptance-2026-12-31.json",
         "evidence/button-matrix-2027-01-01.json"
@@ -40,7 +40,7 @@
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上（c47cdd8）：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24；线上 /changelog/ 与 /en/changelog/ 含 6.11.0（fetch 实测）。",
+      "note": "线上（ff75459）：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24；线上 /changelog/ 与 /en/changelog/ 含 6.12.0、/benchmarks/ 与 /en/benchmarks/ 含 1514（fetch 实测）。",
       "evidence": [
         "evidence/live-e2e-2027-01-01.json",
         "evidence/site-http-2027-01-01.json"
@@ -48,7 +48,7 @@
     },
     "e2e": {
       "status": "passed",
-      "note": "本地 Playwright 69/69（最终树 59a6482）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 30 链 0 失败。",
+      "note": "本地 Playwright 69/69（最终树 b80c139）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 30 链 0 失败。",
       "evidence": [
         "site/tests/e2e/site.spec.ts",
         "site/tests/e2e/viewport.spec.ts",
@@ -61,10 +61,10 @@
     },
     "review": {
       "status": "passed",
-      "covered_sha": "59a6482",
-      "note": "claude -p 独立复审（review_diff --paths site）：r1→r9 覆盖 Vibe P1–P6 + 处刑复审轮（base 2683b3f；r9 PASS 0 P0/P1，6 P2 登记）；r10（base bb77aac，59a6482 版本锚点 diff）PASS（0 P0/P1，2 P2 登记不改：changelog 条目含复审结论与 lede 措辞、zh/en meta 侧重不同）。",
+      "covered_sha": "b80c139",
+      "note": "claude -p 独立复审（review_diff --paths site，base v6.11.0）：r11 FAIL 系切片误报（--paths site 看不到 solver 实现，谎称 changelog 宣称的能力缺失）→ 带裁决上下文重跑 r12 PASS（0 P0/P1，2 P2 登记不改：6.11.0 与 6.12.0 同为 2027-01-01 发布属真实日期；changelog 条目含复审轮措辞、zh/en meta 侧重差异——沿用 v6.11.0 r10 的 P2 先例）。全量 12 域复审（base v6.11.0）r3 PASS（0 P0/P1）。",
       "evidence": [
-        "evidence/code-review-site-2027-01-01-r10.md"
+        "evidence/code-review-site-2027-01-01-r12.md"
       ]
     }
   }

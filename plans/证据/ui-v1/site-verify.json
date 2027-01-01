@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:3100",
-  "generatedAt": "2027-01-01T04:43:53.666Z",
+  "generatedAt": "2027-01-01T10:45:30.249Z",
   "routes": [
     {
       "route": "/",
@@ -65,9 +65,9 @@
     {
       "route": "/changelog/",
       "lang": "zh-CN",
-      "title": "版本记录 — CF Solver｜6.11.0",
+      "title": "版本记录 — CF Solver｜6.12.0",
       "h1": 1,
-      "description": "6.11.0：站点换新视觉「信号仪表」——暗/亮双主题 OKLCH 色板、BenchTabs 交互基准图（motion 懒加载）与 Related 内链；keywords 25 行、sitemap x-default；复审 r1–r9 收口。",
+      "description": "6.12.0：FlareSolverr /v1 兼容层支持 request.post——urlencoded 表单回放、307/308 保方法重定向、returnOnlyCookies 仍发 POST；复审 r1–r3 收口。",
       "canonical": "http://localhost:3000/changelog/",
       "alternates": 3,
       "robots": "",
@@ -149,9 +149,9 @@
     {
       "route": "/en/changelog/",
       "lang": "en",
-      "title": "Changelog — CF Solver | 6.11.0",
+      "title": "Changelog — CF Solver | 6.12.0",
       "h1": 1,
-      "description": "6.11.0: Signal Instrument site redesign — dual-theme OKLCH palette, lazy BenchTabs charts (motion), Related links, 25 keyword rows, x-default sitemap.",
+      "description": "6.12.0: FlareSolverr /v1 compat layer gains request.post — urlencoded POST replay, 307/308 method-preserving redirects, returnOnlyCookies still sends the POST.",
       "canonical": "http://localhost:3000/en/changelog/",
       "alternates": 3,
       "robots": "",
