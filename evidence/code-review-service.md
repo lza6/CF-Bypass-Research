@@ -1,15 +1,18 @@
 # 独立代码复审
 
-- generated_at: 2027-01-01T17:34:04
-- duration_sec: 185.5
-- diff_bytes: 12397
+- generated_at: 2027-01-01T18:14:39
+- duration_sec: 260.6
+- diff_bytes: 12867
 - untracked_included: (none)
 - exit_code: 0
 
 ---
 
-P1 | solver/service.py:3489 | `solution["status"]`/`headers`/`response` are still assigned only inside `if not only_cookies:`; for `request.post` the replay now runs even when `returnOnlyCookies=true` and produces a real `status`, which is then discarded (contradicting the new docstring "只省 response/headers") | client sends a login POST with `returnOnlyCookies=true`, target answers 403/500; the returned solution carries the pre-built placeholder (status 200 or absent), so the client treats the failed action as success and fails later with a confusing "no session" error | assign `solution["status"] = status` unconditionally in this block (keep only `headers`/`response` gated, or set `response=""`), so a failed POST is visible to the caller.
-P2 | solver/service.py:3657 | the manual 307/308 POST re-issue builds `urllib.request.Request(newurl, ...)` without the `newurl.replace(" ", "%20")` normalization that `super().redirect_request` performs in CPython | target replies 307 with `Location: /search page` (raw space); `guard_hop` accepts the URL, then `http.client` raises `InvalidURL` (control character), surfacing an unnecessary TRANSPORT error envelope instead of following the redirect | normalize `newurl` identically to urllib before constructing the replacement `Request`.
-P2 | solver/service.py:3369 | `postData` validation accepts the empty string (`payload.get("postData")` → `""` is not `None` and is a `str`), so a form POST with no fields is sent as a zero-length body and only fails at the target | a client builds `postData` from an empty form/search and gets a target 400/415 rather than the explicit "postData is not specified" error envelope the docstring promises | treat `post_data == ""` as missing (or explicitly document that an empty body is allowed).
+P0: none
+P1: none
 
-VERDICT: FAIL
+P2 | solver/service.py:3656 | The new manual 307/308 POST continuation relies on urllib dispatching 308 (and on `redirect_request` accepting 308 for GET/HEAD) — `HTTPRedirectHandler.http_error_308` and 308 in the allowed-code set only exist on Python ≥3.11. | If this service still runs on Python 3.10 or older, a 308 response to a `request.post` replay is not routed to `_GuardedRedirect` at all: urllib raises `HTTPError`, which `_flare_replay`'s 4xx/5xx handling turns into a completed solution with status 308 instead of following the redirect (the body is silently never delivered to the final URL), contradicting the new docstring claim in `_flare_replay`. 307 is unaffected. | Verify the minimum supported Python and, if <3.11 is supported, alias `http_error_308 = HTTPRedirectHandler.http_error_302` on `_GuardedRedirect` (guarded by `hasattr`), or assert Python ≥3.11 at startup.
+
+P2 | solver/service.py:3660 | The manual 307/308 branch builds the next-hop request from `req.headers` only, dropping `req.unredirected_hdrs` (unlike the default `Content-Length` it explicitly filters, any unredirected header a future change adds to the replay request — e.g. if `Cookie` or `Content-Type` were ever switched to `add_unredirected_header` — would vanish only on this redirect path but not on the `super()` path). Currently harmless because `_flare_replay` adds `Content-Type`/`User-Agent`/`Cookie` via `add_header`, so this is a latent inconsistency only. | If `_flare_replay` moves any header to `add_unredirected_header`, POST 307/308 continuations lose it while GET redirects keep working, producing hard-to-diagnose upstream rejections. | Merge `req.unredirected_hdrs` (excluding `Content-length`/`Cookie`) into `base_headers`, or add a short comment stating that only `headers` is intentionally propagated, matching `super().redirect_request`.
+
+VERDICT: PASS

@@ -2,7 +2,7 @@
 
 | 领域 | 结论 | 详细报告 |
 |---|---|---|
-| service | FAIL | `evidence/code-review-service.md` |
+| service | PASS | `evidence/code-review-service.md` |
 | ui | SKIP | `evidence/code-review-ui.md` |
 | core-detect | SKIP | `evidence/code-review-core-detect.md` |
 | core-mcp | SKIP | `evidence/code-review-core-mcp.md` |
@@ -15,8 +15,6 @@
 | tests-a | SKIP | `evidence/code-review-tests-a.md` |
 | tests-b | PASS | `evidence/code-review-tests-b.md` |
 
-VERDICT: FAIL
+VERDICT: PASS
 
 （3 个领域有实 diff 参审，9 个领域空 diff 记 SKIP）
-
-失败领域（复审进程非 0 退出，报告缺失或残缺）：service
