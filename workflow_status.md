@@ -1,7 +1,7 @@
 # workflow_status
 
 > 本文件是**批次轨迹账页**，记录滚动执行明细与证据指针。**状态裁决以 `计划书/CF-Bypass-Research-项目总状态与待办清单.md`（项目单一状态源）为准**；两者冲突时以该清单为准，并在 6.7.0 收口时把本文件登记进该清单索引。
-> 最近更新：2026-12-31（Vibe UI/UX P1–P6 站点批次：信号仪表视觉 + BenchTabs(motion 懒加载) + Related 内链 + SEO 复核，gh-pages b2bc823）。本文件只记录事实、证据与阻塞，不记录私有推理。
+> 最近更新：2027-01-01（Vibe UI/UX 处刑复审收口：D-01…D-12 处置 + r5→r9 复审链，gh-pages 13e6ad5）。本文件只记录事实、证据与阻塞，不记录私有推理。
 
 ## 当前批次：公开站前端增强（plans/archive/plans-20261215/Web前端增强开发计划指南.md）
 
@@ -707,3 +707,17 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | P5 QA | lint/typecheck/build/csp 18 hash/bundle/verify:site axe 0/e2e 69/矩阵 6-0/LHCI 桌面 100×4 移动 95-99/截图 132/load 6000-0错/basepath 30 链 | 见 evidence | Done | `evidence/site-vibe-2026-12-31.json`、`plans/证据/site-v2-2026-12-31/` |
 | 复审 | claude -p：r1 PASS（8 P2）→ 716800f 修 7；r2 PASS（5 P2）→ fc0d307 修 5；r3 FAIL（2 P1：条向极性 / no-JS fixture；3 P2）→ cf67cd3 全修；r4 PASS（0 P0/P1，5 P2 登记不改） | 0 P0/P1 | Done | `evidence/code-review-site-2026-12-31-r{1..4}.md` |
 | P6 上线 | gh-pages b2bc823（deploy: static export cf67cd3）；live-e2e 14 路由/39 视口/axe 0/failures=0；HTTP 矩阵 24/24；acceptance 重签 | check-acceptance OK | Done | `evidence/site-acceptance.json`、`reports/release-site-2026-12-31.md` |
+
+
+## 批次：Vibe UI/UX 处刑复审收口（2027-01-01）
+
+> 输入：处刑式复审（模式 B）D-01…D-12 / B-13…B-18。代码 `3b00e3f` → `e5f768c` → `30b35a7` → `33d1f3a` → `54f5e70`；gh-pages `13e6ad5`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| R1 keywords/门禁 | 25 行恢复真实查询词；check-seo-freshness per-locale 渲染文本锚点（PAGES 容错解析+计数断言）+ gap 标记 + MIN_ANCHORED 12 下限；文案补锚点 8+4 处 | 18 anchored / 7 gap；红 fixture exit 1 | Done | `site/seo/keywords.json`、`site/scripts/check-seo-freshness.mjs` |
+| R2 图表 | latency 去 route.auto、按最慢值线性归一（19.56→1.0/18.43→0.94/6→0.31）；scale log10+除零守卫；tab note；标签缩短 | e2e 69/69（数据驱动权重断言） | Done | `Benchmarks.tsx`、`bench-tabs.spec.ts` |
+| R3 清理/门禁 | 3D 色板对齐 + 3D 重做 scope-cut 记账；invert 注释泄漏除（css 8,082）；lazy 预算 48k（39,520）；PROD_PATHS+seo；clamp/修饰键/componentDidCatch/import 重试+清 timer；related 44px；related.spec 精确目标集 | bundle OK；e2e 69/69 无 skip | Done | 提交 `3b00e3f`…`54f5e70` |
+| R4 四轨+人审 | 逐图目检 132/132（3 子代理）；live-e2e 在线点 BenchTabs+related；verify:site axe 0；LHCI 桌面 100·99 移动 96·97；ui-shots 132/0（冻结 reveal 重拍）；matrix 6/0；load 6000/0 错 | 见证据 | Done | `evidence/site-ui-acceptance-2026-12-31.json` 等 |
+| 复审 | r5 FAIL→r6 FAIL→r7 FAIL→r8 FAIL→r9 PASS（6 P2 登记） | 0 P0/P1 | Done | `evidence/code-review-site-2026-12-31-r{5..9}.md` |
+| P6 复签部署 | gh-pages 13e6ad5（export 54f5e70）；live-e2e 14/39/axe0/failures0；HTTP 24/24；acceptance 重签 | check-acceptance OK | Done | `evidence/site-acceptance.json`、`reports/release-site-2027-01-01.md` |

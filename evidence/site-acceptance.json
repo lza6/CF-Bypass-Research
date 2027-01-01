@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-31T17:07:42.948Z",
-  "code_sha": "cf67cd3",
-  "export_sha": "cf67cd3",
+  "generated_at": "2027-01-01T04:14:12.311Z",
+  "code_sha": "54f5e70",
+  "export_sha": "54f5e70",
   "deploy": {
-    "gh_pages": "b2bc823",
+    "gh_pages": "13e6ad5",
     "url": "https://lza6.github.io/CF-Bypass-Research/"
   },
   "facts": {
@@ -15,40 +15,40 @@
     "content": 24
   },
   "overall": "passed",
-  "overall_reason": "Vibe UI/UX P1–P6 批次（指南 v2.0）：信号仪表视觉（双主题 OKLCH 色板换血 + 圆角 14/10/6）、BenchTabs（motion 15.1.0，懒加载 + ARIA tabs + useIsPresent）、Related 内链 5 子页、keywords 18→25、sitemap x-default；复审 r1→r4（r3 FAIL 2 P1 已全修，r4 PASS 0 P0/P1 + 5 P2 登记）。最终树 cf67cd3 本地门禁全绿（content 24/24、build 12 indexable/2 noindex、CSP 17 html/18 hash、bundle 144,247/155,000 · three 243,420/266,240 · css 8,247/12,000 · fonts 71,580/90,000、verify:site axe 0、Playwright 69/69、matrix 6/0、basepath 14 页 30 链 0 失败、ui-shots 132/0、LHCI 桌面 100×4 / 移动 95–99、压测 6000/0 错）。线上 b2bc823：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0，HTTP 矩阵 24/24。",
+  "overall_reason": "处刑复审收口轮（2027-01-01）：D-01…D-12/B-13…B-18 全处置（代码 3b00e3f→e5f768c→30b35a7→33d1f3a→54f5e70），复审 r5→r9（四次 FAIL 全修，r9 PASS，6 P2 登记）。最终树 54f5e70 门禁：content 24/24、CSP 17/18hash、bundle 144,242/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000、verify:site axe 0、Playwright 69/69、matrix 6/0、basepath 14/30/0、seo anchor 18 anchored/7 gap（floor 12）、ui-shots 132/0、逐图目检 132/132、LHCI 桌面 100·99 移动 96·97。线上 13e6ad5：live-e2e 14 路由/39 视口/axe 0/failures=0（含线上点击 BenchTabs + related）、HTTP 矩阵 24/24。",
   "tracks": {
     "gate": {
       "status": "passed",
-      "note": "content 24/24；build+postbuild 12 indexable/2 noindex/404；CSP 17 html/18 hash；bundle max route 144,247/155,000、three 243,420/266,240、css 8,247/12,000、fonts 71,580/90,000；verify:site 14 路由 axe 0；Playwright 69/69；button matrix 6 控件 0 失败；basepath 14 页 30 链接 0 失败；HTTP 矩阵 24/24；deploy b2bc823 subject 绑定 cf67cd3；gh-pages 在 cf67cd3 之后无站点生产路径改动。",
+      "note": "content 24/24；build 12 indexable/2 noindex/404；CSP 17 html/18 hash；bundle max route 144,242/155,000 · three 243,420/266,240 · lazy 39,520/48,000 · css 8,082/12,000 · fonts 71,580/90,000；verify:site 14 路由 axe 0；Playwright 69/69；matrix 6 控件 0 失败；basepath 14 页 30 链 0 失败；seo anchor 18 anchored / 7 gap (floor 12)；deploy 13e6ad5 绑定 54f5e70。",
       "evidence": [
-        "evidence/site-http-2026-12-31.json",
+        "evidence/site-http-2027-01-01.json",
         "plans/证据/ui-v1/site-verify.json",
         "plans/证据/ui-v1/basepath-check.json",
-        "evidence/button-matrix-2026-12-31.json",
+        "evidence/button-matrix-2027-01-01.json",
         "evidence/site-loadtest-2026-12-31.json",
         "evidence/site-vibe-2026-12-31.json"
       ]
     },
     "ui": {
       "status": "passed",
-      "note": "132 张（plans/证据/site-v2-2026-12-31/，最终视觉重拍，failures=0）：16 路由面 × 320/768/1024/1440 × dark/light + 4 交互态；含新视觉（amber/cyan）与 BenchTabs 反转条向。",
+      "note": "132 张逐图目检完成（3 并行只读子代理，每张一行 verdict，evidence/site-ui-acceptance-2026-12-31.json）；发现均为轻微/既有：1024/320 代码块长行裁切（既有保留项）、CJK 孤字折行（已修 text-wrap balance）、EN tab 折行（已修标签缩短）、320 整页 reveal 空白证据瑕疵（已修 ui-shots 冻结）；132 张新拍 failures=0。",
       "evidence": [
-        "evidence/button-matrix-2026-12-31.json",
-        "evidence/site-vibe-2026-12-31.json"
+        "evidence/site-ui-acceptance-2026-12-31.json",
+        "evidence/button-matrix-2027-01-01.json"
       ],
       "screenshots": "plans/证据/site-v2-2026-12-31/"
     },
     "realcalls": {
       "status": "passed",
-      "note": "线上真浏览器（部署 b2bc823）：14 路由 / 39 视口 / axe 0 / failures=0；HTTP 矩阵 24/24（含 CSP 头、gzip、404 外壳、语言链接）。",
+      "note": "线上（13e6ad5）：live-e2e 14 路由 / 39 视口 / axe 0 / failures=0；含线上真实点击 BenchTabs（visible/count=2/switched/aria-selected）+ related 3 链；HTTP 矩阵 24/24。",
       "evidence": [
-        "evidence/live-e2e-2026-12-31.json",
-        "evidence/site-http-2026-12-31.json"
+        "evidence/live-e2e-2027-01-01.json",
+        "evidence/site-http-2027-01-01.json"
       ]
     },
     "e2e": {
       "status": "passed",
-      "note": "本地 Playwright 69/69（55 既有 + 4 bench-tabs + 10 related）；线上 14 路由 / 39 视口 0 失败；basepath 14 页 30 链 0 失败。",
+      "note": "本地 Playwright 69/69（55 既有 + 4 bench-tabs + 10 related；含数据驱动权重断言与 chunk-failure 重试验证）；线上 14 路由/39 视口 0 失败；basepath 14 页 30 链 0 失败。",
       "evidence": [
         "site/tests/e2e/site.spec.ts",
         "site/tests/e2e/viewport.spec.ts",
@@ -56,15 +56,15 @@
         "site/tests/e2e/robustness.spec.ts",
         "site/tests/e2e/bench-tabs.spec.ts",
         "site/tests/e2e/related.spec.ts",
-        "evidence/live-e2e-2026-12-31.json"
+        "evidence/live-e2e-2027-01-01.json"
       ]
     },
     "review": {
       "status": "passed",
-      "covered_sha": "cf67cd3",
-      "note": "claude -p 独立站点复审（review_diff.py --paths site --base 2683b3f）：r1 PASS（8 P2）→ 716800f 修 7；r2 PASS（5 P2）→ fc0d307 修 5；r3 FAIL（2 P1+3 P2）→ cf67cd3 全修；r4 PASS（0 P0/P1，5 P2 登记不改）。",
+      "covered_sha": "54f5e70",
+      "note": "claude -p 独立复审（review_diff --paths site --base 2683b3f）：r1 PASS → r2 PASS → r3 FAIL → r4 PASS → r5 FAIL → r6 FAIL → r7 FAIL → r8 FAIL → r9 PASS（0 P0/P1；6 P2 登记不改）。每轮 FAIL 的 P1 均修复并复验。",
       "evidence": [
-        "evidence/code-review-site-2026-12-31-r4.md"
+        "evidence/code-review-site-2026-12-31-r9.md"
       ]
     }
   }

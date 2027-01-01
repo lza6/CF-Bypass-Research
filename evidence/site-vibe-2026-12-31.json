@@ -202,5 +202,67 @@
       "failures": 0
     },
     "http_matrix": "24/24"
+  },
+  "executioner_fix_round": {
+    "date": "2027-01-01",
+    "commits": [
+      "3b00e3f",
+      "e5f768c",
+      "30b35a7",
+      "33d1f3a",
+      "54f5e70"
+    ],
+    "deploy_gh_pages": "13e6ad5",
+    "review_rounds": [
+      {
+        "round": 5,
+        "verdict": "FAIL",
+        "p1": 1,
+        "p2": 3,
+        "fix": "e5f768c"
+      },
+      {
+        "round": 6,
+        "verdict": "FAIL",
+        "p1": 1,
+        "p2": 3,
+        "fix": "30b35a7"
+      },
+      {
+        "round": 7,
+        "verdict": "FAIL",
+        "p1": 2,
+        "p2": 3,
+        "fix": "33d1f3a"
+      },
+      {
+        "round": 8,
+        "verdict": "FAIL",
+        "p1": 1,
+        "p2": 4,
+        "fix": "54f5e70"
+      },
+      {
+        "round": 9,
+        "verdict": "PASS",
+        "p1": 0,
+        "p2": 6
+      }
+    ],
+    "final_numbers": {
+      "e2e_local": 69,
+      "bundle": "max 144242 / lazy 39520 / css 8082",
+      "seo": "18 anchored / 7 gap (floor 12)",
+      "ui_review": "132/132 per-image",
+      "live_e2e_2027_01_01": "14 routes / 39 viewports / axe 0 / failures 0 (BenchTabs click + related)",
+      "http_matrix": "24/24"
+    },
+    "evidence_files": [
+      "evidence/site-ui-acceptance-2026-12-31.json",
+      "evidence/live-e2e-2027-01-01.json",
+      "evidence/site-http-2027-01-01.json",
+      "evidence/button-matrix-2027-01-01.json",
+      "evidence/code-review-site-2026-12-31-r5.md … r9.md"
+    ]
   }
 }

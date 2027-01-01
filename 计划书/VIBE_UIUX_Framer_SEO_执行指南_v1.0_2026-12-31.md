@@ -263,4 +263,18 @@ framer-motion 接入规则（Q-2=C：仅新组件）：
 | B-17 | `evidence/e2e-local.json` 脏文件随本轮提交 | — |
 | B-18 | LHCI 最终树重测（桌面 100·99 / 移动 96·97） | §14 表 / §12 |
 | 额外 | `site.spec.ts` wall-arms tier 读竞态修（等 hydration）→ e2e 69/69 无 skip；related 触达 44px；bench-tabs.spec 期望值改由 data/benchmarks 派生；live-e2e 去固定 waitForTimeout | 见提交 |
-| 复审 | r5 FAIL（1 P1：内容锚点门禁弱）→ `e5f768c` 修 → r6 见 `evidence/code-review-site-2026-12-31-r6.md` | — |
+| 复审 | r5→r9 五轮（r5/r6/r7/r8 FAIL 全修，r9 PASS；6 P2 登记）→ 见 §14.1 | `evidence/code-review-site-2026-12-31-r{5..9}.md` |
+
+### 14.1 复审链（r5→r9，2027-01-01）
+
+| 轮 | 结论 | 修复合入 | 要点 |
+|---|---|---|---|
+| r5 | FAIL（1 P1） | e5f768c | 内容锚点门禁弱（全仓 corpus / 不查 page / 子串 / 数字 token 乱命中）；log 除零守卫；数据驱动断言；related 44px |
+| r6 | FAIL（1 P1 + 3 P2） | 30b35a7 | 门禁改渲染可见文本（out body 去 script/style/tag/head）；gap 机制；恢复 25 行真实目标查询词；BarChart 走 server slot；exit 面板绝对定位 |
+| r7 | FAIL（2 P1 + 3 P2） | 33d1f3a | per-locale（zh token↔zh 页、en 词↔en 页）+ MIN_ANCHORED=12 下限；8+4 处文案补锚点 → 18 anchored / 7 gap；修饰键守卫；import 800ms 重试；waitFor 元素守卫 |
+| r8 | FAIL（1 P1 + 4 P2） | 54f5e70 | latency 去 route.auto.no-shield、按最慢值线性归一（19.56→1.0 / 18.43→0.94 / 6→0.31）；timer 清理；chunk 重试 e2e 断言（≥2 次请求）；PAGES 容错解析+计数断言；live innerText 归一；ui-shots fullPage 冻结 reveal |
+| r9 | **PASS**（0 P0/P1，6 P2 登记） | — | 复审关闭 |
+
+**r9 登记不改的 6 条 P2**：① BenchTabItem.weight 注释与调用方语义偏差；② fallback 标题丢「越低越好」提示；③ 锚点文本含 header/nav/footer chrome；④ en 全分词 vs zh 单 token 的非对称；⑤ curl_cffi 行 placement 未随页更新；⑥ site.spec skip 条件未做 WebGL 能力探测。
+
+**其他（本轮）**：逐图目检 132/132（3 并行子代理，evidence/site-ui-acceptance-2026-12-31.json）；tab 标签缩短（求解延迟 / 工程规模（对数））；标题 text-wrap: balance 消 CJK 孤字；ui-shots fullPage 冻结 .reveal；button-matrix 2027-01-01 6/0；load 复测 1,024 rps 0 错（前次 2,274）。

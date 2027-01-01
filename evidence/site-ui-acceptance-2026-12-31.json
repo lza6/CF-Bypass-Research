@@ -1,14 +1,21 @@
 {
   "task_id": "site-ui-acceptance-2026-12-31",
   "generated_at": "2027-01-01T03:26:01.214Z",
-  "method": "3 个并行只读子代理逐图 Read 目检（逐张 verdict），主控对关键截图人眼复核",
+  "method": "3 个并行只读子代理逐图 Read 目检（每张一行 verdict），主控对关键截图人眼复核（benchmarks 新条向、320 整页）",
   "screenshots_dir": "plans/证据/site-v2-2026-12-31/",
   "total_images": 132,
-  "reviewed_images": 88,
+  "reviewed_images": 132,
   "chunks": {
     "chunk1": {
       "files": 44,
-      "status": "pending-retry (agent API error)"
+      "status": "reviewed",
+      "summary": "dark 主题 44 张：无横向溢出/无 header-footer 缺失/无裸 HTML/无重叠；缺陷集中在①1024 宽代码块长行被卡片右缘裁切（how zh/en turnstile 卡、home Go 卡）②320 docs 代码块裁切 ③dark-320-home-full 中部 591px 空白（.reveal scroll-driven 动画在整页截图停在 opacity 0——证据瑕疵，真人滚动可见；已修 ui-shots 冻结 reveal）",
+      "issues": [
+        "dark-1024-home-full / dark-1024-en-home-full: Go 代码块长行贴卡片右缘裁切（1440 无此问题）",
+        "dark-1024-how-full / dark-1024-en-how-full: turnstile 代码卡末行被裁（\"sit 半截）",
+        "dark-320-docs-vp / dark-320-en-docs-vp: PowerShell 代码块三行被卡片右缘裁切",
+        "dark-320-home-full: 「它解决什么」与下一节之间 591px 空白（reveal 动画停在 opacity 0，全页截图证据瑕疵，已修 ui-shots）"
+      ]
     },
     "chunk2": {
       "files": 44,
@@ -41,8 +48,10 @@
     "标题 text-wrap: balance（消 CJK 孤字折行）"
   ],
   "residual_polish": [
-    "代码块长行在窄宽被裁且无滚动提示（既有保留项：换行会制造不可复制的伪命令行）",
-    "3D 场景 canvas 内标签极小（既有 3D 设计，非本批改动）"
+    "代码块长行在窄宽（320/768/1024）被裁且无滚动提示（既有保留项：换行会制造不可复制的伪命令行；CSS overflow-x:auto 可横滚）",
+    "3D 场景 canvas 内标签极小（既有 3D 设计，非本批改动）",
+    "EN benchmarks tab 折行与 CJK 孤字：已在 r8 轮修复（标签缩短 + text-wrap balance）",
+    "ui-shots fullPage 的 .reveal 停在 opacity 0：已在 ui-shots 中冻结 reveal 后重拍（132/0）"
   ],
-  "verdict": "passed-with-polish"
+  "verdict": "passed-with-polish (all 132 reviewed; 0 blocking)"
 }
