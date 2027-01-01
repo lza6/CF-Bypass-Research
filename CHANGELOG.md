@@ -19,7 +19,7 @@
 - 复审链：全量域 r1 FAIL（service P1）→ r2 FAIL（service P1）→ r3 PASS（0 P0/P1）；站点切片 r11 FAIL（切片误报）→ 带裁决上下文 r12 PASS（0 P0/P1，2 P2）；报告 `evidence/code-review-2027-01-01-r{1..3}*.md`、`evidence/code-review-site-2027-01-01-r{11,12}.md`。
 - 站点（最终树 `b80c139`）：content 24/24、build 12 indexable/2 noindex/404、CSP 17/18、bundle 144,247/155,000（three 243,420 · lazy 39,520 · css 8,082 · fonts 71,580）、seo anchor 18/7（floor 12）、verify:site 14 路由 axe 0、Playwright 69/69、matrix 6/0、basepath 14/30、ui-shots 132/0、LHCI 桌面 100·99（≥0.9 断言过）移动 69·99（warn 轨）。
 - 线上：gh-pages `ff75459`（deploy: static export b80c139）→ live-e2e 14 路由 / 39 视口 / axe 0 / failures=0，HTTP 矩阵 24/24，/changelog/ 与 /en/changelog/ 含 6.12.0、/benchmarks/ 与 /en/benchmarks/ 含 1514 → 站点复审 r12 PASS → `evidence/site-acceptance.json` 重签（code_sha b80c139）。
-- CI：`ci` 53131894315、`site-ci` 53131894322 @ `0613644` success；closeout 与 tag 运行号见 `evidence/release-6.12.0.json`；tag `v6.12.0` + Release（`reports/release-6.12.0.md`）。
+- CI：`ci` 53131894315、`site-ci` 53131894322 @ `0613644` success；`ci` 53137152914 @ `173a88d` success；`ci` 53140073648 @ `85bdc1c` success；`site-ci` 53142381555（tag `v6.12.0`，ACCEPTANCE_REQUIRE_MASTER=1）success；tag `v6.12.0` + Release（`reports/release-6.12.0.md`）。
 
 ## [6.11.0] - 2027-01-01
 

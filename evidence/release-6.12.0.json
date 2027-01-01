@@ -33,7 +33,7 @@
     "version_bump": "b80c139",
     "site_round_evidence": "0613644",
     "accept_6_evidence": "173a88d",
-    "closeout_docs": "see this commit"
+    "closeout_docs": "85bdc1c"
   },
   "verification": {
     "verify": "exit 0: pytest 1506 passed + 8 skipped (1514 collected), solver coverage 91.51% (70 module gates ok), validate-docs 13 consistent (version 6.12.0), validate-openapi 15 operations, gates.selftest 26/26, compileall, ruff E,F, go vet + test -race 60, findings 54, e2e 40/40, smoke, repo hygiene, service-report golden 13 endpoints",
@@ -93,7 +93,14 @@
       "ci_run_0613644": 53131894315,
       "ci_conclusion_0613644": "success",
       "site_ci_run_0613644": 53131894322,
-      "site_ci_conclusion_0613644": "success"
+      "site_ci_conclusion_0613644": "success",
+      "ci_run_173a88d": 53137152914,
+      "ci_conclusion_173a88d": "success",
+      "ci_run_85bdc1c": 53140073648,
+      "ci_conclusion_85bdc1c": "success",
+      "site_ci_tag_v6.12.0_run": 53142381555,
+      "site_ci_tag_v6.12.0_conclusion": "success",
+      "release_url": "https://github.com/lza6/CF-Bypass-Research/releases/tag/v6.12.0"
     }
   }
 }
