@@ -4,24 +4,27 @@
 > It uses protocol and browser backends, returns tokens or clearance cookies through a local HTTP API,
 > and publishes benchmark limits, security boundaries and known limitations alongside the documentation.
 
-## Pages
+## Pages — 简体中文
 
-- [Cloudflare 过盾](https://lza6.github.io/CF-Bypass-Research/)
-- [工作原理](https://lza6.github.io/CF-Bypass-Research/how-it-works/)
-- [实测数据](https://lza6.github.io/CF-Bypass-Research/benchmarks/)
-- [文档](https://lza6.github.io/CF-Bypass-Research/docs/)
-- [安全与授权使用](https://lza6.github.io/CF-Bypass-Research/security/)
-- [版本记录](https://lza6.github.io/CF-Bypass-Research/changelog/)
-- [Cloudflare Bypass](https://lza6.github.io/CF-Bypass-Research/en/)
-- [How it works](https://lza6.github.io/CF-Bypass-Research/en/how-it-works/)
-- [Benchmarks](https://lza6.github.io/CF-Bypass-Research/en/benchmarks/)
-- [Docs](https://lza6.github.io/CF-Bypass-Research/en/docs/)
-- [Security and authorized use](https://lza6.github.io/CF-Bypass-Research/en/security/)
-- [Changelog](https://lza6.github.io/CF-Bypass-Research/en/changelog/)
+- [Cloudflare 过盾：缓存热路径 <3ms](https://lza6.github.io/CF-Bypass-Research/): 纯协议优先的 Cloudflare 过盾服务：一次求解，25 分钟内回放（默认上限 1500 秒，cookie 自带 expires 时取较小值）；缓存热路径 p99 2.93ms；支持 cf_clearance、Turnstile token 与 route=auto。仅用于授权测试。
+- [工作原理：检测、求解、凭证、回放](https://lza6.github.io/CF-Bypass-Research/how-it-works/): 从 34 厂商特征检测到 cfsolve / pydoll / Camoufox / FlareSolverr 回落链，再到 cf_clearance 与同 UA 回放，逐段说明每一步的真实行为与失败模式。
+- [实测数据：每个数字都有日期与条件](https://lza6.github.io/CF-Bypass-Research/benchmarks/): 数据表覆盖同站 A/B 18.43s、缓存热路径 p99 2.93ms、无盾站 0.55s 放行与测试基线；每个数字标注日期、条件、来源与已知限制，不写搜索量与成功率。
+- [文档：快速开始与 API](https://lza6.github.io/CF-Bypass-Research/docs/): 本地启动、/solve、/detect、/health、/status、/logs、/stats、/metrics 的入口；Go、Python、curl 示例；完整 API 链接到仓库 docs。
+- [安全与授权使用](https://lza6.github.io/CF-Bypass-Research/security/): 仅用于安全研究与授权测试。说明授权边界、数据处理、披露方式、与 Cloudflare, Inc. 的非关联声明与免责声明；不提供目标清单、批量扫描入口或绕过访问控制的教程。
+- [版本记录：6.13.0](https://lza6.github.io/CF-Bypass-Research/changelog/): 6.13.0：公开站 SEO 深化——title 模板统一品牌后缀、12 页各自 OG 图、HowTo/Dataset 结构化数据、llms.txt 带描述、sitemap 逐页 lastmod；求解服务无改动。
+
+## Pages — English
+
+- [Cloudflare Bypass: <3ms cached replay](https://lza6.github.io/CF-Bypass-Research/en/): Cloudflare challenge solver: solve once, replay for 25 min (1500s cap); p99 2.93ms cached. cf_clearance, Turnstile, route=auto. Authorized testing only.
+- [How it works: detect, solve, token, replay](https://lza6.github.io/CF-Bypass-Research/en/how-it-works/): From 34-vendor detection to the cfsolve / pydoll / Camoufox / FlareSolverr chain, then cf_clearance and same-UA replay. Failure modes and limits.
+- [Benchmarks: dated and conditioned](https://lza6.github.io/CF-Bypass-Research/en/benchmarks/): Same-site A/B 18.43s, cached hot path p99 2.93ms, no-shield pass 0.55s. All numbers come from real local runs, with date, conditions, source, and known limits.
+- [Docs: quickstart and API](https://lza6.github.io/CF-Bypass-Research/en/docs/): Local start, /solve, /detect, /health, /status, /logs, /stats, /metrics entry points; Go, Python, and curl examples; full API links to the repository docs.
+- [Security and authorized use](https://lza6.github.io/CF-Bypass-Research/en/security/): For security research and authorized testing only. Authorization boundaries, data handling, disclosure, non-affiliation, and disclaimer.
+- [Changelog: 6.13.0](https://lza6.github.io/CF-Bypass-Research/en/changelog/): 6.13.0: site SEO deepening — title template, per-page OG images, HowTo/Dataset JSON-LD, llms.txt descriptions, per-page sitemap lastmod. No solver changes.
 
 ## Machine-readable
 
-- [Sitemap](https://lza6.github.io/CF-Bypass-Research/sitemap.xml)
-- [Robots policy](https://lza6.github.io/CF-Bypass-Research/robots.txt)
+- [Sitemap](https://lza6.github.io/CF-Bypass-Research/sitemap.xml): lastmod dates and hreflang alternates for every page
+- [Robots policy](https://lza6.github.io/CF-Bypass-Research/robots.txt): crawl rules and the sitemap reference
 
 English and Chinese pages describe the same product. Benchmarks are dated measurements, not guarantees.
