@@ -734,3 +734,14 @@ S2 追加（2026-12-12）：FAQ 每语言 5→7 条（cf_clearance 复用窗口�
 | 复审 | r10（base bb77aac，59a6482 diff）PASS（0 P0/P1，2 P2 登记不改） | 0 P0/P1 | Done | `evidence/code-review-site-2027-01-01-r10.md` |
 | 验收重签 | `evidence/site-acceptance.json` code_sha=export=59a6482 / gh_pages=c47cdd8 / review r10；`db9d84e` 提交 | check-acceptance OK（本地 + CI site-ci） | Done | `evidence/site-acceptance.json` |
 | CI+发布 | ci 53094717355 / site-ci 53094717442 @ db9d84e success；tag v6.11.0 + GitHub Release；收口文档（README/test_ledger/00-索引/总状态 §16/memory/change-report-2027-01-01.html） | 见 `evidence/release-6.11.0.json` | Done | `reports/release-6.11.0.md` |
+
+## 批次：计划文档审计 2027-01-01 增量轮（v6.11.0 发版后）
+
+> 输入：`计划书/计划文档审计-20270101.md`。基线 `e1992e6`。
+
+| 工作项 | 变化 | 验收 | 状态 | 证据 |
+|---|---|---|---|---|
+| VIBE 指南判定 | 新文档（280 行 v2.1）判「保留」：删除门①不满足（§8 未做 5 项 + B-15 + D-02 3D 重做 + r9 6 P2）；未闭环 8 条入 `backlog` 第九轮 VB-1..VB-8（首次入账） | 每条有出处 | Done | `计划书/计划文档审计-20270101.md` §2 |
+| 六原件复核 | D-07 维持：外部阻塞项无变化（D-1/D-2/D-3/R-3/历史 key/captchas 许可） | 12-30 结论复读成立 | Done | 同上 §3 |
+| 归档删除 | 本轮 0 份（无满足删除门文档） | — | Done | 同上 §4 |
+| 门禁 | validate-docs 13 处一致 · validate-openapi 15 操作 · check-acceptance OK | 全过 | Done | 提交 |

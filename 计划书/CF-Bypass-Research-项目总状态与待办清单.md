@@ -475,7 +475,12 @@ cd site && npm run build && npm run csp && npm run verify:csp && npm run verify:
 - **验收**：站点本地门禁 content 24/24 · build 12/2/404 · CSP 17/18 · bundle 144,242/155,000（three 243,420 · lazy 39,520/48,000 · css 8,082 · fonts 71,580）· seo anchor 18/7 · verify:site axe 0 · Playwright 69/69 · matrix 6/0 · basepath 14/30 · ui-shots 132/0 · LHCI 桌面 93·98 / 移动 93·98（TBT 310/140ms，机器负载）· validate-docs 13 处一致；线上 gh-pages c47cdd8：live-e2e 14 路由/39 视口/axe 0/failures=0、HTTP 矩阵 24/24；`evidence/site-acceptance.json` 重签。服务端无代码改动（最近四类验收仍为 v6.10.2 accept #5）。
 - **发布**：`ci` 53094717355、`site-ci` 53094717442 @ `db9d84e` success；tag `v6.11.0` + GitHub Release（`reports/release-6.11.0.md`、`evidence/release-6.11.0.json`）；`reports/change-report-2027-01-01.html`（测验 8/8）。
 
+## 17. 2027-01-01 计划文档审计（增量轮）
+
+- **扫描**：`计划书/` 17 份（新增 `VIBE_UIUX_Framer_SEO_执行指南_v1.0_2026-12-31.md` v2.1）→ VIBE 指南保留（删除门①不满足：§8 未做 5 项 + B-15 元数据模板 + D-02 3D 重做 + r9 6 P2）；未闭环 8 条转 `backlog` 第九轮 VB-1..VB-8（首次入账）；六原件维持 D-07（外部阻塞项无变化）；历史审计/backlog 保留；本轮归档删除 0 份。
+- **证据**：`计划书/计划文档审计-20270101.md`；validate-docs 13 处一致。
+
 ---
 
-*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡；2027-01-01 v6.11.0 发版记录（公开站「信号仪表」改版）—— §16。*
+*版本流：2026-11-18 重写（基线 v6.5.1，de81d8d）；2026-11-18 v6.6.0 发版记录；2026-11-30 **三文档审计合成**——原《项目总状态与待办清单》《R-1-自建stealth引擎方案》《下一步改进指南 v6.5.1→v6.6.0》三份合并为本文件并删除原件（备份见 `plans/archive/audit-2026-11-30-被审计文档/SHA256SUMS`），状态刷新至审计实测，新增 §3.1 工作树收口五卡与 §3.2 R-1 回退卡；2027-01-01 v6.11.0 发版记录（公开站「信号仪表」改版）—— §16；2027-01-01 计划文档审计（增量轮）—— §17。*
 
